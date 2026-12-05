@@ -34,6 +34,8 @@ const RULES = {
   startMonth: 4,          // 入社1年目の4月から始まる
   startAge: 22,           // 入社時（1年目の4月）の年齢
   birthday: [6, 28],      // 主人公の誕生日（この日を過ぎると1つ年を取る）
+  // 全問正解の「金一封」（万円）。その場で貯金に入る
+  perfectBonus: { short: 2, lab: 2, seminar: 3, long: 10, case: 10 },
   payday: 25,             // 毎月25日が給料日（家賃もこの日に引かれる）
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
@@ -254,6 +256,12 @@ function gameDateLabel(days) {
 function daysToPayday(player) {
   const day = (player.gameDays % 30) + 1;
   return day < RULES.payday ? RULES.payday - day : 30 - day + RULES.payday;
+}
+
+function givePerfect(player, modeKey) {
+  const amount = RULES.perfectBonus[modeKey] || 0;
+  player.savings = Math.round((player.savings + amount) * 100) / 100;
+  return amount;
 }
 
 // 任務を終えたらゲーム内の時間を進め、25日をまたいだら給料・賞与を払い、家賃を引く
@@ -693,6 +701,7 @@ function finishBattle(retreated) {
   const res = applyMission(p, b.mode, success, Math.round(b.answerPt * hRate));
   res.hungerRate = hRate;
   const time = advanceGameTime(p, b.mode.key);
+  if (!retreated && b.correct === b.questions.length) time.perfect = givePerfect(p, b.mode.key);
   if (success) p.coins += COIN.perSuccess;
   const entry = {
     at: new Date().toISOString(),
@@ -874,6 +883,7 @@ function finishCase(retreated) {
   const res = applyMission(S.player, MODES.case, success, Math.round(answerPt * hRate));
   res.hungerRate = hRate;
   const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
+  if (!retreated && total && correct === total) time.perfect = givePerfect(S.player, r.c.seminar ? 'seminar' : 'case');
   if (success) S.player.coins += COIN.perSuccess;
   const ending = retreated ? 'bad' : caseEnding(r.damage);
   const entry = {
@@ -1039,6 +1049,7 @@ function renderResult() {
       <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
       ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}）</span></div>`).join('')}
+      ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">前回からの正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
     </div>` : ''}
 
