@@ -563,7 +563,7 @@ function startCase() {
   const c = S.cases.find(x => x.id === id);
   if (!c) return;
   S.caseRun = {
-    c, scene: 0, q: 0, phase: 'read', memo: '', pick: null, order: [],
+    c, scene: 0, q: 0, line: 0, phase: 'read', memo: '', pick: null, order: [],
     results: [], damage: 0, startedAt: Date.now(), lastResult: null,
   };
   go('case');
@@ -586,12 +586,16 @@ function enterQuestion() {
 function caseAdvance() {
   const r = S.caseRun;
   const sc = r.c.scenes[r.scene];
+  if (r.phase === 'read' && sc.dialogue && r.line < sc.dialogue.length) {
+    r.line++;
+    if (r.line < sc.dialogue.length || sc.pages.length) { render(); return; }
+  }
   if (r.phase === 'read' && sc.questions.length) {
     r.q = 0; enterQuestion();
   } else if (r.phase === 'review' && r.q + 1 < sc.questions.length) {
     r.q++; enterQuestion();
   } else if (r.scene + 1 < r.c.scenes.length) {
-    r.scene++; r.q = 0; r.phase = 'read';
+    r.scene++; r.q = 0; r.line = 0; r.phase = 'read';
   } else {
     return finishCase(false);
   }
@@ -637,13 +641,34 @@ function finishCase(retreated) {
   };
   S.player.missionLog.push(entry);
   savePlayer();
-  S.lastResult = { ...entry, res, rate, failedEarly: false, endingText: r.c.endings?.[ending] || '' };
+  S.lastResult = { ...entry, res, rate, failedEarly: false, endingText: r.c.endings?.[ending] || '', endingFace: r.c.endingFaces?.[ending], caseRef: r.c };
   S.caseRun = null;
   go('result');
 }
 
 function pagesHtml(pages) {
   return pages.map(pg => `<a href="figures/pm/${encodeURIComponent(pg)}" target="_blank" rel="noopener"><img class="figure" loading="lazy" src="figures/pm/${encodeURIComponent(pg)}" alt="問題冊子のページ"></a>`).join('');
+}
+
+function charImg(who, face) {
+  return `art/chars/${encodeURIComponent(who)}-${encodeURIComponent(face || 'normal')}.svg`;
+}
+
+// ノベルゲーム風の舞台：背景＋立ち絵＋名前つき吹き出し
+function stageHtml(c, { bg, who, face, text, tap, fx }) {
+  const name = who && who !== 'narr' ? (c.cast?.[who] || who) : '';
+  return `
+    <div class="stage ${fx || ''}" ${tap ? 'data-case-tap' : ''}>
+      <div class="stage-view">
+        <div class="stage-bg" style="background-image:url('art/bg/${encodeURIComponent(bg || 'office')}.svg')"></div>
+        ${name ? `<img class="stage-char" src="${charImg(who, face)}" alt="${esc(name)}">` : ''}
+      </div>
+      <div class="stage-box ${name ? '' : 'narr'}">
+        ${name ? `<div class="stage-name">${esc(name)}</div>` : ''}
+        <div class="stage-text">${esc(text)}</div>
+        ${tap ? '<div class="stage-next">▼ タップ</div>' : ''}
+      </div>
+    </div>`;
 }
 
 function renderCase() {
@@ -659,10 +684,20 @@ function renderCase() {
     <div class="battle-head"><span>被害ゲージ</span><span>${r.damage} / 100</span></div>
     <div class="bar damage" style="margin-bottom:12px"><span style="width:${r.damage}%"></span></div>`;
 
+  if (r.phase === 'read' && sc.dialogue && r.line < sc.dialogue.length) {
+    const ln = sc.dialogue[r.line];
+    if (ln.who && ln.who !== 'narr') r.lastSpeaker = ln;
+    return `${head}
+      ${r.scene === 0 && r.line === 0 ? `<div class="card"><h2>${esc(c.title)}</h2><p class="small muted">${esc(c.theme)}</p></div>` : ''}
+      <div class="scene-title">場面${r.scene + 1}　${esc(sc.title)}</div>
+      ${stageHtml(c, { bg: sc.bg, who: ln.who, face: ln.face, text: ln.text, tap: true })}
+      <button class="btn ghost" data-case-skiptalk>会話をとばす</button>`;
+  }
+
   if (r.phase === 'read') {
     return `${head}
-      ${r.scene === 0 ? `<div class="card"><h2>${esc(c.title)}</h2><p class="small muted">${esc(c.theme)}</p></div>` : ''}
-      <div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b><br><span style="white-space:pre-wrap">${esc(sc.story)}</span></div>
+      ${r.scene === 0 && !sc.dialogue ? `<div class="card"><h2>${esc(c.title)}</h2><p class="small muted">${esc(c.theme)}</p></div>` : ''}
+      ${sc.dialogue ? `<div class="scene-title">場面${r.scene + 1}　${esc(sc.title)}</div>` : `<div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b><br><span style="white-space:pre-wrap">${esc(sc.story || '')}</span></div>`}
       ${sc.pages.length ? `<div class="card"><p class="small muted">問題冊子の該当ページ（タップで拡大）</p>${pagesHtml(sc.pages)}</div>` : ''}
       <button class="btn" data-case-next>${sc.questions.length ? 'どう対応する？' : '次の場面へ'}</button>
       <button class="btn ghost" data-case-retreat>捜査を打ち切る（任務失敗扱い）</button>`;
@@ -673,12 +708,13 @@ function renderCase() {
 
   if (r.phase === 'answer') {
     const choices = r.order.map((i, pos) => `<button class="choice ${r.pick === i ? 'picked' : ''}" data-case-pick="${i}"><span class="kana">${pos + 1}</span><span>${esc(q.choices[i].text)}</span></button>`).join('');
+    const ask = q.asker || {};
     return `${head}
-      <div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b></div>
+      <div class="scene-title">場面${r.scene + 1}　${esc(sc.title)}</div>
+      ${stageHtml(c, { bg: sc.bg, who: ask.who || 'narr', face: ask.face, text: q.prompt })}
       ${ref}
       <div class="card">
         <div class="qmeta">${esc(q.label)}</div>
-        <div class="question">${esc(q.prompt)}</div>
         ${r.step === 'write' ? `
           <p class="small muted">まず自分の言葉で書いてみよう（本番と同じ記述の練習）</p>
           <textarea id="caseInput" class="answer-input" placeholder="ここに答えを書く">${esc(r.memo)}</textarea>
@@ -700,13 +736,13 @@ function renderCase() {
   const diff = r.damage - last.damageBefore;
   const flagged = S.player.flagged.includes(q.id);
   const isLast = r.scene + 1 >= c.scenes.length && r.q + 1 >= sc.questions.length;
+  const ask = q.asker || {};
+  const rWho = ch.who || ask.who || 'narr';
+  const rFace = ch.face || (ch.correct ? 'happy' : (rWho === 'exec' || rWho === 'boss' ? 'angry' : 'worried'));
   return `${head}
-    <div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b></div>
-    <div class="card">
-      <div class="verdict ${ch.correct ? 'good' : 'bad'}">${ch.correct ? '的確な判断！' : '判断ミス…'}</div>
-      <p class="small muted">被害ゲージ ${diff >= 0 ? '+' : ''}${diff}</p>
-      <p style="white-space:pre-wrap">${esc(ch.result)}</p>
-    </div>
+    <div class="scene-title">場面${r.scene + 1}　${esc(sc.title)}</div>
+    <div class="verdict ${ch.correct ? 'good' : 'bad'}" style="text-align:center">${ch.correct ? '的確な判断！' : '判断ミス…被害拡大'}　<span class="small">被害 ${diff >= 0 ? '+' : ''}${diff}</span></div>
+    ${stageHtml(c, { bg: sc.bg, who: rWho, face: rFace, text: ch.result, fx: ch.correct ? 'fx-good' : 'fx-bad' })}
     <div class="card">
       <div class="qmeta">${esc(q.label)}　${esc(q.prompt)}</div>
       ${last.memo ? `<p class="small muted">あなたが書いた答え</p><div class="explain" style="white-space:pre-wrap">${esc(last.memo)}</div>` : ''}
@@ -748,7 +784,9 @@ function renderResult() {
   return `
     <div class="result-title ${r.success ? 'good' : 'bad'}">${r.success ? '任務成功' : '任務失敗'}</div>
     ${failReason ? `<p class="muted" style="text-align:center">${failReason}</p>` : ''}
-    ${r.endingText ? `<div class="scene"><b>事件の結末</b><br><span style="white-space:pre-wrap">${esc(r.endingText)}</span></div>` : ''}
+    ${r.endingText ? (r.endingFace
+      ? `<div class="scene-title">事件の結末</div>${stageHtml(r.caseRef, { bg: 'office', who: r.endingFace[0], face: r.endingFace[1], text: r.endingText, fx: r.success ? '' : 'fx-bad' })}`
+      : `<div class="scene"><b>事件の結末</b><br><span style="white-space:pre-wrap">${esc(r.endingText)}</span></div>`) : ''}
     ${change}
 
     <div class="card">
@@ -905,6 +943,7 @@ function render() {
 }
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-case-tap]')) return caseAdvance();
   const t = e.target.closest('button');
   if (!t) return;
   const d = t.dataset;
@@ -915,6 +954,7 @@ document.addEventListener('click', (e) => {
   if (d.flag) return toggleFlag(d.flag);
   if ('caseStart' in d) return startCase();
   if ('caseNext' in d) return caseAdvance();
+  if ('caseSkiptalk' in d) { const r = S.caseRun; r.line = r.c.scenes[r.scene].dialogue.length; return render(); }
   if ('caseSubmit' in d) return caseSubmit();
   if ('caseWritten' in d || 'caseSkip' in d) {
     const memo = document.getElementById('caseInput');

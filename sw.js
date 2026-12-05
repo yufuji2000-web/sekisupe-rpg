@@ -1,5 +1,5 @@
 // オフラインでも開けるようにする。通信できるときは最新を取り、できないときは保存済みを使う。
-const CACHE = 'sekisupe-rpg-v4';
+const CACHE = 'sekisupe-rpg-v5';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'data/questions.json', 'data/cases.json', 'icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {
