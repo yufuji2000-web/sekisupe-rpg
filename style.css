@@ -209,3 +209,5 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
   background: #0b1222; border: 1px solid #2b3a5c; color: inherit; font: inherit; font-size: 13px; }
 .meal-btn:disabled { opacity: .35; }
 .meal-icon { font-size: 26px; }
+.payday .ng { color: var(--bad); }
+.payday.debt { color: var(--bad); }

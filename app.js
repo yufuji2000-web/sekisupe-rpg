@@ -45,6 +45,12 @@ const RULES = {
   debtInterest: 0.02,         // 月2%
   debtLuxuryYen: 5000,        // これ以上のご飯は借金中は食べられない
   debtEvictMonths: 3,         // 借金が月給の3か月分を超えたら社員寮へ強制引っ越し
+  // 幸福度（0〜100）：いいご飯・昇進・結婚で上がり、飲み会はたまに下がる
+  happyStart: 60,
+  happyLow: 20,               // これ未満は「どんより」：獲得pt×0.9
+  happyHigh: 80,              // これ以上は「しあわせ」：任務成功のコインが2倍
+  lowHappyRate: 0.9,
+  drinkJoyUpChance: 0.75,     // 飲み会は75%で楽しい（+3〜+8）、25%でいやな思い（−3〜−8）
   payday: 25,             // 毎月25日が給料日（家賃もこの日に引かれる）
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
@@ -97,6 +103,8 @@ const SHOP = [
     desc: '海外企業のインシデント対応編を解放する。' },
 ];
 const AID_RATE = 0.5;
+const DRINK_GOOD = ['大いに盛り上がった', '先輩にいい話を聞けた', '同僚と打ち解けた', '料理がおいしかった'];
+const DRINK_BAD = ['上司の説教が長かった', '終電を逃した', '飲みすぎて二日酔い', '話が合わず気まずかった'];
 const DRINK_NAMES = ['チームの飲み会', 'インシデント収束の打ち上げ', '課長のおごり…と思ったら割り勘', '同期会', '取引先との懇親会', 'SOCの夜勤明け飲み'];
 
 // 住まい（家賃は万円/月、給料日に引かれる）。役職が上がると審査に通る家が増える
@@ -129,13 +137,13 @@ const MARRIAGE = {
 
 // ご飯タイム（値段は円）
 const MEALS = [
-  { key: 'skip',   name: '食べない',           yen: 0,     fill: 0,   icon: '💨' },
-  { key: 'home',   name: '家で手料理',         yen: 800,   fill: 45,  icon: '🍳', married: true },
-  { key: 'onigiri',name: 'コンビニおにぎり',   yen: 300,   fill: 15,  icon: '🍙' },
-  { key: 'gyudon', name: '牛丼',               yen: 600,   fill: 30,  icon: '🍚' },
-  { key: 'teishoku',name: '定食屋',            yen: 1200,  fill: 50,  icon: '🍱' },
-  { key: 'yakiniku',name: '焼肉',              yen: 5000,  fill: 80,  icon: '🥩' },
-  { key: 'sushi',  name: '回らないお寿司',     yen: 20000, fill: 100, icon: '🍣' },
+  { key: 'skip',   name: '食べない',           yen: 0,     fill: 0,   icon: '💨', joy: -3 },
+  { key: 'home',   name: '家で手料理',         yen: 800,   fill: 45,  icon: '🍳', joy: 5, married: true },
+  { key: 'onigiri',name: 'コンビニおにぎり',   yen: 300,   fill: 15,  icon: '🍙', joy: 0 },
+  { key: 'gyudon', name: '牛丼',               yen: 600,   fill: 30,  icon: '🍚', joy: 1 },
+  { key: 'teishoku',name: '定食屋',            yen: 1200,  fill: 50,  icon: '🍱', joy: 3 },
+  { key: 'yakiniku',name: '焼肉',              yen: 5000,  fill: 80,  icon: '🥩', joy: 10 },
+  { key: 'sushi',  name: '回らないお寿司',     yen: 20000, fill: 100, icon: '🍣', joy: 20 },
 ];
 
 // コインゲーム（インシデント・スロット）。コインは勉強でしか増えない
@@ -199,6 +207,7 @@ function newPlayer() {
     home: 'dorm',
     spouse: null,
     hunger: RULES.hungerStart,
+    happy: RULES.happyStart,
     history: [],
     flagged: [],
     missionLog: [],
@@ -248,6 +257,7 @@ function normalizePlayer(p) {
   out.slotSpins = Math.max(0, Number(out.slotSpins) || 0);
   if (!HOMES.some(h => h.key === out.home)) out.home = 'dorm';
   if (out.spouse && typeof out.spouse !== 'object') out.spouse = null;
+  out.happy = Math.min(100, Math.max(0, Number.isFinite(Number(out.happy)) ? Number(out.happy) : RULES.happyStart));
   out.hunger = Math.min(100, Math.max(0, Number.isFinite(Number(out.hunger)) ? Number(out.hunger) : RULES.hungerStart));
   out.savings = Math.round(out.savings * 100) / 100;
   out.bonusFrom = Math.max(0, Number(out.bonusFrom) || 0);
@@ -286,6 +296,15 @@ function daysToPayday(player) {
   return day < RULES.payday ? RULES.payday - day : 30 - day + RULES.payday;
 }
 
+function moodAfterMission(player, res, success, time) {
+  const notes = [];
+  if (res.after > res.before) { changeHappy(player, 10); notes.push('昇進して幸福度 +10'); }
+  else if (res.after < res.before) { changeHappy(player, -10); notes.push('降格して幸福度 −10'); }
+  if (time.perfect) { changeHappy(player, 3); notes.push('全問正解で幸福度 +3'); }
+  if (time.birthday) { changeHappy(player, 5); notes.push('誕生日で幸福度 +5'); }
+  time.moods = notes;
+}
+
 function givePerfect(player, modeKey) {
   const amount = RULES.perfectBonus[modeKey] || 0;
   player.savings = Math.round((player.savings + amount) * 100) / 100;
@@ -312,7 +331,11 @@ function advanceGameTime(player, modeKey) {
       const what = fixed ? fixed[2] : DRINK_NAMES[Math.floor(Math.random() * DRINK_NAMES.length)];
       player.savings -= yenCost / 10000;
       player.hunger = Math.min(100, player.hunger + RULES.drinkFill);
-      drinks.push({ label: `${cal.month}月${cal.day}日`, what, yen: yenCost });
+      const up = Math.random() < RULES.drinkJoyUpChance;
+      const joy = (up ? 1 : -1) * (3 + Math.floor(Math.random() * 6));
+      changeHappy(player, joy);
+      drinks.push({ label: `${cal.month}月${cal.day}日`, what, yen: yenCost, joy,
+        mood: up ? DRINK_GOOD[Math.floor(Math.random() * DRINK_GOOD.length)] : DRINK_BAD[Math.floor(Math.random() * DRINK_BAD.length)] });
     }
     const monthly = roleOf(player.role).monthly;
     if (cal.day === RULES.payday) {
@@ -320,7 +343,7 @@ function advanceGameTime(player, modeKey) {
       const living = player.spouse ? MARRIAGE.livingCost : 0;
       const interest = player.savings < 0 ? Math.round(-player.savings * RULES.debtInterest * 100) / 100 : 0;
       player.savings += monthly - rent - living - interest;
-      if (interest) debtNotes.push(`💸 借金の利息 −${man(interest)}`);
+      if (interest) { debtNotes.push(`💸 借金の利息 −${man(interest)}（幸福度 −5）`); changeHappy(player, -5); }
       if (player.savings < -monthly * RULES.debtEvictMonths) {
         const ok = player.spouse ? HOMES.find(h => MARRIAGE.coupleHomes.includes(h.key)) : HOMES[0];
         if (player.home !== ok.key && homeOf(player).rent > ok.rent) {
@@ -409,6 +432,12 @@ function yen(n) { return `${Number(n).toLocaleString('ja-JP')}円`; }
 function homeOf(p) { return HOMES.find(h => h.key === p.home) || HOMES[0]; }
 function hungerLabel(h) {
   return h < RULES.hungerHungry ? 'ぺこぺこ（獲得pt×0.8）' : h >= RULES.hungerFull ? '満腹（獲得pt×1.1）' : 'ふつう';
+}
+function changeHappy(player, n) {
+  player.happy = Math.min(100, Math.max(0, player.happy + n));
+}
+function happyLabel(h) {
+  return h < RULES.happyLow ? 'どんより（獲得pt×0.9）' : h >= RULES.happyHigh ? 'しあわせ（成功コイン2倍）' : 'ふつう';
 }
 function hungerRate(h) {
   return h < RULES.hungerHungry ? RULES.hungryRate : h >= RULES.hungerFull ? RULES.fullRate : 1;
@@ -540,6 +569,7 @@ function renderHome() {
       <div class="stat-grid">
         <div class="stat"><div class="label">年収</div><div class="value">${man(r.annual)}</div></div>
         <div class="stat"><div class="label">住まい</div><div class="value">${homeOf(p).icon} ${esc(homeOf(p).name)}</div></div>
+        <div class="stat"><div class="label">幸福度</div><div class="value">${p.happy >= RULES.happyHigh ? '😄' : p.happy < RULES.happyLow ? '😞' : '🙂'} ${p.happy}<span class="small muted">/100</span></div><div class="small muted">${happyLabel(p.happy)}</div></div>
         <div class="stat"><div class="label">満腹度</div><div class="value">${p.hunger}<span class="small muted">/100</span></div><div class="small muted">${hungerLabel(p.hunger)}</div></div>
         <div class="stat"><div class="label">${p.savings < 0 ? '借金' : '貯金'}</div><div class="value" ${p.savings < 0 ? 'style="color:var(--bad)"' : ''}>${man(p.savings)}</div>${p.savings < 0 ? '<div class="small" style="color:var(--bad)">利息 月2%・ぜいたく禁止</div>' : ''}</div>
         <div class="stat"><div class="label">ゲーム内の日付</div><div class="value">${gameDateLabel(p.gameDays)}</div></div>
@@ -755,12 +785,13 @@ function finishBattle(retreated) {
   const rate = b.correct / b.questions.length;
   const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= RULES.passRate;
 
-  const hRate = hungerRate(p.hunger);
+  const hRate = Math.round(hungerRate(p.hunger) * (p.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * 100) / 100;
   const res = applyMission(p, b.mode, success, Math.round(b.answerPt * hRate));
   res.hungerRate = hRate;
   const time = advanceGameTime(p, b.mode.key);
   if (!retreated && b.correct === b.questions.length) time.perfect = givePerfect(p, b.mode.key);
-  if (success) p.coins += COIN.perSuccess;
+  if (success) p.coins += COIN.perSuccess * (p.happy >= RULES.happyHigh ? 2 : 1);
+  moodAfterMission(p, res, success, time);
   const entry = {
     at: new Date().toISOString(),
     mode: b.mode.key,
@@ -937,12 +968,13 @@ function finishCase(retreated) {
   const rate = total ? correct / total : 0;
   const success = !retreated && r.damage < RULES.damageMax && rate >= RULES.passRate;
   const answerPt = r.results.reduce((sum, x) => sum + (x.correct ? (x.aided ? Math.floor(MODES.case.correctPt * AID_RATE) : MODES.case.correctPt) : 0), 0);
-  const hRate = hungerRate(S.player.hunger);
+  const hRate = Math.round(hungerRate(S.player.hunger) * (S.player.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * 100) / 100;
   const res = applyMission(S.player, MODES.case, success, Math.round(answerPt * hRate));
   res.hungerRate = hRate;
   const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
   if (!retreated && total && correct === total) time.perfect = givePerfect(S.player, r.c.seminar ? 'seminar' : 'case');
-  if (success) S.player.coins += COIN.perSuccess;
+  if (success) S.player.coins += COIN.perSuccess * (S.player.happy >= RULES.happyHigh ? 2 : 1);
+  moodAfterMission(S.player, res, success, time);
   const ending = retreated ? 'bad' : caseEnding(r.damage);
   const entry = {
     at: new Date().toISOString(), mode: 'case', caseId: r.c.id, success,
@@ -1106,7 +1138,8 @@ function renderResult() {
     <div class="card time-card">
       <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
       ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
-      ${(r.time.drinks || []).map(x => `<div class="payday">🍻 ${esc(x.label)}、${esc(x.what)}！ <b>−${yen(x.yen)}</b></div>`).join('')}
+      ${(r.time.drinks || []).map(x => `<div class="payday">🍻 ${esc(x.label)}、${esc(x.what)}！ <b>−${yen(x.yen)}</b>${x.mood ? `<br><span class="small ${x.joy < 0 ? 'ng' : ''}">${esc(x.mood)}（幸福度 ${x.joy > 0 ? '+' : ''}${x.joy}）</span>` : ''}</div>`).join('')}
+      ${(r.time.moods || []).map(x => `<div class="payday small">😊 ${esc(x)}</div>`).join('')}
       ${(r.time.debtNotes || []).map(x => `<div class="payday debt">${esc(x)}</div>`).join('')}
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
@@ -1124,7 +1157,7 @@ function renderResult() {
              <tr><td>的確な判断で獲得</td><td>+${r.res.answerPt}pt</td></tr>`
           : `<tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
              <tr><td>正解・連続正解で獲得</td><td>+${r.res.answerPt}pt</td></tr>`}
-        ${r.res.hungerRate && r.res.hungerRate !== 1 ? `<tr><td>${r.res.hungerRate < 1 ? '空腹で集中できず' : '満腹で絶好調'}</td><td>獲得pt×${r.res.hungerRate}</td></tr>` : ''}
+        ${r.res.hungerRate && r.res.hungerRate !== 1 ? `<tr><td>${r.res.hungerRate < 1 ? '空腹・気分で集中できず' : '満腹で絶好調'}</td><td>獲得pt×${r.res.hungerRate}</td></tr>` : ''}
         <tr><td>任務${r.success ? '成功' : '失敗'}</td><td>${r.res.missionPt >= 0 ? '+' : ''}${r.res.missionPt}pt</td></tr>
         <tr><td>評価ptの増減</td><td>${r.delta >= 0 ? '+' : ''}${r.delta}pt</td></tr>
         <tr><td>現在の評価pt</td><td>${S.player.points.toLocaleString()}pt</td></tr>
@@ -1402,11 +1435,11 @@ function mealHtml(r) {
   }
   return `
     <div class="card meal">
-      <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 ${p.hunger}/100・貯金 ${man(p.savings)}</span>
+      <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 ${p.hunger}・幸福度 ${p.happy}・貯金 ${man(p.savings)}</span>
       <div class="meal-grid">
         ${MEALS.filter(m => !m.married || p.spouse).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${m.yen ? yen(mealYen(m)) : '0円'}${m.fill ? `・+${m.fill}` : ''}</span></button>`).join('')}
+          <span class="small muted">${m.yen ? yen(mealYen(m)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
       </div>
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
@@ -1424,9 +1457,10 @@ function eat(key) {
   if (mealBlocked(m)) return toast('借金中はぜいたくできません');
   p.savings = Math.round((p.savings - cost) * 100) / 100;
   p.hunger = Math.min(100, p.hunger + m.fill);
+  changeHappy(p, m.joy || 0);
   r.ate = key;
   savePlayer();
-  toast(m.fill ? `${m.icon} ${m.name}でお腹が満たされた（満腹度 ${p.hunger}）` : 'ご飯を抜いた…');
+  toast(m.fill ? `${m.icon} ${m.name}でお腹が満たされた（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}）` : 'ご飯を抜いた…（幸福度 −3）');
   render();
 }
 
@@ -1504,6 +1538,7 @@ function marry(key) {
   if (!confirm(`${name}さんと「${w.name}」で結婚しますか？\n費用 ${man(w.cost)}。結婚後は毎月の生活費 ${man(MARRIAGE.livingCost)}、ご飯代は2人分になります。`)) return;
   p.savings = Math.round((p.savings - w.cost) * 100) / 100;
   p.spouse = { name, since: p.gameDays, wedding: w.key };
+  changeHappy(p, w.key === 'big' ? 30 : w.key === 'small' ? 25 : 20);
   savePlayer();
   toast(`💍 ${name}さんと結婚しました！おめでとう！`, 4000);
   render();
@@ -1577,6 +1612,7 @@ function spin(bet) {
   const out = slotOutcome(reels, bet);
   p.coins += out.coins;
   const got = [];
+  if (out.kind === 'three') changeHappy(p, 3);
   if (out.prize === 'forensic' || out.prize === 'both') { p.items.forensic++; got.push('🔍 フォレンジック1回分'); }
   if (out.prize === 'book' || out.prize === 'both') { p.items.book++; got.push('📘 専門書1回分'); }
   savePlayer();
