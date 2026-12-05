@@ -281,13 +281,18 @@ function advanceGameTime(player, modeKey) {
     player.savings += monthly - rent;
     pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, home: homeOf(player).name });
     if (RULES.bonusMonths.includes(cal.month)) {
-      const hist = player.history.slice(player.bonusFrom);
+      // 評価期間：6月の賞与は1〜6月、12月の賞与は7〜12月の正答率
+      const half = cal.month <= 6 ? [1, 6] : [7, 12];
+      const hist = player.history.filter(h => {
+        const c = gameCalendar(Number(h.g) || 0);
+        return c.calYear === cal.calYear && c.month >= half[0] && c.month <= half[1];
+      });
       const rate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
       const row = RULES.bonusTable.find(r => rate >= r.rate);
       const amount = Math.round(monthly * row.months);
       player.savings += amount;
       player.bonusFrom = player.history.length;
-      bonus = { label: `${cal.month}月の賞与`, amount, rate, months: row.months, answered: hist.length };
+      bonus = { label: `${cal.month}月の賞与`, amount, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
     }
   }
   player.savings = Math.round(player.savings * 100) / 100;
@@ -674,6 +679,7 @@ function answer(pickIndex) {
     at: new Date().toISOString(),
     sec: Math.round((Date.now() - b.startedAt) / 1000),
     mode: b.mode.key,
+    g: S.player.gameDays,
   });
   savePlayer();
 
@@ -861,7 +867,7 @@ function caseSubmit() {
     : Math.min(RULES.damageMax, r.damage + RULES.damageWrong);
   if (ch.correct) S.player.coins += COIN.perCorrect;
   r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before, aided: r.hint || r.removed !== null });
-  S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined });
+  S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined, g: S.player.gameDays });
   savePlayer();
   r.phase = 'review';
   render();
@@ -1050,7 +1056,7 @@ function renderResult() {
       ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
-      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">前回からの正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
+      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
     </div>` : ''}
 
     ${mealHtml(r)}
