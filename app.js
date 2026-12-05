@@ -661,7 +661,7 @@ function stageHtml(c, { bg, who, face, text, tap, fx }) {
     <div class="stage ${fx || ''}" ${tap ? 'data-case-tap' : ''}>
       <div class="stage-view">
         <div class="stage-bg" style="background-image:url('art/bg/${encodeURIComponent(bg || 'office')}.png'),url('art/bg/${encodeURIComponent(bg || 'office')}.svg')"></div>
-        ${name ? `<img class="stage-char" src="${charImg(who, face)}.png" data-fallback="${charImg(who, face)}.svg" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback=''}" alt="${esc(name)}">` : ''}
+        ${name ? `<img class="stage-char" src="${charImg(who, face)}.png" data-fb="${charImg(who, 'normal')}.png|${charImg(who, face)}.svg" onerror="const f=(this.dataset.fb||'').split('|').filter(Boolean);if(f.length){this.dataset.fb=f.slice(1).join('|');this.src=f[0]}" alt="${esc(name)}">` : ''}
       </div>
       <div class="stage-box ${name ? '' : 'narr'}">
         ${name ? `<div class="stage-name">${esc(name)}</div>` : ''}
