@@ -41,7 +41,13 @@ const MODES = {
     key: 'long', name: '大規模インシデント', sub: '長時間モード・科目A-2の1回分25問',
     count: 25, seconds: 90, successPt: 100, failPt: -150, demoteOnFail: true,
   },
+  case: {
+    key: 'case', name: '事件ファイル', sub: '科目B・記述式のシチュエーション',
+    successPt: 100, failPt: -50, demoteOnFail: false,
+    correctPt: 20,
+  },
 };
+
 
 const KANA = ['ア', 'イ', 'ウ', 'エ'];
 
@@ -175,7 +181,9 @@ const S = {
   screen: 'home',
   player: null,
   questions: [],
+  cases: [],
   battle: null,
+  caseRun: null,
   lastResult: null,
   timerId: null,
 };
@@ -318,7 +326,19 @@ function renderSelect() {
       ` : `<p class="small">科目A-2の問題がまだ取り込まれていません。</p>`}
     </div>
 
-    <p class="muted small">問題データ：${total}問</p>
+    <div class="card mode-card">
+      <h2>🗂 ${MODES.case.name}</h2>
+      <p class="muted">${MODES.case.sub}。場面ごとに「どう対応する？」を選ぶと、その判断で被害とストーリーが変わる。時間制限なし。<br>成功 +${MODES.case.successPt}pt ／ 失敗 ${MODES.case.failPt}pt（降格なし）</p>
+      ${S.cases.length ? `
+        <label class="small muted" for="caseSel">事件</label>
+        <select id="caseSel">
+          ${S.cases.map(c => `<option value="${esc(c.id)}">${esc(c.exam)} 午後問${c.number}「${esc(c.title)}」</option>`).join('')}
+        </select>
+        <button class="btn" data-case-start>捜査を始める</button>
+      ` : `<p class="small">事件ファイルがまだありません。</p>`}
+    </div>
+
+    <p class="muted small">問題データ：${total}問 ／ 事件ファイル：${S.cases.length}件</p>
   `;
 }
 
@@ -532,6 +552,175 @@ function renderBattle() {
   `;
 }
 
+/* ---------------- 事件ファイル（科目B） ---------------- */
+
+function caseQuestions(c) {
+  return c.scenes.flatMap(sc => sc.questions);
+}
+
+function startCase() {
+  const id = document.getElementById('caseSel')?.value;
+  const c = S.cases.find(x => x.id === id);
+  if (!c) return;
+  S.caseRun = {
+    c, scene: 0, q: 0, phase: 'read', memo: '', pick: null, order: [],
+    results: [], damage: 0, startedAt: Date.now(), lastResult: null,
+  };
+  go('case');
+}
+
+function curCaseQ() {
+  const r = S.caseRun;
+  return r.c.scenes[r.scene].questions[r.q];
+}
+
+function enterQuestion() {
+  const r = S.caseRun;
+  r.phase = 'answer';
+  r.step = 'write';
+  r.memo = '';
+  r.pick = null;
+  r.order = shuffle(curCaseQ().choices.map((_, i) => i));
+}
+
+function caseAdvance() {
+  const r = S.caseRun;
+  const sc = r.c.scenes[r.scene];
+  if (r.phase === 'read' && sc.questions.length) {
+    r.q = 0; enterQuestion();
+  } else if (r.phase === 'review' && r.q + 1 < sc.questions.length) {
+    r.q++; enterQuestion();
+  } else if (r.scene + 1 < r.c.scenes.length) {
+    r.scene++; r.q = 0; r.phase = 'read';
+  } else {
+    return finishCase(false);
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function caseSubmit() {
+  const r = S.caseRun;
+  if (r.pick === null) return toast('対応を1つ選んでください');
+  const q = curCaseQ();
+  const ch = q.choices[r.pick];
+  const before = r.damage;
+  r.damage = ch.correct
+    ? Math.max(0, r.damage + RULES.damageCorrect)
+    : Math.min(RULES.damageMax, r.damage + RULES.damageWrong);
+  r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before });
+  S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined });
+  savePlayer();
+  r.phase = 'review';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function caseEnding(damage) {
+  return damage < 40 ? 'good' : damage < RULES.damageMax ? 'mid' : 'bad';
+}
+
+function finishCase(retreated) {
+  const r = S.caseRun;
+  const total = caseQuestions(r.c).length;
+  const correct = r.results.filter(x => x.correct).length;
+  const rate = total ? correct / total : 0;
+  const success = !retreated && r.damage < RULES.damageMax && rate >= RULES.passRate;
+  const answerPt = correct * MODES.case.correctPt;
+  const res = applyMission(S.player, MODES.case, success, answerPt);
+  const ending = retreated ? 'bad' : caseEnding(r.damage);
+  const entry = {
+    at: new Date().toISOString(), mode: 'case', caseId: r.c.id, success,
+    correct, total, answered: r.results.length, damage: r.damage,
+    delta: res.delta, before: res.before, after: res.after, retreated: !!retreated,
+    ending, minutes: Math.round((Date.now() - r.startedAt) / 60000),
+  };
+  S.player.missionLog.push(entry);
+  savePlayer();
+  S.lastResult = { ...entry, res, rate, failedEarly: false, endingText: r.c.endings?.[ending] || '' };
+  S.caseRun = null;
+  go('result');
+}
+
+function pagesHtml(pages) {
+  return pages.map(pg => `<a href="figures/pm/${encodeURIComponent(pg)}" target="_blank" rel="noopener"><img class="figure" loading="lazy" src="figures/pm/${encodeURIComponent(pg)}" alt="問題冊子のページ"></a>`).join('');
+}
+
+function renderCase() {
+  const r = S.caseRun;
+  const c = r.c;
+  const sc = c.scenes[r.scene];
+  const all = caseQuestions(c);
+  const head = `
+    <div class="battle-head">
+      <span>🗂 ${esc(c.exam)} 午後問${c.number}</span>
+      <span>対応 ${r.results.length} / ${all.length}</span>
+    </div>
+    <div class="battle-head"><span>被害ゲージ</span><span>${r.damage} / 100</span></div>
+    <div class="bar damage" style="margin-bottom:12px"><span style="width:${r.damage}%"></span></div>`;
+
+  if (r.phase === 'read') {
+    return `${head}
+      ${r.scene === 0 ? `<div class="card"><h2>${esc(c.title)}</h2><p class="small muted">${esc(c.theme)}</p></div>` : ''}
+      <div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b><br><span style="white-space:pre-wrap">${esc(sc.story)}</span></div>
+      ${sc.pages.length ? `<div class="card"><p class="small muted">問題冊子の該当ページ（タップで拡大）</p>${pagesHtml(sc.pages)}</div>` : ''}
+      <button class="btn" data-case-next>${sc.questions.length ? 'どう対応する？' : '次の場面へ'}</button>
+      <button class="btn ghost" data-case-retreat>捜査を打ち切る（任務失敗扱い）</button>`;
+  }
+
+  const q = curCaseQ();
+  const ref = sc.pages.length ? `<details class="card"><summary class="small">資料を見返す</summary>${pagesHtml(sc.pages)}</details>` : '';
+
+  if (r.phase === 'answer') {
+    const choices = r.order.map((i, pos) => `<button class="choice ${r.pick === i ? 'picked' : ''}" data-case-pick="${i}"><span class="kana">${pos + 1}</span><span>${esc(q.choices[i].text)}</span></button>`).join('');
+    return `${head}
+      <div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b></div>
+      ${ref}
+      <div class="card">
+        <div class="qmeta">${esc(q.label)}</div>
+        <div class="question">${esc(q.prompt)}</div>
+        ${r.step === 'write' ? `
+          <p class="small muted">まず自分の言葉で書いてみよう（本番と同じ記述の練習）</p>
+          <textarea id="caseInput" class="answer-input" placeholder="ここに答えを書く">${esc(r.memo)}</textarea>
+          <p class="small muted" id="charCount">${[...r.memo.replace(/\s/g, '')].length}字</p>
+          <button class="btn" data-case-written>書けた → 対応を選ぶ</button>
+          <button class="btn secondary" data-case-skip>わからない → 対応を選ぶ</button>
+        ` : `
+          ${r.memo ? `<p class="small muted">あなたが書いた答え</p><div class="explain" style="white-space:pre-wrap">${esc(r.memo)}</div>` : ''}
+          <p class="small muted" style="margin-top:10px">あなたの対応は？（書いた答えに一番近いものを）</p>
+          ${choices}
+          <button class="btn" data-case-submit ${r.pick === null ? 'disabled' : ''}>この対応で行く</button>
+        `}
+      </div>`;
+  }
+
+  // review
+  const last = r.results[r.results.length - 1];
+  const ch = q.choices[last.pick];
+  const diff = r.damage - last.damageBefore;
+  const flagged = S.player.flagged.includes(q.id);
+  const isLast = r.scene + 1 >= c.scenes.length && r.q + 1 >= sc.questions.length;
+  return `${head}
+    <div class="scene"><b>場面${r.scene + 1}　${esc(sc.title)}</b></div>
+    <div class="card">
+      <div class="verdict ${ch.correct ? 'good' : 'bad'}">${ch.correct ? '的確な判断！' : '判断ミス…'}</div>
+      <p class="small muted">被害ゲージ ${diff >= 0 ? '+' : ''}${diff}</p>
+      <p style="white-space:pre-wrap">${esc(ch.result)}</p>
+    </div>
+    <div class="card">
+      <div class="qmeta">${esc(q.label)}　${esc(q.prompt)}</div>
+      ${last.memo ? `<p class="small muted">あなたが書いた答え</p><div class="explain" style="white-space:pre-wrap">${esc(last.memo)}</div>` : ''}
+      <p class="small muted">IPAの解答例</p>
+      <div class="explain" style="border:1px solid var(--good)"><b>${esc(q.answer)}</b></div>
+      <div class="explain">
+        <span class="ai-badge">AI生成の解説・誤りの可能性あり</span>
+        <p class="small" style="white-space:pre-wrap">${esc(q.explanation || '解説はまだありません。')}</p>
+        <button class="flag-btn ${flagged ? 'on' : ''}" data-flag="${esc(q.id)}">${flagged ? '⚑ 怪しい印をつけました' : '⚐ この解説は怪しい'}</button>
+      </div>
+      <button class="btn" data-case-next>${isLast ? '事件の結末へ' : '捜査を続ける'}</button>
+    </div>`;
+}
+
 /* ---------------- 画面: 結果 ---------------- */
 
 function renderResult() {
@@ -552,19 +741,25 @@ function renderResult() {
   if (!r.success) {
     if (r.retreated) failReason = '途中で撤退した';
     else if (r.failedEarly) failReason = '被害ゲージが100に達した';
+    else if (r.mode === 'case' && r.damage >= RULES.damageMax) failReason = '被害ゲージが100に達した';
     else failReason = `正答率が${Math.round(RULES.passRate * 100)}%に届かなかった`;
   }
 
   return `
     <div class="result-title ${r.success ? 'good' : 'bad'}">${r.success ? '任務成功' : '任務失敗'}</div>
     ${failReason ? `<p class="muted" style="text-align:center">${failReason}</p>` : ''}
+    ${r.endingText ? `<div class="scene"><b>事件の結末</b><br><span style="white-space:pre-wrap">${esc(r.endingText)}</span></div>` : ''}
     ${change}
 
     <div class="card">
       <table class="kv">
-        <tr><td>正解</td><td>${r.correct} / ${r.total}問（${pct}%）</td></tr>
-        <tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
-        <tr><td>正解・連続正解で獲得</td><td>+${r.res.answerPt}pt</td></tr>
+        <tr><td>${r.mode === 'case' ? '的確な判断' : '正解'}</td><td>${r.correct} / ${r.total}${r.mode === 'case' ? '' : '問'}（${pct}%）</td></tr>
+        ${r.mode === 'case'
+          ? `<tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
+             <tr><td>かかった時間</td><td>${r.minutes}分</td></tr>
+             <tr><td>的確な判断で獲得</td><td>+${r.res.answerPt}pt</td></tr>`
+          : `<tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
+             <tr><td>正解・連続正解で獲得</td><td>+${r.res.answerPt}pt</td></tr>`}
         <tr><td>任務${r.success ? '成功' : '失敗'}</td><td>${r.res.missionPt >= 0 ? '+' : ''}${r.res.missionPt}pt</td></tr>
         <tr><td>評価ptの増減</td><td>${r.delta >= 0 ? '+' : ''}${r.delta}pt</td></tr>
         <tr><td>現在の評価pt</td><td>${S.player.points.toLocaleString()}pt</td></tr>
@@ -701,9 +896,11 @@ function render() {
     select: renderSelect,
     battle: renderBattle,
     result: renderResult,
+    case: renderCase,
     backup: renderBackup,
   };
   if (S.screen === 'battle' && !S.battle) S.screen = 'home';
+  if (S.screen === 'case' && !S.caseRun) S.screen = 'home';
   $app().innerHTML = (screens[S.screen] || renderHome)();
 }
 
@@ -716,6 +913,24 @@ document.addEventListener('click', (e) => {
   if (d.pick !== undefined) return answer(Number(d.pick));
   if ('next' in d) return nextQuestion();
   if (d.flag) return toggleFlag(d.flag);
+  if ('caseStart' in d) return startCase();
+  if ('caseNext' in d) return caseAdvance();
+  if ('caseSubmit' in d) return caseSubmit();
+  if ('caseWritten' in d || 'caseSkip' in d) {
+    const memo = document.getElementById('caseInput');
+    S.caseRun.memo = 'caseSkip' in d ? '' : (memo ? memo.value.trim() : '');
+    if ('caseWritten' in d && !S.caseRun.memo) return toast('何か書いてみよう。思いつかなければ「わからない」へ');
+    S.caseRun.step = 'choose';
+    return render();
+  }
+  if (d.casePick !== undefined) {
+    S.caseRun.pick = Number(d.casePick);
+    return render();
+  }
+  if ('caseRetreat' in d) {
+    if (confirm('打ち切ると任務失敗として扱われます。よろしいですか？')) finishCase(true);
+    return;
+  }
   if ('retreat' in d) {
     if (confirm('撤退すると任務失敗として扱われます。本当に撤退しますか？')) finishBattle(true);
     return;
@@ -730,6 +945,14 @@ document.addEventListener('click', (e) => {
       go('home');
     }
   }
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'caseInput') return;
+  const n = [...e.target.value.replace(/\s/g, '')].length;
+  const el = document.getElementById('charCount');
+  if (el) el.textContent = `${n}字`;
+  if (S.caseRun) S.caseRun.memo = e.target.value;
 });
 
 document.addEventListener('change', async (e) => {
@@ -762,6 +985,11 @@ async function init() {
   S.player = loadPlayer() || newPlayer();
   const pay = processPaydays(S.player);
   savePlayer();
+
+  try {
+    const res = await fetch('data/cases.json', { cache: 'no-cache' });
+    if (res.ok) S.cases = await res.json();
+  } catch (e) { console.error(e); }
 
   try {
     S.questions = await loadQuestions();

@@ -71,6 +71,24 @@ def main():
         json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"合計 {len(out)}問 → data/questions.json")
 
+    # 科目Bの事件ファイル
+    cases = []
+    for f in sorted((ROOT / "data" / "cases").glob("*.json")):
+        c = json.loads(f.read_text(encoding="utf-8"))
+        for sc in c["scenes"]:
+            for pg in sc.get("pages", []):
+                if not (ROOT / "figures" / "pm" / pg).exists():
+                    fail(f"{f.name}: 図 {pg} がありません")
+            for q in sc["questions"]:
+                if sum(1 for ch in q["choices"] if ch.get("correct")) != 1:
+                    fail(f"{f.name} {q['label']}: 正解の選択肢がちょうど1つではありません")
+                if not all(ch.get("result") for ch in q["choices"]):
+                    fail(f"{f.name} {q['label']}: 結果のストーリーがない選択肢があります")
+        cases.append(c)
+    (ROOT / "data" / "cases.json").write_text(
+        json.dumps(cases, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"事件ファイル {len(cases)}件 → data/cases.json")
+
 
 if __name__ == "__main__":
     main()
