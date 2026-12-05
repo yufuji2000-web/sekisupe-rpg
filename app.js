@@ -100,11 +100,27 @@ const HOMES = [
   { key: 'tower',  name: 'タワーマンション', rent: 35, role: 6, icon: '🌆' },
   { key: 'house',  name: '庭付き一戸建て',   rent: 45, role: 7, icon: '🏡' },
 ];
-const MOVE_COST_MONTHS = 1;   // 引っ越し費用＝新しい家の家賃1か月分
+const MOVE_COST_MONTHS = 1;
+
+// 結婚：条件を満たすとプロポーズできる。結婚後は食費が2人分、毎月の生活費がかかり、狭い家には住めない
+const MARRIAGE = {
+  minAge: 25,
+  minRole: 3,                 // インシデントレスポンダー以上
+  minSavings: 100,            // 貯金100万円以上
+  coupleHomes: ['1dk', '1ldk', '2ldk', 'condo', 'tower', 'house'],
+  livingCost: 5,              // 毎月25日に引かれる2人分の生活費（万円）
+  mealMultiplier: 2,          // ご飯代は2人分
+  weddings: [
+    { key: 'none',  name: '入籍だけ',         cost: 10,  icon: '📝' },
+    { key: 'small', name: '家族だけの結婚式', cost: 60,  icon: '💐' },
+    { key: 'big',   name: '盛大な披露宴',     cost: 200, icon: '💒' },
+  ],
+};   // 引っ越し費用＝新しい家の家賃1か月分
 
 // ご飯タイム（値段は円）
 const MEALS = [
   { key: 'skip',   name: '食べない',           yen: 0,     fill: 0,   icon: '💨' },
+  { key: 'home',   name: '家で手料理',         yen: 800,   fill: 45,  icon: '🍳', married: true },
   { key: 'onigiri',name: 'コンビニおにぎり',   yen: 300,   fill: 15,  icon: '🍙' },
   { key: 'gyudon', name: '牛丼',               yen: 600,   fill: 30,  icon: '🍚' },
   { key: 'teishoku',name: '定食屋',            yen: 1200,  fill: 50,  icon: '🍱' },
@@ -171,6 +187,7 @@ function newPlayer() {
     gameDays: 0,
     bonusFrom: 0,
     home: 'dorm',
+    spouse: null,
     hunger: RULES.hungerStart,
     history: [],
     flagged: [],
@@ -220,6 +237,7 @@ function normalizePlayer(p) {
   out.coins = Math.max(0, Number.isFinite(Number(out.coins)) ? Number(out.coins) : COIN.start);
   out.slotSpins = Math.max(0, Number(out.slotSpins) || 0);
   if (!HOMES.some(h => h.key === out.home)) out.home = 'dorm';
+  if (out.spouse && typeof out.spouse !== 'object') out.spouse = null;
   out.hunger = Math.min(100, Math.max(0, Number.isFinite(Number(out.hunger)) ? Number(out.hunger) : RULES.hungerStart));
   out.savings = Math.round(out.savings * 100) / 100;
   out.bonusFrom = Math.max(0, Number(out.bonusFrom) || 0);
@@ -278,8 +296,9 @@ function advanceGameTime(player, modeKey) {
     const monthly = roleOf(player.role).monthly;
     if (cal.day === RULES.payday) {
       const rent = homeOf(player).rent;
-      player.savings += monthly - rent;
-      pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, home: homeOf(player).name });
+      const living = player.spouse ? MARRIAGE.livingCost : 0;
+      player.savings += monthly - rent - living;
+      pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, living, home: homeOf(player).name });
     }
     // 賞与は6月・12月の末日。評価期間は6月分が1〜6月、12月分が7〜12月の正答率
     if (cal.day === 30 && RULES.bonusMonths.includes(cal.month)) {
@@ -503,6 +522,9 @@ function renderHome() {
     <button class="btn" data-go="select">任務を受ける</button>
     <button class="btn secondary" data-go="shop">🛒 ショップ（貯金 ${man(p.savings)}）</button>
     <button class="btn secondary" data-go="house">🏠 住まいを選ぶ（家賃 ${man(homeOf(p).rent)}/月）</button>
+    ${p.spouse
+      ? `<button class="btn secondary" data-go="life">💑 家族（${esc(p.spouse.name)}さん）</button>`
+      : `<button class="btn secondary" data-go="life">💍 結婚${marriageCheck(p).every(c => c.ok) ? '（プロポーズできます！）' : 'の条件を見る'}</button>`}
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
 
@@ -1054,7 +1076,7 @@ function renderResult() {
     <div class="card time-card">
       <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
       ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
-      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}）</span></div>`).join('')}
+      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
     </div>` : ''}
@@ -1331,19 +1353,26 @@ function renderShop() {
 
 /* ---------------- ご飯タイム・住まい ---------------- */
 
+function mealYen(m) {
+  return m.yen * (S.player.spouse && !m.married ? MARRIAGE.mealMultiplier : 1);
+}
+
 function mealHtml(r) {
   const p = S.player;
   if (r.ate) {
     const m = MEALS.find(x => x.key === r.ate);
-    return `<div class="card meal"><b>🍽 ご飯タイム</b><p class="small">${m.icon} ${esc(m.name)}${m.yen ? `（${yen(m.yen)}）` : ''} … 満腹度 ${p.hunger}/100</p></div>`;
+    return `<div class="card meal"><b>🍽 ご飯タイム</b><p class="small">${m.icon} ${esc(m.name)}${m.yen ? `（${yen(mealYen(m))}）` : ''} … 満腹度 ${p.hunger}/100</p></div>`;
   }
   return `
     <div class="card meal">
       <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 ${p.hunger}/100・貯金 ${man(p.savings)}</span>
       <div class="meal-grid">
-        ${MEALS.map(m => `<button class="meal-btn" data-meal="${m.key}" ${m.yen / 10000 > p.savings ? 'disabled' : ''}>
+        ${MEALS.filter(m => !m.married || p.spouse).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealYen(m) / 10000 > p.savings ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${m.yen ? yen(m.yen) : '0円'}${m.fill ? `・+${m.fill}` : ''}</span></button>`).join('')}
+          <span class="small muted">${m.yen ? yen(mealYen(m)) : '0円'}${m.fill ? `・+${m.fill}` : ''}</span></button>`).join('')}
+      </div>
+      ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
+      <div>
       </div>
     </div>`;
 }
@@ -1353,7 +1382,7 @@ function eat(key) {
   const m = MEALS.find(x => x.key === key);
   if (!r || r.ate || !m) return;
   const p = S.player;
-  const cost = m.yen / 10000;
+  const cost = mealYen(m) / 10000;
   if (cost > p.savings) return toast('貯金が足りません');
   p.savings = Math.round((p.savings - cost) * 100) / 100;
   p.hunger = Math.min(100, p.hunger + m.fill);
@@ -1368,6 +1397,7 @@ function moveHome(key) {
   const h = HOMES.find(x => x.key === key);
   if (!h || h.key === p.home) return;
   if (h.role > p.role) return toast(`${roleOf(h.role).name}になると審査に通ります`);
+  if (p.spouse && !MARRIAGE.coupleHomes.includes(h.key)) return toast('2人で住むには狭すぎます');
   const cost = h.rent * MOVE_COST_MONTHS;
   if (cost > p.savings) return toast('引っ越し費用が足りません');
   if (!confirm(`${h.name}に引っ越しますか？\n引っ越し費用 ${man(cost)}、家賃は毎月 ${man(h.rent)} になります。`)) return;
@@ -1397,17 +1427,79 @@ function renderHouse() {
     <p class="small muted" style="margin-top:8px">家賃は毎月25日の給料から引かれます。引っ越し費用は新しい家の家賃1か月分。</p></div>
     ${HOMES.map(h => {
       const here = h.key === p.home;
-      const locked = h.role > p.role;
+      const tooSmall = p.spouse && !MARRIAGE.coupleHomes.includes(h.key);
+      const locked = h.role > p.role || tooSmall;
       const cost = h.rent * MOVE_COST_MONTHS;
       return `<div class="card shop-item">
         <div class="shop-icon">${h.icon}</div>
         <div class="shop-body">
           <b>${esc(h.name)}</b> <span class="small muted">家賃 ${man(h.rent)}/月</span>
-          ${locked ? `<p class="small muted">${esc(roleOf(h.role).name)}になると審査に通る</p>` : ''}
-          <button class="btn ${here || locked || cost > p.savings ? 'secondary' : ''}" data-move="${h.key}" ${here || locked || cost > p.savings ? 'disabled' : ''}>${here ? '住んでいる' : locked ? '審査に通らない' : `引っ越す（${man(cost)}）`}</button>
+          ${tooSmall ? '<p class="small muted">2人で住むには狭い</p>' : locked ? `<p class="small muted">${esc(roleOf(h.role).name)}になると審査に通る</p>` : ''}
+          <button class="btn ${here || locked || cost > p.savings ? 'secondary' : ''}" data-move="${h.key}" ${here || locked || cost > p.savings ? 'disabled' : ''}>${here ? '住んでいる' : tooSmall ? '2人では住めない' : locked ? '審査に通らない' : `引っ越す（${man(cost)}）`}</button>
         </div>
       </div>`;
     }).join('')}
+  `;
+}
+
+/* ---------------- 結婚 ---------------- */
+
+function marriageCheck(p) {
+  const age = gameAge(p.gameDays);
+  return [
+    { ok: age >= MARRIAGE.minAge, text: `${MARRIAGE.minAge}歳以上（今 ${age}歳）` },
+    { ok: p.role >= MARRIAGE.minRole, text: `${roleOf(MARRIAGE.minRole).name}以上` },
+    { ok: p.savings >= MARRIAGE.minSavings, text: `貯金 ${man(MARRIAGE.minSavings)}以上（今 ${man(p.savings)}）` },
+    { ok: MARRIAGE.coupleHomes.includes(p.home), text: '2人で住める家（1DK以上）に住んでいる' },
+  ];
+}
+
+function marry(key) {
+  const p = S.player;
+  const w = MARRIAGE.weddings.find(x => x.key === key);
+  if (!w || p.spouse) return;
+  if (!marriageCheck(p).every(c => c.ok)) return toast('まだ条件を満たしていません');
+  if (w.cost > p.savings) return toast('貯金が足りません');
+  const name = (prompt('パートナーの名前は？（例：さくら）') || '').trim().slice(0, 12);
+  if (!name) return;
+  if (!confirm(`${name}さんと「${w.name}」で結婚しますか？\n費用 ${man(w.cost)}。結婚後は毎月の生活費 ${man(MARRIAGE.livingCost)}、ご飯代は2人分になります。`)) return;
+  p.savings = Math.round((p.savings - w.cost) * 100) / 100;
+  p.spouse = { name, since: p.gameDays, wedding: w.key };
+  savePlayer();
+  toast(`💍 ${name}さんと結婚しました！おめでとう！`, 4000);
+  render();
+}
+
+function renderLife() {
+  const p = S.player;
+  if (p.spouse) {
+    const years = Math.floor((p.gameDays - p.spouse.since) / 360);
+    return `
+      <div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">家族</div><span style="width:48px"></span></div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:48px">💑</div>
+        <h2>${esc(p.spouse.name)}さんと結婚${years ? `${years}年目` : '1年目'}</h2>
+        <p class="small muted">${gameDateLabel(p.spouse.since).replace(/（.*?）/, '')}に結婚</p>
+        <p class="small">毎月の生活費 ${man(MARRIAGE.livingCost)}・ご飯代は2人分。<br>「家で手料理」が選べます。</p>
+      </div>`;
+  }
+  const checks = marriageCheck(p);
+  const ready = checks.every(c => c.ok);
+  return `
+    <div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">結婚</div><span style="width:48px"></span></div>
+    <div class="card">
+      <h3>💍 プロポーズの条件</h3>
+      ${checks.map(c => `<div class="log-item">${c.ok ? '✅' : '⬜'} ${esc(c.text)}</div>`).join('')}
+      <p class="small muted" style="margin-top:8px">結婚すると毎月25日に生活費 ${man(MARRIAGE.livingCost)} が引かれ、ご飯代は2人分。社員寮と1Kには住めなくなります。</p>
+    </div>
+    ${MARRIAGE.weddings.map(w => `
+      <div class="card shop-item">
+        <div class="shop-icon">${w.icon}</div>
+        <div class="shop-body">
+          <b>${esc(w.name)}</b> <span class="small muted">${man(w.cost)}</span>
+          <button class="btn ${ready && p.savings >= w.cost ? '' : 'secondary'}" data-marry="${w.key}" ${ready && p.savings >= w.cost ? '' : 'disabled'}>${ready ? 'この形で結婚する' : '条件を満たすと選べる'}</button>
+        </div>
+      </div>`).join('')}
   `;
 }
 
@@ -1515,6 +1607,7 @@ function render() {
     slot: renderSlot,
     stats: renderStats,
     house: renderHouse,
+    life: renderLife,
   };
   if (S.screen === 'battle' && !S.battle) S.screen = 'home';
   if (S.screen === 'case' && !S.caseRun) S.screen = 'home';
@@ -1558,6 +1651,7 @@ document.addEventListener('click', (e) => {
   if (d.spin) return spin(Number(d.spin));
   if (d.meal) return eat(d.meal);
   if (d.move) return moveHome(d.move);
+  if (d.marry) return marry(d.marry);
   if (d.stats) { S.statsFilter = d.stats; return render(); }
   if ('forensic' in d) return useForensic();
   if ('hint' in d) return useHint();
