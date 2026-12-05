@@ -1,0 +1,218 @@
+[
+ {
+  "id": "sample-A-1-01",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-1",
+  "number": 1,
+  "field": "セキュリティ",
+  "question": "情報セキュリティの3要素（CIA）のうち、許可された利用者が必要なときに情報を使える状態を指すものはどれか。",
+  "choices": [
+   "機密性",
+   "完全性",
+   "可用性",
+   "真正性"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "可用性（Availability）は、必要なときに情報やシステムを使える性質。機密性は許可された者だけが見られること、完全性は改ざんされていないこと。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-1-02",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-1",
+  "number": 2,
+  "field": "ネットワーク",
+  "question": "TCP/IPにおいて、IPアドレスからMACアドレスを求めるために使われるプロトコルはどれか。",
+  "choices": [
+   "ARP",
+   "DHCP",
+   "DNS",
+   "ICMP"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "ARPは同じネットワーク内でIPアドレスに対応するMACアドレスを問い合わせる。DHCPはアドレスの自動割当て、DNSは名前解決、ICMPはエラー通知や疎通確認に使う。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-1-03",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-1",
+  "number": 3,
+  "field": "データベース",
+  "question": "関係データベースで、表の各行を一意に識別するために使う列（または列の組）はどれか。",
+  "choices": [
+   "外部キー",
+   "主キー",
+   "候補キー以外の属性",
+   "インデックス"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "主キーは行を一意に識別し、NULLを許さない。外部キーは他の表の主キーを参照する列。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-1-04",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-1",
+  "number": 4,
+  "field": "マネジメント",
+  "question": "プロジェクトのスケジュールで、遅れると全体の完了日が遅れる作業の連なりを何というか。",
+  "choices": [
+   "クリティカルパス",
+   "WBS",
+   "マイルストーン",
+   "ガントチャート"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "クリティカルパスは余裕（フロート）がゼロの作業の連なり。ここが遅れると全体が遅れる。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-1-05",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-1",
+  "number": 5,
+  "field": "セキュリティ",
+  "question": "パスワードを保存するときの方法として、最も適切なものはどれか。",
+  "choices": [
+   "平文のまま保存する",
+   "共通鍵暗号で暗号化して保存する",
+   "ソルトを付けてハッシュ化して保存する",
+   "Base64で符号化して保存する"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "ソルト付きハッシュなら、漏えいしても元のパスワードを求めにくく、レインボーテーブル攻撃も効きにくい。Base64は符号化なので簡単に元に戻せる。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-1-06",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-1",
+  "number": 6,
+  "field": "ストラテジ",
+  "question": "企業の内部環境の強み・弱みと、外部環境の機会・脅威を整理する分析手法はどれか。",
+  "choices": [
+   "PPM",
+   "SWOT分析",
+   "3C分析",
+   "バランススコアカード"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "SWOTは Strengths・Weaknesses・Opportunities・Threats の頭文字。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-2-01",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-2",
+  "number": 1,
+  "field": "暗号",
+  "question": "公開鍵暗号方式で、送信者が受信者だけに読めるようにメッセージを暗号化するときに使う鍵はどれか。",
+  "choices": [
+   "送信者の秘密鍵",
+   "送信者の公開鍵",
+   "受信者の秘密鍵",
+   "受信者の公開鍵"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "受信者の公開鍵で暗号化すると、対になる受信者の秘密鍵を持つ本人だけが復号できる。送信者の秘密鍵で処理するのはデジタル署名。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-2-02",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-2",
+  "number": 2,
+  "field": "Webの脆弱性",
+  "question": "Webアプリケーションで、利用者の入力をそのままHTMLに出力することで起こる脆弱性はどれか。",
+  "choices": [
+   "SQLインジェクション",
+   "クロスサイトスクリプティング",
+   "OSコマンドインジェクション",
+   "ディレクトリトラバーサル"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "入力をエスケープせずにHTMLへ出すと、攻撃者のスクリプトが閲覧者のブラウザで動く（XSS）。対策は出力時のエスケープ。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-2-03",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-2",
+  "number": 3,
+  "field": "認証",
+  "question": "SPF（Sender Policy Framework）で送信元の正当性を確かめるときに使う情報はどれか。",
+  "choices": [
+   "メール本文のデジタル署名",
+   "送信元ドメインのDNSに登録された送信サーバのIPアドレス",
+   "受信者のメールアドレス",
+   "メールの件名"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "SPFは、送信元ドメインのDNS（TXTレコード）に、そのドメインのメールを送ってよいサーバのIPアドレスを書いておき、受信側が照合する仕組み。署名を使うのはDKIM。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-2-04",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-2",
+  "number": 4,
+  "field": "攻撃手法",
+  "question": "DNSキャッシュサーバに偽の応答を覚えさせ、利用者を偽サイトに誘導する攻撃はどれか。",
+  "choices": [
+   "DNSキャッシュポイズニング",
+   "DNSリフレクション攻撃",
+   "ドメイン名ハイジャック",
+   "ゾーン転送"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "キャッシュポイズニングは偽の応答をキャッシュに残させる攻撃。対策にソースポートランダム化やDNSSECがある。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-2-05",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-2",
+  "number": 5,
+  "field": "ネットワーク",
+  "question": "WAF（Web Application Firewall）の説明として適切なものはどれか。",
+  "choices": [
+   "IPアドレスとポート番号だけで通信を制御する",
+   "HTTPの通信内容を検査し、Webアプリケーションへの攻撃を遮断する",
+   "通信を暗号化してVPNを作る",
+   "メールのウイルスを除去する"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "WAFはHTTPのリクエスト内容を見て、SQLインジェクションやXSSなどの攻撃パターンを止める。IPとポートで制御するのは従来のファイアウォール。",
+  "explanationSource": "AI"
+ },
+ {
+  "id": "sample-A-2-06",
+  "exam": "サンプル（自作・動作確認用）",
+  "section": "A-2",
+  "number": 6,
+  "field": "法規",
+  "question": "不正アクセス禁止法で禁止されている行為はどれか。",
+  "choices": [
+   "自分のパスワードを忘れて再発行を依頼する",
+   "他人のIDとパスワードを無断で使ってシステムにログインする",
+   "自社サーバの脆弱性を診断する",
+   "公開Webサイトを閲覧する"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "他人の識別符号（ID・パスワード）を無断で入力してアクセスする行為は不正アクセス行為にあたる。",
+  "explanationSource": "AI"
+ }
+]

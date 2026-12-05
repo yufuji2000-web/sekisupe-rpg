@@ -497,6 +497,7 @@ function renderBattle() {
       <div class="card">
         <div class="verdict ${ok ? 'good' : 'bad'}">${verdict}</div>
         <p class="small">正解は <b>${esc(q.answer)}</b>${ok && b.streak >= RULES.streakFrom ? `（${b.streak}連続正解ボーナス）` : ''}</p>
+        ${q.answerVerified === false ? '<p class="small muted">※この回の正解はまだIPAの解答例と突き合わせていません</p>' : ''}
         <div class="explain">
           <span class="ai-badge">AI生成の解説・誤りの可能性あり</span>
           <p class="small" style="white-space:pre-wrap">${q.explanation ? esc(q.explanation) : '解説はまだありません。'}</p>
