@@ -339,6 +339,61 @@ function examsA2() {
   return [...map.entries()].map(([exam, n]) => ({ exam, n }));
 }
 
+// その問題をこれまでに解いた記録（回数・正解数・前回の正誤）
+function qStats(id) {
+  const hs = S.player.history.filter(h => h.id === id);
+  if (!hs.length) return null;
+  const ok = hs.filter(h => h.correct).length;
+  const last = hs[hs.length - 1];
+  return { n: hs.length, ok, rate: Math.round((ok / hs.length) * 100), lastCorrect: !!last.correct, lastAt: last.at };
+}
+
+function qStatsHtml(st) {
+  if (!st) return '<div class="qstat new">はじめての問題</div>';
+  return `<div class="qstat">前回 ${st.lastCorrect ? '<b class="ok">○ 正解</b>' : '<b class="ng">× 不正解</b>'}（${esc((st.lastAt || '').slice(5, 10).replace('-', '/'))}）　これまで ${st.ok}/${st.n}回正解（${st.rate}%）</div>`;
+}
+
+function renderStats() {
+  const p = S.player;
+  const caseQ = new Map();
+  for (const c of S.cases) for (const q of caseQuestions(c)) caseQ.set(q.id, { label: `${c.seminar ? 'セミナー' : `午後問${c.number}`} ${q.label}`, field: c.seminar ? 'セミナー' : `事件ファイル（${c.exam}）` });
+  const qById = new Map(S.questions.map(q => [q.id, q]));
+  const ids = [...new Set(p.history.map(h => h.id))];
+  const rows = ids.map(id => {
+    const st = qStats(id);
+    const q = qById.get(id);
+    const cq = caseQ.get(id);
+    return { id, st, name: q ? `${q.exam} ${q.section} 問${q.number}` : cq ? cq.label : id, field: q ? (q.field || '不明') : cq ? cq.field : '不明' };
+  });
+  const fields = {};
+  for (const r of rows) {
+    const f = fields[r.field] = fields[r.field] || { n: 0, ok: 0 };
+    f.n += r.st.n; f.ok += r.st.ok;
+  }
+  const only = S.statsFilter || 'all';
+  const shown = rows.filter(r => only === 'all' || (only === 'wrong' && !r.st.lastCorrect))
+    .sort((a, b) => a.st.rate - b.st.rate);
+  return `
+    <div class="topbar">
+      <button class="btn ghost" data-go="home">← 戻る</button>
+      <div class="title">成績</div>
+      <span style="width:48px"></span>
+    </div>
+    <div class="card">
+      <h3>分野ごとの正答率</h3>
+      ${Object.keys(fields).length ? `<table class="kv">${Object.entries(fields).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([f, v]) => `<tr><td>${esc(f)}</td><td>${Math.round(v.ok / v.n * 100)}%（${v.ok}/${v.n}）</td></tr>`).join('')}</table>` : '<p class="small muted">まだ記録がありません</p>'}
+    </div>
+    <div class="card">
+      <h3>問題ごと（正答率の低い順）</h3>
+      <div class="bet-row" style="margin-bottom:8px">
+        <button class="btn ${only === 'all' ? '' : 'secondary'} small" data-stats="all">すべて（${rows.length}）</button>
+        <button class="btn ${only === 'wrong' ? '' : 'secondary'} small" data-stats="wrong">前回まちがえた（${rows.filter(r => !r.st.lastCorrect).length}）</button>
+      </div>
+      ${shown.map(r => `<div class="log-item">${r.st.lastCorrect ? '<b style="color:var(--good)">○</b>' : '<b style="color:var(--bad)">×</b>'} ${esc(r.name)} <span class="muted small">${esc(r.field)}</span><br><span class="small muted">これまで ${r.st.ok}/${r.st.n}回正解（${r.st.rate}%）</span></div>`).join('') || '<p class="small muted">該当なし</p>'}
+    </div>
+  `;
+}
+
 /* ---------------- 画面: ホーム ---------------- */
 
 function renderHome() {
@@ -381,6 +436,7 @@ function renderHome() {
 
     <button class="btn" data-go="select">任務を受ける</button>
     <button class="btn secondary" data-go="shop">🛒 ショップ（貯金 ${man(p.savings)}）</button>
+    <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
 
     ${needBackup ? `<div class="card"><p class="small">しばらくバックアップしていません。記録が消えないように、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
@@ -497,6 +553,7 @@ function beginQuestion() {
   b.lastPick = null;
   b.lastTimeout = false;
   b.removed = null;
+  b.qstat = qStats(b.questions[b.index].id);
   b.startedAt = Date.now();
   b.deadline = b.startedAt + b.mode.seconds * 1000;
   b.scene = SCENES[(SCENES.indexOf(b.scene) + 1 + Math.floor(Math.random() * 3)) % SCENES.length];
@@ -660,6 +717,7 @@ function renderBattle() {
 
     <div class="card">
       <div class="qmeta">${esc(q.exam)} 科目${esc(q.section)} 問${esc(q.number)}${q.field ? `・${esc(q.field)}` : ''}</div>
+      ${qStatsHtml(b.qstat)}
       <div class="question">${esc(q.question)}</div>
       ${q.figure ? `<a href="figures/${encodeURIComponent(q.figure)}" target="_blank" rel="noopener"><img class="figure" src="figures/${encodeURIComponent(q.figure)}" alt="問題の図表"></a><p class="muted small" style="margin-top:-6px">図をタップすると拡大できます</p>` : ''}
       ${choices}
@@ -703,6 +761,7 @@ function enterQuestion() {
   r.pick = null;
   r.hint = false;
   r.removed = null;
+  r.qstat = qStats(curCaseQ().id);
   r.order = shuffle(curCaseQ().choices.map((_, i) => i));
 }
 
@@ -841,6 +900,7 @@ function renderCase() {
       ${ref}
       <div class="card">
         <div class="qmeta">${esc(q.label)}</div>
+        ${qStatsHtml(r.qstat)}
         ${r.hint ? `<div class="explain hint">📘 ヒント：${esc(q.hint)}</div>` : (q.hint && S.player.items.book > 0 ? `<button class="btn ghost small" data-hint>📘 専門書でヒントを見る（残り${S.player.items.book}回・獲得ptは半分）</button>` : '')}
         ${r.step === 'write' ? `
           <p class="small muted">まず自分の言葉で書いてみよう（本番と同じ記述の練習）</p>
@@ -1293,6 +1353,7 @@ function render() {
     backup: renderBackup,
     shop: renderShop,
     slot: renderSlot,
+    stats: renderStats,
   };
   if (S.screen === 'battle' && !S.battle) S.screen = 'home';
   if (S.screen === 'case' && !S.caseRun) S.screen = 'home';
@@ -1334,6 +1395,7 @@ document.addEventListener('click', (e) => {
   }
   if (d.buy) return buy(d.buy);
   if (d.spin) return spin(Number(d.spin));
+  if (d.stats) { S.statsFilter = d.stats; return render(); }
   if ('forensic' in d) return useForensic();
   if ('hint' in d) return useHint();
   if ('export' in d) return doExport();
