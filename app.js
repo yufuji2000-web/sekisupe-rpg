@@ -51,7 +51,7 @@ const RULES = {
   happyHigh: 80,              // これ以上は「しあわせ」：任務成功のコインが2倍
   lowHappyRate: 0.9,
   drinkJoyUpChance: 0.75,     // 飲み会は75%で楽しい（+3〜+8）、25%でいやな思い（−3〜−8）
-  payday: 25,             // 毎月25日が給料日（家賃もこの日に引かれる）
+  payday: 25,             // 毎月25日が給料日
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
   hungerPerMission: { short: 15, lab: 15, seminar: 15, long: 30, case: 30 },
@@ -107,7 +107,7 @@ const DRINK_GOOD = ['大いに盛り上がった', '先輩にいい話を聞け�
 const DRINK_BAD = ['上司の説教が長かった', '終電を逃した', '飲みすぎて二日酔い', '話が合わず気まずかった'];
 const DRINK_NAMES = ['チームの飲み会', 'インシデント収束の打ち上げ', '課長のおごり…と思ったら割り勘', '同期会', '取引先との懇親会', 'SOCの夜勤明け飲み'];
 
-// 住まい（家賃は万円/月、給料日に引かれる）。役職が上がると審査に通る家が増える
+// 住まい（家賃は万円/月、毎月1日に引かれる）。役職が上がると審査に通る家が増える
 const HOMES = [
   { key: 'dorm',   name: '社員寮',           rent: 3,  role: 1, icon: '🏢' },
   { key: '1k',     name: '1Kアパート',       rent: 6,  role: 1, icon: '🏠' },
@@ -225,7 +225,7 @@ function newPlayer() {
   return {
     role: 1,
     points: 0,
-    savings: 0,
+    savings: 10,            // 初期貯金10万円
     startDate: t,
     lastPayday: t,
     gameDays: 0,
@@ -338,7 +338,7 @@ function givePerfect(player, modeKey) {
   return amount;
 }
 
-// 任務を終えたらゲーム内の時間を進め、25日をまたいだら給料・賞与を払い、家賃を引く
+// 任務を終えたらゲーム内の時間を進め、25日に給料、1日に家賃、月末に賞与
 function advanceGameTime(player, modeKey) {
   const days = RULES.daysPerMission[modeKey] || 7;
   const ageBefore = gameAge(player.gameDays);
@@ -348,6 +348,7 @@ function advanceGameTime(player, modeKey) {
   const pays = [];
   const drinks = [];
   const debtNotes = [];
+  const rents = [];
   let bonus = null;
   let review = null;
   for (let d = start + 1; d <= player.gameDays; d++) {
@@ -366,8 +367,14 @@ function advanceGameTime(player, modeKey) {
         mood: up ? DRINK_GOOD[Math.floor(Math.random() * DRINK_GOOD.length)] : DRINK_BAD[Math.floor(Math.random() * DRINK_BAD.length)] });
     }
     const monthly = roleOf(player.role).monthly;
-    if (cal.day === RULES.payday) {
+    // 家賃は毎月1日（入社した4月分はかからない）
+    if (cal.day === 1) {
       const rent = homeOf(player).rent;
+      player.savings -= rent;
+      rents.push({ label: `${cal.month}月1日`, rent, home: homeOf(player).name });
+    }
+    if (cal.day === RULES.payday) {
+      const rent = 0;
       const living = player.spouse ? MARRIAGE.livingCost : 0;
       const interest = player.savings < 0 ? Math.round(-player.savings * RULES.debtInterest * 100) / 100 : 0;
       player.savings += monthly - rent - living - interest;
@@ -399,7 +406,7 @@ function advanceGameTime(player, modeKey) {
   player.savings = Math.round(player.savings * 100) / 100;
   const hungerBefore = player.hunger;
   player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] || 15));
-  return { days, pays, drinks, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
+  return { days, pays, rents, drinks, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
 }
 
 // 任務の結果を評価ptに反映する（役職は半年ごとの面談で決まる）
@@ -1213,7 +1220,8 @@ function renderResult() {
       ${(r.time.drinks || []).map(x => `<div class="payday">🍻 ${esc(x.label)}、${esc(x.what)}！ <b>−${yen(x.yen)}</b>${x.mood ? `<br><span class="small ${x.joy < 0 ? 'ng' : ''}">${esc(x.mood)}（幸福度 ${x.joy > 0 ? '+' : ''}${x.joy}）</span>` : ''}</div>`).join('')}
       ${(r.time.moods || []).map(x => `<div class="payday small">😊 ${esc(x)}</div>`).join('')}
       ${(r.time.debtNotes || []).map(x => `<div class="payday debt">${esc(x)}</div>`).join('')}
-      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
+      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> ${x.living ? ` <span class="small muted">（生活費 −${man(x.living)}）</span>` : ''}</div>`).join('')}
+      ${(r.time.rents || []).map(x => `<div class="payday">🏠 ${esc(x.label)}、${esc(x.home)}の家賃 <b>−${man(x.rent)}</b></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
     </div>` : ''}
@@ -1577,7 +1585,7 @@ function renderHouse() {
       <div class="stat"><div class="label">月給</div><div class="value">${man(monthly)}</div></div>
       <div class="stat"><div class="label">家賃</div><div class="value">${man(cur.rent)}</div></div>
     </div>
-    <p class="small muted" style="margin-top:8px">家賃は毎月25日の給料から引かれます。引っ越し費用は新しい家の家賃1か月分。</p></div>
+    <p class="small muted" style="margin-top:8px">家賃は毎月1日に引かれます。引っ越し費用は新しい家の家賃1か月分。</p></div>
     ${HOMES.map(h => {
       const here = h.key === p.home;
       const tooSmall = p.spouse && !MARRIAGE.coupleHomes.includes(h.key);
