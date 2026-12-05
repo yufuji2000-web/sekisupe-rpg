@@ -324,8 +324,9 @@ function daysToPayday(player) {
 
 function moodAfterMission(player, res, success, time) {
   const notes = [];
-  if (res.after > res.before) { changeHappy(player, 10); notes.push('昇進して幸福度 +10'); }
-  else if (res.after < res.before) { changeHappy(player, -10); notes.push('降格して幸福度 −10'); }
+  const rv = time.review;
+  if (rv && rv.after > rv.before) { changeHappy(player, 10); notes.push('昇進して幸福度 +10'); }
+  else if (rv && rv.after < rv.before) { changeHappy(player, -10); notes.push('降格して幸福度 −10'); }
   if (time.perfect) { changeHappy(player, 3); notes.push('全問正解で幸福度 +3'); }
   if (time.birthday) { changeHappy(player, 5); notes.push('誕生日で幸福度 +5'); }
   time.moods = notes;
@@ -348,6 +349,7 @@ function advanceGameTime(player, modeKey) {
   const drinks = [];
   const debtNotes = [];
   let bonus = null;
+  let review = null;
   for (let d = start + 1; d <= player.gameDays; d++) {
     const cal = gameCalendar(d);
     const fixed = RULES.drinkFixed.find(([m, dd]) => cal.month === m && cal.day === dd);
@@ -390,43 +392,78 @@ function advanceGameTime(player, modeKey) {
       const row = RULES.bonusTable.find(r => rate >= r.rate);
       const amount = Math.round(monthly * row.months);
       player.savings += amount;
+      review = holdReview(player, cal, hist);
       bonus = { label: `${cal.month === 6 ? '6月30日' : '12月31日'}、賞与`, amount, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
     }
   }
   player.savings = Math.round(player.savings * 100) / 100;
   const hungerBefore = player.hunger;
   player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] || 15));
-  return { days, pays, drinks, debtNotes, bonus, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
+  return { days, pays, drinks, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
 }
 
-// 任務の結果を評価pt・役職に反映する
+// 任務の結果を評価ptに反映する（役職は半年ごとの面談で決まる）
 function applyMission(player, mode, success, answerPt) {
   const before = player.role;
   // 新人アナリスト（最初の役職）の間は、任務に失敗しても減点しない
   const rookie = !success && player.role === 1;
   const missionPt = success ? mode.successPt : rookie ? 0 : mode.failPt;
-  let pts = player.points + answerPt + missionPt;
-  let role = player.role;
-  let reason = '';
-
-  if (!success && mode.demoteOnFail && role > 1) {
-    role -= 1;
-    pts = roleOf(role).min;
-    reason = '大規模インシデントの失敗で即降格';
-  } else if (role > 1 && pts < roleOf(role).min) {
-    role -= 1;
-    pts = roleOf(role).min;
-    reason = '評価ptが役職の下限を下回ったため降格';
-  } else {
-    while (role < 7 && pts >= roleOf(role + 1).min) role += 1;
-    if (role > before) reason = '昇進';
-  }
-  pts = Math.max(0, pts);
-
+  const pts = Math.max(0, player.points + answerPt + missionPt);
   const delta = pts - player.points;
   player.points = pts;
-  player.role = role;
-  return { before, after: role, answerPt, missionPt, delta, reason, rookie };
+  return { before, after: before, answerPt, missionPt, delta, reason: '', rookie };
+}
+
+// 評価ptから見込みの役職
+function roleForPoints(pts) {
+  let role = 1;
+  while (role < 7 && pts >= roleOf(role + 1).min) role += 1;
+  return role;
+}
+
+// 半年に1回の面談：役職を決め、評価期間の苦手分野を伝える
+const REVIEW_CAST = { boss: '課長（面談）' };
+function reviewHtml(rv) {
+  const face = rv.after > rv.before ? 'happy' : rv.after < rv.before ? 'angry' : 'normal';
+  return `<div class="scene-title">🗣 ${esc(rv.label)}</div>
+    ${stageHtml({ cast: REVIEW_CAST }, { bg: 'meeting', who: 'boss', face, text: rv.comment })}
+    ${rv.fields.length ? `<div class="card small"><b>評価期間の分野別正答率（低い順）</b><table class="kv">${rv.fields.map(f => `<tr><td>${esc(f.field)}</td><td>${f.rate}%（${f.n}問）</td></tr>`).join('')}</table></div>` : ''}`;
+}
+
+function nextReviewDays(player) {
+  // 次の6月30日・12月31日（ゲーム内の各月30日目）までの日数
+  for (let d = player.gameDays + 1; d <= player.gameDays + 400; d++) {
+    const c = gameCalendar(d);
+    if (c.day === 30 && RULES.bonusMonths.includes(c.month)) return { days: d - player.gameDays, label: c.month === 6 ? '6月30日' : '12月31日' };
+  }
+  return null;
+}
+
+function holdReview(player, cal, hist) {
+  const before = player.role;
+  const after = roleForPoints(player.points);
+  player.role = after;
+  const byId = new Map(S.questions.map(q => [q.id, q.field || 'その他']));
+  const caseIds = new Set(S.cases.flatMap(c => caseQuestions(c).map(q => q.id)));
+  const stat = {};
+  for (const h of hist) {
+    const f = byId.get(h.id) || (caseIds.has(h.id) ? '午後（事件ファイル）' : null);
+    if (!f) continue;
+    stat[f] = stat[f] || { n: 0, ok: 0 };
+    stat[f].n++; if (h.correct) stat[f].ok++;
+  }
+  const fields = Object.entries(stat).map(([field, v]) => ({ field, n: v.n, rate: Math.round(v.ok / v.n * 100) }))
+    .sort((a, b) => a.rate - b.rate);
+  const weak = fields.filter(f => f.n >= 2).slice(0, 2);
+  const strong = fields.filter(f => f.n >= 2 && f.rate >= 70).slice(-1)[0];
+  let comment;
+  if (!hist.length) comment = 'この半年、ほとんど任務に出ていなかったね。まずは朝のアラートから毎日やってみよう。';
+  else if (after > before) comment = `よく頑張った。${roleOf(after).name}に昇進だ。この調子で頼むよ。`;
+  else if (after < before) comment = `厳しいことを言うが、評価が下がっている。${roleOf(after).name}からやり直そう。`;
+  else comment = '役職はこのまま。次の面談までにもう一段上を目指そう。';
+  if (weak.length) comment += `\n${weak.map(w => `「${w.field}」`).join('と')}が苦手みたいだね（正答率 ${weak.map(w => w.rate + '%').join('・')}）。検証ラボや成績画面で重点的に復習しておこう。`;
+  if (strong) comment += `\n「${strong.field}」は${strong.rate}%、よくできている。`;
+  return { label: `${cal.month === 6 ? '6月30日' : '12月31日'}の面談`, before, after, comment, fields: fields.slice(0, 5) };
 }
 
 /* ---------------- 状態 ---------------- */
@@ -587,10 +624,15 @@ function renderHome() {
       <div class="role-step">段階 ${r.step} / 7</div>
       <div class="role-name">${esc(r.name)}</div>
       <div style="margin:10px 0 4px" class="muted small">
-        評価pt ${p.points.toLocaleString()}${next ? ` ／ 次の「${esc(next.name)}」まで ${(next.min - p.points).toLocaleString()}pt` : '（最高位）'}
+        評価pt ${p.points.toLocaleString()}${next ? ` ／ 次の「${esc(next.name)}」まで ${Math.max(0, next.min - p.points).toLocaleString()}pt` : '（最高位）'}
       </div>
       <div class="bar"><span style="width:${progress}%"></span></div>
-      ${p.role > 1 ? `<div class="muted small" style="margin-top:6px">${r.min.toLocaleString()}pt を下回ると降格</div>` : ''}
+      ${(() => {
+        const nr = nextReviewDays(p);
+        const exp = roleForPoints(p.points);
+        const look = exp > p.role ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(exp).name)}）</b>` : exp < p.role ? `<b style="color:var(--bad)">このままだと降格（${esc(roleOf(exp).name)}）</b>` : '現状維持';
+        return `<div class="muted small" style="margin-top:6px">次の面談 ${nr ? `${nr.label}（あと${nr.days}日）` : ''}・見込み：${look}</div>`;
+      })()}
     </div>
 
     <div class="card">
@@ -829,8 +871,8 @@ function finishBattle(retreated) {
     answered: answeredCount,
     damage: b.damage,
     delta: res.delta,
-    before: res.before,
-    after: res.after,
+    before: time.review ? time.review.before : res.before,
+    after: time.review ? time.review.after : res.after,
     retreated: !!retreated,
   };
   p.missionLog.push(entry);
@@ -1007,7 +1049,7 @@ function finishCase(retreated) {
   const entry = {
     at: new Date().toISOString(), mode: 'case', caseId: r.c.id, success,
     correct, total, answered: r.results.length, damage: r.damage,
-    delta: res.delta, before: res.before, after: res.after, retreated: !!retreated,
+    delta: res.delta, before: time.review ? time.review.before : res.before, after: time.review ? time.review.after : res.after, retreated: !!retreated,
     ending, minutes: Math.round((Date.now() - r.startedAt) / 60000),
   };
   S.player.missionLog.push(entry);
@@ -1136,15 +1178,16 @@ function renderCase() {
 function renderResult() {
   const r = S.lastResult;
   if (!r) return renderHome();
-  const before = roleOf(r.res.before);
-  const after = roleOf(r.res.after);
+  const rv = r.time?.review;
+  const before = roleOf(rv ? rv.before : r.res.before);
+  const after = roleOf(rv ? rv.after : r.res.after);
   const pct = Math.round(r.rate * 100);
 
   let change = '';
-  if (r.res.after > r.res.before) {
+  if (after.step > before.step) {
     change = `<div class="change up">⬆ 昇進！ ${esc(before.name)} → ${esc(after.name)}<br><span class="small">年収 ${man(after.annual)}に。${HOMES.filter(h => h.role === after.step).map(h => esc(h.name)).join('・') || '新しい家'}の審査に通るようになった</span></div>`;
-  } else if (r.res.after < r.res.before) {
-    change = `<div class="change down">⬇ 降格… ${esc(before.name)} → ${esc(after.name)}<br><span class="small">${esc(r.res.reason)}。年収 ${man(after.annual)}に下がった</span></div>`;
+  } else if (after.step < before.step) {
+    change = `<div class="change down">⬇ 降格… ${esc(before.name)} → ${esc(after.name)}<br><span class="small">面談の結果。年収 ${man(after.annual)}に下がった</span></div>`;
   }
 
   let failReason = '';
@@ -1161,6 +1204,7 @@ function renderResult() {
     ${r.endingText ? (r.endingFace
       ? `<div class="scene-title">事件の結末</div>${stageHtml(r.caseRef, { bg: 'office', who: r.endingFace[0], face: r.endingFace[1], text: r.endingText, fx: r.success ? '' : 'fx-bad' })}`
       : `<div class="scene"><b>事件の結末</b><br><span style="white-space:pre-wrap">${esc(r.endingText)}</span></div>`) : ''}
+    ${r.time?.review ? reviewHtml(r.time.review) : ''}
     ${change}
     ${r.time ? `
     <div class="card time-card">
