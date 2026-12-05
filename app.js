@@ -32,7 +32,8 @@ const RULES = {
   // ゲーム内の時間：任務を1つ終えるごとに進む（30日で1か月、月が変わると給料日）
   daysPerMission: { short: 7, lab: 7, seminar: 7, long: 30, case: 30 },
   startMonth: 4,          // 入社1年目の4月から始まる
-  startAge: 22,           // 入社時の年齢（1年ごとに1つ上がる演出）
+  startAge: 22,           // 入社時（1年目の4月）の年齢
+  birthday: [6, 28],      // 主人公の誕生日（この日を過ぎると1つ年を取る）
   bonusMonths: [6, 12],   // 賞与が出る月
   // 賞与＝月給×倍率（前回の賞与以降の正答率で決まる）
   bonusTable: [
@@ -76,7 +77,24 @@ const SHOP = [
   { key: 'conf', icon: '✈️', name: '海外カンファレンス', price: 300, permanent: true, soon: true,
     desc: '海外企業のインシデント対応編を解放する。' },
 ];
-const AID_RATE = 0.5;   // ヒント・フォレンジックを使った問題の獲得ptの倍率
+const AID_RATE = 0.5;
+
+// コインゲーム（インシデント・スロット）。コインは勉強でしか増えない
+const COIN = {
+  start: 10,
+  perCorrect: 1,          // 正解1問ごと
+  perSuccess: 5,          // 任務成功ごと
+  spinsPerDay: 10,        // 1日に回せる回数（勉強時間を削らないため）
+  bets: [1, 2, 3],
+};
+const REEL = [
+  { s: '🐛', w: 6, pay: 3, name: 'バグ' },
+  { s: '🔑', w: 5, pay: 4, name: '鍵' },
+  { s: '🛡', w: 4, pay: 5, name: '盾', prize: 'forensic' },
+  { s: '🔥', w: 2, pay: 10, name: 'ファイアウォール' },
+  { s: '💎', w: 2, pay: 15, name: 'ダイヤ', prize: 'book' },
+  { s: '7️⃣', w: 1, pay: 50, name: 'セブン', prize: 'both' },
+];   // ヒント・フォレンジックを使った問題の獲得ptの倍率
 
 
 const KANA = ['ア', 'イ', 'ウ', 'エ'];
@@ -127,6 +145,9 @@ function newPlayer() {
     owned: { lab: false, conf: false },
     seminars: [],
     purchases: [],
+    coins: COIN.start,
+    slotDay: '',
+    slotSpins: 0,
   };
 }
 
@@ -161,6 +182,8 @@ function normalizePlayer(p) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.startDate)) out.startDate = base.startDate;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.lastPayday)) out.lastPayday = out.startDate;
   out.gameDays = Math.max(0, Number(out.gameDays) || 0);
+  out.coins = Math.max(0, Number.isFinite(Number(out.coins)) ? Number(out.coins) : COIN.start);
+  out.slotSpins = Math.max(0, Number(out.slotSpins) || 0);
   out.bonusFrom = Math.max(0, Number(out.bonusFrom) || 0);
   return out;
 }
@@ -174,11 +197,23 @@ function gameMonthIndex(days) { return Math.floor(days / 30); }
 function gameCalendar(days) {
   const m = gameMonthIndex(days);
   const abs = RULES.startMonth - 1 + m;
-  return { year: Math.floor(abs / 12) + 1, month: (abs % 12) + 1, day: (days % 30) + 1 };
+  return { year: Math.floor(m / 12) + 1, month: (abs % 12) + 1, day: (days % 30) + 1, calYear: Math.floor(abs / 12) };
+}
+// 誕生日を何回迎えたかで年齢を出す（暦の年は1月で切り替わる）
+function gameAge(days) {
+  const m = gameMonthIndex(days);
+  const abs = RULES.startMonth - 1 + m;
+  const calYear = Math.floor(abs / 12) - Math.floor((RULES.startMonth - 1) / 12);
+  const month = (abs % 12) + 1;
+  const day = (days % 30) + 1;
+  const [bm, bd] = RULES.birthday;
+  const passedThisYear = month > bm || (month === bm && day >= bd);
+  const startPassed = RULES.startMonth > bm;   // 入社月が誕生日より後なら、その年の誕生日は数えない
+  return RULES.startAge + calYear + (passedThisYear ? 1 : 0) - (startPassed ? 1 : 0);
 }
 function gameDateLabel(days) {
   const c = gameCalendar(days);
-  return `入社${c.year}年目（${RULES.startAge + c.year - 1}歳）${c.month}月${c.day}日`;
+  return `入社${c.year}年目（${gameAge(days)}歳）${c.month}月${c.day}日`;
 }
 function daysToPayday(player) {
   return 30 - (player.gameDays % 30);
@@ -188,7 +223,9 @@ function daysToPayday(player) {
 function advanceGameTime(player, modeKey) {
   const days = RULES.daysPerMission[modeKey] || 7;
   const fromMonth = gameMonthIndex(player.gameDays);
+  const ageBefore = gameAge(player.gameDays);
   player.gameDays += days;
+  const birthday = gameAge(player.gameDays) > ageBefore ? gameAge(player.gameDays) : null;
   const toMonth = gameMonthIndex(player.gameDays);
   const pays = [];
   let bonus = null;
@@ -207,7 +244,7 @@ function advanceGameTime(player, modeKey) {
       bonus = { label: `${cal.month}月の賞与`, amount, rate, months: row.months, answered: hist.length };
     }
   }
-  return { days, pays, bonus, date: gameDateLabel(player.gameDays) };
+  return { days, pays, bonus, birthday, date: gameDateLabel(player.gameDays) };
 }
 
 // 任務の結果を評価pt・役職に反映する
@@ -344,6 +381,7 @@ function renderHome() {
 
     <button class="btn" data-go="select">任務を受ける</button>
     <button class="btn secondary" data-go="shop">🛒 ショップ（貯金 ${man(p.savings)}）</button>
+    <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
 
     ${needBackup ? `<div class="card"><p class="small">しばらくバックアップしていません。記録が消えないように、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
 
@@ -499,6 +537,7 @@ function answer(pickIndex) {
   b.lastTimeout = timeout;
 
   if (isCorrect) {
+    S.player.coins += COIN.perCorrect;
     b.correct++;
     b.streak++;
     const pt = RULES.correctPt + (b.streak >= RULES.streakFrom ? RULES.streakBonusPt : 0);
@@ -541,6 +580,7 @@ function finishBattle(retreated) {
 
   const res = applyMission(p, b.mode, success, b.answerPt);
   const time = advanceGameTime(p, b.mode.key);
+  if (success) p.coins += COIN.perSuccess;
   const entry = {
     at: new Date().toISOString(),
     mode: b.mode.key,
@@ -695,6 +735,7 @@ function caseSubmit() {
   r.damage = ch.correct
     ? Math.max(0, r.damage + RULES.damageCorrect)
     : Math.min(RULES.damageMax, r.damage + RULES.damageWrong);
+  if (ch.correct) S.player.coins += COIN.perCorrect;
   r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before, aided: r.hint || r.removed !== null });
   S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined });
   savePlayer();
@@ -716,6 +757,7 @@ function finishCase(retreated) {
   const answerPt = r.results.reduce((sum, x) => sum + (x.correct ? (x.aided ? Math.floor(MODES.case.correctPt * AID_RATE) : MODES.case.correctPt) : 0), 0);
   const res = applyMission(S.player, MODES.case, success, answerPt);
   const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
+  if (success) S.player.coins += COIN.perSuccess;
   const ending = retreated ? 'bad' : caseEnding(r.damage);
   const entry = {
     at: new Date().toISOString(), mode: 'case', caseId: r.c.id, success,
@@ -877,6 +919,7 @@ function renderResult() {
     ${r.time ? `
     <div class="card time-card">
       <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
+      ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
       ${r.time.pays.map(x => `<div class="payday">💴 給料日！ ${esc(x.label)}分 <b>+${man(x.amount)}</b></div>`).join('')}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">前回からの正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
     </div>` : ''}
@@ -1148,6 +1191,96 @@ function renderShop() {
   `;
 }
 
+/* ---------------- コインゲーム ---------------- */
+
+function spinsLeft() {
+  const p = S.player;
+  if (p.slotDay !== todayStr()) return COIN.spinsPerDay;
+  return Math.max(0, COIN.spinsPerDay - p.slotSpins);
+}
+
+function pickReel() {
+  const total = REEL.reduce((a, r) => a + r.w, 0);
+  let x = Math.random() * total;
+  for (const r of REEL) { x -= r.w; if (x < 0) return r; }
+  return REEL[0];
+}
+
+function slotOutcome(reels, bet) {
+  const [a, b, c] = reels;
+  if (a.s === b.s && b.s === c.s) return { coins: a.pay * bet, prize: a.prize || null, kind: 'three', sym: a };
+  if (a.s === b.s || b.s === c.s || a.s === c.s) return { coins: bet, prize: null, kind: 'two' };
+  return { coins: 0, prize: null, kind: 'none' };
+}
+
+function spin(bet) {
+  const p = S.player;
+  if (S.slot?.spinning) return;
+  if (!spinsLeft()) return toast('今日はもう回せません。また明日！');
+  if (p.coins < bet) return toast('コインが足りません。問題に正解するとたまります');
+  if (p.slotDay !== todayStr()) { p.slotDay = todayStr(); p.slotSpins = 0; }
+  p.slotSpins++;
+  p.coins -= bet;
+  const reels = [pickReel(), pickReel(), pickReel()];
+  const out = slotOutcome(reels, bet);
+  p.coins += out.coins;
+  const got = [];
+  if (out.prize === 'forensic' || out.prize === 'both') { p.items.forensic++; got.push('🔍 フォレンジック1回分'); }
+  if (out.prize === 'book' || out.prize === 'both') { p.items.book++; got.push('📘 専門書1回分'); }
+  savePlayer();
+  S.slot = { spinning: true, reels, out, bet, got };
+  render();
+  // リールを順番に止める演出
+  const els = [...document.querySelectorAll('.reel')];
+  const timers = els.map(el => setInterval(() => { el.textContent = REEL[Math.floor(Math.random() * REEL.length)].s; }, 70));
+  els.forEach((el, i) => setTimeout(() => {
+    clearInterval(timers[i]);
+    el.textContent = reels[i].s;
+    el.classList.add('stop');
+    if (i === els.length - 1) { S.slot.spinning = false; render(); }
+  }, 700 + i * 450));
+}
+
+function renderSlot() {
+  const p = S.player;
+  const st = S.slot;
+  const left = spinsLeft();
+  let msg = 'ベットするコインを選んでスタート';
+  if (st && !st.spinning) {
+    const o = st.out;
+    if (o.kind === 'three') msg = `🎉 ${esc(o.sym.name)}が3つそろった！ +${o.coins}コイン${st.got.length ? `<br>${st.got.join('・')}を手に入れた！` : ''}`;
+    else if (o.kind === 'two') msg = `2つそろった。+${o.coins}コイン（ベット分が戻った）`;
+    else msg = 'はずれ…';
+  } else if (st && st.spinning) msg = '…';
+  const shown = st ? st.reels.map(r => (st.spinning ? '❔' : r.s)) : ['🛡', '🔑', '🐛'];
+  return `
+    <div class="topbar">
+      <button class="btn ghost" data-go="home">← 戻る</button>
+      <div class="title">インシデント・スロット</div>
+      <span style="width:48px"></span>
+    </div>
+    <div class="card slot-card">
+      <div class="stat-grid">
+        <div class="stat"><div class="label">コイン</div><div class="value">🪙 ${p.coins}</div></div>
+        <div class="stat"><div class="label">今日あと</div><div class="value">${left}回</div></div>
+      </div>
+      <div class="reels ${st && !st.spinning && st.out.kind === 'three' ? 'win' : ''}">
+        ${shown.map(x => `<div class="reel">${x}</div>`).join('')}
+      </div>
+      <p class="slot-msg">${msg}</p>
+      <div class="bet-row">
+        ${COIN.bets.map(b => `<button class="btn" data-spin="${b}" ${(st && st.spinning) || !left || p.coins < b ? 'disabled' : ''}>🪙${b}枚</button>`).join('')}
+      </div>
+    </div>
+    <div class="card small">
+      <b>配当（3つそろい・かけた枚数×）</b>
+      <table class="kv">${REEL.slice().reverse().map(r => `<tr><td>${r.s}${r.s}${r.s}</td><td>×${r.pay}${r.prize === 'forensic' ? '＋🔍フォレンジック' : r.prize === 'book' ? '＋📘専門書' : r.prize === 'both' ? '＋🔍📘両方' : ''}</td></tr>`).join('')}
+      <tr><td>2つそろい</td><td>かけた枚数が戻る</td></tr></table>
+      <p class="muted">コインは問題に1問正解で+${COIN.perCorrect}、任務成功で+${COIN.perSuccess}。1日${COIN.spinsPerDay}回まで。</p>
+    </div>
+  `;
+}
+
 /* ---------------- 描画とイベント ---------------- */
 
 function render() {
@@ -1159,6 +1292,7 @@ function render() {
     case: renderCase,
     backup: renderBackup,
     shop: renderShop,
+    slot: renderSlot,
   };
   if (S.screen === 'battle' && !S.battle) S.screen = 'home';
   if (S.screen === 'case' && !S.caseRun) S.screen = 'home';
@@ -1199,6 +1333,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (d.buy) return buy(d.buy);
+  if (d.spin) return spin(Number(d.spin));
   if ('forensic' in d) return useForensic();
   if ('hint' in d) return useHint();
   if ('export' in d) return doExport();
@@ -1262,7 +1397,7 @@ async function init() {
 
 // テスト用に計算部分を外から使えるようにする
 if (typeof window !== 'undefined') {
-  window.__rpg = { ROLES, RULES, MODES, applyMission, advanceGameTime, gameCalendar, normalizePlayer, newPlayer, addDays, S };
+  window.__rpg = { ROLES, RULES, MODES, applyMission, advanceGameTime, gameCalendar, gameAge, normalizePlayer, newPlayer, addDays, S };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 }

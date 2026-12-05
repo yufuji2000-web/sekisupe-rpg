@@ -188,3 +188,14 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .btn.small { font-size: 14px; padding: 8px 12px; }
 .time-card .payday { margin-top: 6px; font-size: 15px; }
 .time-card .payday.bonus { color: #f5c04a; }
+
+/* スロット */
+.reels { display: flex; justify-content: center; gap: 10px; margin: 18px 0 8px; }
+.reel { width: 78px; height: 88px; border-radius: 14px; background: #0b1222; border: 2px solid #2b3a5c;
+  display: flex; align-items: center; justify-content: center; font-size: 44px; }
+.reel.stop { animation: reel-stop .18s ease-out; }
+.reels.win .reel { border-color: #f5c04a; box-shadow: 0 0 14px #f5c04a88; }
+@keyframes reel-stop { from { transform: translateY(-8px); } to { transform: none; } }
+.slot-msg { text-align: center; min-height: 3em; font-weight: 700; }
+.bet-row { display: flex; gap: 8px; }
+.bet-row .btn { flex: 1; margin: 0; }
