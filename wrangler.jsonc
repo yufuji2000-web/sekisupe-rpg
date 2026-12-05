@@ -1,0 +1,8 @@
+// Cloudflare Workers（静的サイト配信）用の設定。ビルドは不要で、このフォルダをそのまま配信する。
+{
+  "name": "sekisupe-rpg",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}
