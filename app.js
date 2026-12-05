@@ -274,14 +274,15 @@ function advanceGameTime(player, modeKey) {
   const pays = [];
   let bonus = null;
   for (let d = start + 1; d <= player.gameDays; d++) {
-    if ((d % 30) + 1 !== RULES.payday) continue;
     const cal = gameCalendar(d);
     const monthly = roleOf(player.role).monthly;
-    const rent = homeOf(player).rent;
-    player.savings += monthly - rent;
-    pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, home: homeOf(player).name });
-    if (RULES.bonusMonths.includes(cal.month)) {
-      // 評価期間：6月の賞与は1〜6月、12月の賞与は7〜12月の正答率
+    if (cal.day === RULES.payday) {
+      const rent = homeOf(player).rent;
+      player.savings += monthly - rent;
+      pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, home: homeOf(player).name });
+    }
+    // 賞与は6月・12月の末日。評価期間は6月分が1〜6月、12月分が7〜12月の正答率
+    if (cal.day === 30 && RULES.bonusMonths.includes(cal.month)) {
       const half = cal.month <= 6 ? [1, 6] : [7, 12];
       const hist = player.history.filter(h => {
         const c = gameCalendar(Number(h.g) || 0);
@@ -291,8 +292,7 @@ function advanceGameTime(player, modeKey) {
       const row = RULES.bonusTable.find(r => rate >= r.rate);
       const amount = Math.round(monthly * row.months);
       player.savings += amount;
-      player.bonusFrom = player.history.length;
-      bonus = { label: `${cal.month}月の賞与`, amount, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
+      bonus = { label: `${cal.month === 6 ? '6月30日' : '12月31日'}、賞与`, amount, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
     }
   }
   player.savings = Math.round(player.savings * 100) / 100;
