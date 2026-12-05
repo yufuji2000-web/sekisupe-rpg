@@ -137,14 +137,33 @@ const MARRIAGE = {
 
 // ご飯タイム（値段は円）
 const MEALS = [
-  { key: 'skip',   name: '食べない',           yen: 0,     fill: 0,   icon: '💨', joy: -3 },
-  { key: 'home',   name: '家で手料理',         yen: 800,   fill: 45,  icon: '🍳', joy: 5, married: true },
-  { key: 'onigiri',name: 'コンビニおにぎり',   yen: 300,   fill: 15,  icon: '🍙', joy: 0 },
-  { key: 'gyudon', name: '牛丼',               yen: 600,   fill: 30,  icon: '🍚', joy: 1 },
-  { key: 'teishoku',name: '定食屋',            yen: 1200,  fill: 50,  icon: '🍱', joy: 3 },
-  { key: 'yakiniku',name: '焼肉',              yen: 5000,  fill: 80,  icon: '🥩', joy: 10 },
-  { key: 'sushi',  name: '回らないお寿司',     yen: 20000, fill: 100, icon: '🍣', joy: 20 },
+  { key: 'skip',     name: '食べない',             yen: 0,     fill: 0,   icon: '💨', joy: -3, always: true },
+  { key: 'home',     name: '家で手料理',           yen: 800,   fill: 45,  icon: '🍳', joy: 5, married: true, always: true },
+  { key: 'onigiri',  name: 'コンビニおにぎり',     yen: 300,   fill: 15,  icon: '🍙', joy: 0, always: true },
+  { key: 'cupmen',   name: 'カップ麺',             yen: 250,   fill: 20,  icon: '🍜', joy: 0 },
+  { key: 'pan',      name: '菓子パンとコーヒー',   yen: 400,   fill: 15,  icon: '🥐', joy: 1 },
+  { key: 'bento',    name: 'コンビニ弁当',         yen: 600,   fill: 35,  icon: '🍱', joy: 1 },
+  { key: 'gyudon',   name: '牛丼',                 yen: 600,   fill: 30,  icon: '🍚', joy: 1 },
+  { key: 'soba',     name: '立ち食いそば',         yen: 500,   fill: 25,  icon: '🥢', joy: 1 },
+  { key: 'curry',    name: 'カレーライス',         yen: 800,   fill: 40,  icon: '🍛', joy: 2 },
+  { key: 'ramen',    name: 'ラーメン',             yen: 1000,  fill: 45,  icon: '🍜', joy: 3 },
+  { key: 'burger',   name: 'ハンバーガーセット',   yen: 800,   fill: 35,  icon: '🍔', joy: 2 },
+  { key: 'teishoku', name: '定食屋',               yen: 1200,  fill: 50,  icon: '🍱', joy: 3 },
+  { key: 'pasta',    name: 'パスタ',               yen: 1300,  fill: 40,  icon: '🍝', joy: 3 },
+  { key: 'tonkatsu', name: 'とんかつ定食',         yen: 1500,  fill: 60,  icon: '🐷', joy: 4 },
+  { key: 'gyoza',    name: '町中華（餃子セット）', yen: 1100,  fill: 50,  icon: '🥟', joy: 3 },
+  { key: 'pizza',    name: 'ピザのデリバリー',     yen: 3000,  fill: 60,  icon: '🍕', joy: 5 },
+  { key: 'izakaya',  name: 'ひとり居酒屋',         yen: 3000,  fill: 50,  icon: '🏮', joy: 5 },
+  { key: 'unagi',    name: 'うな重',               yen: 4500,  fill: 70,  icon: '🐟', joy: 8 },
+  { key: 'yakiniku', name: '焼肉',                 yen: 5000,  fill: 80,  icon: '🥩', joy: 10 },
+  { key: 'tempura',  name: '天ぷら屋',             yen: 6000,  fill: 70,  icon: '🍤', joy: 10 },
+  { key: 'buffet',   name: 'ホテルのビュッフェ',   yen: 8000,  fill: 100, icon: '🍽', joy: 12 },
+  { key: 'steak',    name: '高級ステーキ',         yen: 12000, fill: 90,  icon: '🥩', joy: 15 },
+  { key: 'sushi',    name: '回らないお寿司',       yen: 20000, fill: 100, icon: '🍣', joy: 20 },
+  { key: 'french',   name: 'フレンチのフルコース', yen: 30000, fill: 90,  icon: '🍷', joy: 25 },
+  { key: 'kaiseki',  name: '料亭の懐石',           yen: 40000, fill: 100, icon: '🎎', joy: 30 },
 ];
+const MEAL_SHOWN = 6;   // 毎回その日のお店をランダムに6つ（＋いつものもの）
 
 // コインゲーム（インシデント・スロット）。コインは勉強でしか増えない
 const COIN = {
@@ -1427,6 +1446,17 @@ function mealYen(m) {
   return m.yen * (S.player.spouse && !m.married ? MARRIAGE.mealMultiplier : 1);
 }
 
+// その日のお店：いつもの選択肢＋ランダムなお店（安いもの・高いものが偏らないように値段順に並べる）
+function mealLineup(r) {
+  if (!r.mealKeys) {
+    const pool = MEALS.filter(m => !m.always);
+    r.mealKeys = shuffle(pool).slice(0, MEAL_SHOWN).map(m => m.key);
+  }
+  const base = MEALS.filter(m => m.always && (!m.married || S.player.spouse));
+  const picked = MEALS.filter(m => r.mealKeys.includes(m.key)).sort((a, b) => a.yen - b.yen);
+  return [...base, ...picked];
+}
+
 function mealHtml(r) {
   const p = S.player;
   if (r.ate) {
@@ -1437,7 +1467,7 @@ function mealHtml(r) {
     <div class="card meal">
       <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 ${p.hunger}・幸福度 ${p.happy}・貯金 ${man(p.savings)}</span>
       <div class="meal-grid">
-        ${MEALS.filter(m => !m.married || p.spouse).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
+        ${mealLineup(r).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
           <span class="small muted">${m.yen ? yen(mealYen(m)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
       </div>
