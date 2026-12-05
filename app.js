@@ -29,7 +29,18 @@ const RULES = {
   damageCorrect: -10,
   damageMax: 100,
   passRate: 0.6,
-  paydayEveryDays: 7,
+  // ゲーム内の時間：任務を1つ終えるごとに進む（30日で1か月、月が変わると給料日）
+  daysPerMission: { short: 7, lab: 7, seminar: 7, long: 30, case: 30 },
+  startMonth: 4,          // 入社1年目の4月から始まる
+  startAge: 22,           // 入社時の年齢（1年ごとに1つ上がる演出）
+  bonusMonths: [6, 12],   // 賞与が出る月
+  // 賞与＝月給×倍率（前回の賞与以降の正答率で決まる）
+  bonusTable: [
+    { rate: 0.8, months: 3 },
+    { rate: 0.6, months: 2 },
+    { rate: 0.4, months: 1 },
+    { rate: 0, months: 0.5 },
+  ],
 };
 
 const MODES = {
@@ -46,7 +57,26 @@ const MODES = {
     successPt: 100, failPt: -50, demoteOnFail: false,
     correctPt: 20,
   },
+  lab: {
+    key: 'lab', name: '検証ラボ', sub: '間違えた問題・苦手分野を10問',
+    count: 10, seconds: 90, successPt: 30, failPt: 0, demoteOnFail: false,
+  },
 };
+
+// ショップ（値段は万円。貯金から払う）
+const SHOP = [
+  { key: 'book', icon: '📘', name: '専門書', price: 15, uses: 3,
+    desc: '事件ファイルで「ヒント」を見られる（3回分）。' },
+  { key: 'forensic', icon: '🔍', name: 'フォレンジックツール', price: 20, uses: 3,
+    desc: '誤答の選択肢を1つ消せる（3回分）。どの任務でも使える。' },
+  { key: 'ticket', icon: '🎟', name: 'セミナー参加券', price: 40,
+    desc: '特別なシチュエーション問題（オリジナル事件）を1つ解放する。' },
+  { key: 'lab', icon: '🖥', name: '検証用サーバー', price: 80, permanent: true,
+    desc: '間違えた問題・苦手分野だけを集中して解く「検証ラボ」を解放する。' },
+  { key: 'conf', icon: '✈️', name: '海外カンファレンス', price: 300, permanent: true, soon: true,
+    desc: '海外企業のインシデント対応編を解放する。' },
+];
+const AID_RATE = 0.5;   // ヒント・フォレンジックを使った問題の獲得ptの倍率
 
 
 const KANA = ['ア', 'イ', 'ウ', 'エ'];
@@ -87,10 +117,16 @@ function newPlayer() {
     savings: 0,
     startDate: t,
     lastPayday: t,
+    gameDays: 0,
+    bonusFrom: 0,
     history: [],
     flagged: [],
     missionLog: [],
     lastExport: null,
+    items: { book: 0, forensic: 0 },
+    owned: { lab: false, conf: false },
+    seminars: [],
+    purchases: [],
   };
 }
 
@@ -117,11 +153,15 @@ function normalizePlayer(p) {
   out.role = Math.min(7, Math.max(1, parseInt(out.role, 10) || 1));
   out.points = Math.max(0, Number(out.points) || 0);
   out.savings = Number(out.savings) || 0;
-  for (const k of ['history', 'flagged', 'missionLog']) {
+  out.items = { ...base.items, ...(out.items || {}) };
+  out.owned = { ...base.owned, ...(out.owned || {}) };
+  for (const k of ['history', 'flagged', 'missionLog', 'seminars', 'purchases']) {
     if (!Array.isArray(out[k])) out[k] = [];
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.startDate)) out.startDate = base.startDate;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.lastPayday)) out.lastPayday = out.startDate;
+  out.gameDays = Math.max(0, Number(out.gameDays) || 0);
+  out.bonusFrom = Math.max(0, Number(out.bonusFrom) || 0);
   return out;
 }
 
@@ -129,22 +169,45 @@ function normalizePlayer(p) {
 
 function roleOf(step) { return ROLES[step - 1]; }
 
-// 7日ごとの給料日。たまっていた分もまとめて払う
-function processPaydays(player, today = todayStr()) {
-  let count = 0;
-  let total = 0;
-  while (addDays(player.lastPayday, RULES.paydayEveryDays) <= today) {
-    player.lastPayday = addDays(player.lastPayday, RULES.paydayEveryDays);
-    const pay = roleOf(player.role).monthly;
-    player.savings += pay;
-    total += pay;
-    count++;
-  }
-  return { count, total };
+// ゲーム内の暦。gameDays 0 = 入社1年目の4月1日
+function gameMonthIndex(days) { return Math.floor(days / 30); }
+function gameCalendar(days) {
+  const m = gameMonthIndex(days);
+  const abs = RULES.startMonth - 1 + m;
+  return { year: Math.floor(abs / 12) + 1, month: (abs % 12) + 1, day: (days % 30) + 1 };
+}
+function gameDateLabel(days) {
+  const c = gameCalendar(days);
+  return `入社${c.year}年目（${RULES.startAge + c.year - 1}歳）${c.month}月${c.day}日`;
+}
+function daysToPayday(player) {
+  return 30 - (player.gameDays % 30);
 }
 
-function nextPayday(player) {
-  return addDays(player.lastPayday, RULES.paydayEveryDays);
+// 任務を終えたらゲーム内の時間を進め、月が変わっていれば給料・賞与を払う
+function advanceGameTime(player, modeKey) {
+  const days = RULES.daysPerMission[modeKey] || 7;
+  const fromMonth = gameMonthIndex(player.gameDays);
+  player.gameDays += days;
+  const toMonth = gameMonthIndex(player.gameDays);
+  const pays = [];
+  let bonus = null;
+  for (let m = fromMonth + 1; m <= toMonth; m++) {
+    const cal = gameCalendar(m * 30);
+    const monthly = roleOf(player.role).monthly;
+    player.savings += monthly;
+    pays.push({ label: `${cal.year}年目${cal.month}月`, amount: monthly });
+    if (RULES.bonusMonths.includes(cal.month)) {
+      const hist = player.history.slice(player.bonusFrom);
+      const rate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
+      const row = RULES.bonusTable.find(r => rate >= r.rate);
+      const amount = Math.round(monthly * row.months);
+      player.savings += amount;
+      player.bonusFrom = player.history.length;
+      bonus = { label: `${cal.month}月の賞与`, amount, rate, months: row.months, answered: hist.length };
+    }
+  }
+  return { days, pays, bonus, date: gameDateLabel(player.gameDays) };
 }
 
 // 任務の結果を評価pt・役職に反映する
@@ -272,13 +335,15 @@ function renderHome() {
         <div class="stat"><div class="label">年収</div><div class="value">${man(r.annual)}</div></div>
         <div class="stat"><div class="label">住まい</div><div class="value">${esc(r.home)}</div></div>
         <div class="stat"><div class="label">貯金</div><div class="value">${man(p.savings)}</div></div>
-        <div class="stat"><div class="label">次の給料日</div><div class="value">${fmtDate(nextPayday(p))}</div></div>
+        <div class="stat"><div class="label">ゲーム内の日付</div><div class="value">${gameDateLabel(p.gameDays)}</div></div>
+        <div class="stat"><div class="label">次の給料日まで</div><div class="value">あと${daysToPayday(p)}日</div></div>
         <div class="stat"><div class="label">解いた問題</div><div class="value">${answered}問</div></div>
         <div class="stat"><div class="label">正答率</div><div class="value">${answered ? rate + '%' : '－'}</div></div>
       </div>
     </div>
 
     <button class="btn" data-go="select">任務を受ける</button>
+    <button class="btn secondary" data-go="shop">🛒 ショップ（貯金 ${man(p.savings)}）</button>
 
     ${needBackup ? `<div class="card"><p class="small">しばらくバックアップしていません。記録が消えないように、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
 
@@ -332,11 +397,18 @@ function renderSelect() {
       ${S.cases.length ? `
         <label class="small muted" for="caseSel">事件</label>
         <select id="caseSel">
-          ${S.cases.map(c => `<option value="${esc(c.id)}">${esc(c.exam)} 午後問${c.number}「${esc(c.title)}」</option>`).join('')}
+          ${playableCases().map(c => `<option value="${esc(c.id)}">${c.seminar ? '🎟 セミナー' : `${esc(c.exam)} 午後問${c.number}`}「${esc(c.title)}」</option>`).join('')}
         </select>
         <button class="btn" data-case-start>捜査を始める</button>
       ` : `<p class="small">事件ファイルがまだありません。</p>`}
     </div>
+
+    ${S.player.owned.lab ? `
+    <div class="card mode-card">
+      <h2>🖥 ${MODES.lab.name}</h2>
+      <p class="muted">${MODES.lab.sub}。1問${MODES.lab.seconds}秒。<br>成功 +${MODES.lab.successPt}pt ／ 失敗しても減点なし</p>
+      <button class="btn" data-start="lab" ${total ? '' : 'disabled'}>検証を始める</button>
+    </div>` : ''}
 
     <p class="muted small">問題データ：${total}問 ／ 事件ファイル：${S.cases.length}件</p>
   `;
@@ -349,6 +421,8 @@ function startBattle(modeKey) {
   let qs;
   if (modeKey === 'short') {
     qs = shuffle(S.questions).slice(0, mode.count);
+  } else if (modeKey === 'lab') {
+    qs = labQuestions(mode.count);
   } else {
     const exam = document.getElementById('exam')?.value;
     qs = S.questions
@@ -369,6 +443,7 @@ function startBattle(modeKey) {
     answered: false,
     lastPick: null,
     lastTimeout: false,
+    removed: null,
     deadline: 0,
     startedAt: 0,
     scene: SCENES[Math.floor(Math.random() * SCENES.length)],
@@ -383,6 +458,7 @@ function beginQuestion() {
   b.answered = false;
   b.lastPick = null;
   b.lastTimeout = false;
+  b.removed = null;
   b.startedAt = Date.now();
   b.deadline = b.startedAt + b.mode.seconds * 1000;
   b.scene = SCENES[(SCENES.indexOf(b.scene) + 1 + Math.floor(Math.random() * 3)) % SCENES.length];
@@ -425,7 +501,8 @@ function answer(pickIndex) {
   if (isCorrect) {
     b.correct++;
     b.streak++;
-    b.answerPt += RULES.correctPt + (b.streak >= RULES.streakFrom ? RULES.streakBonusPt : 0);
+    const pt = RULES.correctPt + (b.streak >= RULES.streakFrom ? RULES.streakBonusPt : 0);
+    b.answerPt += b.removed !== null ? Math.floor(pt * AID_RATE) : pt;
     b.damage = Math.max(0, b.damage + RULES.damageCorrect);
   } else {
     b.streak = 0;
@@ -463,6 +540,7 @@ function finishBattle(retreated) {
   const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= RULES.passRate;
 
   const res = applyMission(p, b.mode, success, b.answerPt);
+  const time = advanceGameTime(p, b.mode.key);
   const entry = {
     at: new Date().toISOString(),
     mode: b.mode.key,
@@ -479,7 +557,7 @@ function finishBattle(retreated) {
   p.missionLog.push(entry);
   savePlayer();
 
-  S.lastResult = { ...entry, res, rate, failedEarly: b.failedEarly };
+  S.lastResult = { ...entry, res, rate, failedEarly: b.failedEarly, time };
   S.battle = null;
   go('result');
 }
@@ -505,6 +583,7 @@ function renderBattle() {
       if (KANA[i] === q.answer) cls = 'correct';
       else if (i === b.lastPick) cls = 'wrong';
     }
+    if (i === b.removed && !b.answered) return `<button class="choice removed" disabled><span class="kana">${KANA[i]}</span><span>（フォレンジックで除外）</span></button>`;
     return `<button class="choice ${cls}" data-pick="${i}" ${b.answered ? 'disabled' : ''}>
       <span class="kana">${KANA[i]}</span><span>${esc(c)}</span></button>`;
   }).join('');
@@ -546,6 +625,8 @@ function renderBattle() {
       ${choices}
     </div>
 
+    ${!b.answered && b.removed === null && S.player.items.forensic > 0 ? `<button class="btn secondary" data-forensic>🔍 フォレンジックで誤答を1つ消す（残り${S.player.items.forensic}回・この問題の獲得ptは半分）</button>` : ''}
+
     ${after}
 
     ${b.answered ? '' : `<button class="btn ghost" data-retreat>撤退する（任務失敗扱い）</button>`}
@@ -580,6 +661,8 @@ function enterQuestion() {
   r.step = 'write';
   r.memo = '';
   r.pick = null;
+  r.hint = false;
+  r.removed = null;
   r.order = shuffle(curCaseQ().choices.map((_, i) => i));
 }
 
@@ -612,7 +695,7 @@ function caseSubmit() {
   r.damage = ch.correct
     ? Math.max(0, r.damage + RULES.damageCorrect)
     : Math.min(RULES.damageMax, r.damage + RULES.damageWrong);
-  r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before });
+  r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before, aided: r.hint || r.removed !== null });
   S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined });
   savePlayer();
   r.phase = 'review';
@@ -630,8 +713,9 @@ function finishCase(retreated) {
   const correct = r.results.filter(x => x.correct).length;
   const rate = total ? correct / total : 0;
   const success = !retreated && r.damage < RULES.damageMax && rate >= RULES.passRate;
-  const answerPt = correct * MODES.case.correctPt;
+  const answerPt = r.results.reduce((sum, x) => sum + (x.correct ? (x.aided ? Math.floor(MODES.case.correctPt * AID_RATE) : MODES.case.correctPt) : 0), 0);
   const res = applyMission(S.player, MODES.case, success, answerPt);
+  const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
   const ending = retreated ? 'bad' : caseEnding(r.damage);
   const entry = {
     at: new Date().toISOString(), mode: 'case', caseId: r.c.id, success,
@@ -641,7 +725,7 @@ function finishCase(retreated) {
   };
   S.player.missionLog.push(entry);
   savePlayer();
-  S.lastResult = { ...entry, res, rate, failedEarly: false, endingText: r.c.endings?.[ending] || '', endingFace: r.c.endingFaces?.[ending], caseRef: r.c };
+  S.lastResult = { ...entry, res, rate, failedEarly: false, endingText: r.c.endings?.[ending] || '', endingFace: r.c.endingFaces?.[ending], caseRef: r.c, time };
   S.caseRun = null;
   go('result');
 }
@@ -678,7 +762,7 @@ function renderCase() {
   const all = caseQuestions(c);
   const head = `
     <div class="battle-head">
-      <span>🗂 ${esc(c.exam)} 午後問${c.number}</span>
+      <span>${c.seminar ? '🎟 セミナー' : `🗂 ${esc(c.exam)} 午後問${c.number}`}</span>
       <span>対応 ${r.results.length} / ${all.length}</span>
     </div>
     <div class="battle-head"><span>被害ゲージ</span><span>${r.damage} / 100</span></div>
@@ -707,7 +791,7 @@ function renderCase() {
   const ref = sc.pages.length ? `<details class="card"><summary class="small">資料を見返す</summary>${pagesHtml(sc.pages)}</details>` : '';
 
   if (r.phase === 'answer') {
-    const choices = r.order.map((i, pos) => `<button class="choice ${r.pick === i ? 'picked' : ''}" data-case-pick="${i}"><span class="kana">${pos + 1}</span><span>${esc(q.choices[i].text)}</span></button>`).join('');
+    const choices = r.order.map((i, pos) => i === r.removed ? `<button class="choice removed" disabled><span class="kana">${pos + 1}</span><span>（フォレンジックで除外）</span></button>` : `<button class="choice ${r.pick === i ? 'picked' : ''}" data-case-pick="${i}"><span class="kana">${pos + 1}</span><span>${esc(q.choices[i].text)}</span></button>`).join('');
     const ask = q.asker || {};
     return `${head}
       <div class="scene-title">場面${r.scene + 1}　${esc(sc.title)}</div>
@@ -715,6 +799,7 @@ function renderCase() {
       ${ref}
       <div class="card">
         <div class="qmeta">${esc(q.label)}</div>
+        ${r.hint ? `<div class="explain hint">📘 ヒント：${esc(q.hint)}</div>` : (q.hint && S.player.items.book > 0 ? `<button class="btn ghost small" data-hint>📘 専門書でヒントを見る（残り${S.player.items.book}回・獲得ptは半分）</button>` : '')}
         ${r.step === 'write' ? `
           <p class="small muted">まず自分の言葉で書いてみよう（本番と同じ記述の練習）</p>
           <textarea id="caseInput" class="answer-input" placeholder="ここに答えを書く">${esc(r.memo)}</textarea>
@@ -725,6 +810,7 @@ function renderCase() {
           ${r.memo ? `<p class="small muted">あなたが書いた答え</p><div class="explain" style="white-space:pre-wrap">${esc(r.memo)}</div>` : ''}
           <p class="small muted" style="margin-top:10px">あなたの対応は？（書いた答えに一番近いものを）</p>
           ${choices}
+          ${r.removed === null && S.player.items.forensic > 0 ? `<button class="btn ghost small" data-forensic>🔍 フォレンジックで誤答を1つ消す（残り${S.player.items.forensic}回）</button>` : ''}
           <button class="btn" data-case-submit ${r.pick === null ? 'disabled' : ''}>この対応で行く</button>
         `}
       </div>`;
@@ -788,6 +874,12 @@ function renderResult() {
       ? `<div class="scene-title">事件の結末</div>${stageHtml(r.caseRef, { bg: 'office', who: r.endingFace[0], face: r.endingFace[1], text: r.endingText, fx: r.success ? '' : 'fx-bad' })}`
       : `<div class="scene"><b>事件の結末</b><br><span style="white-space:pre-wrap">${esc(r.endingText)}</span></div>`) : ''}
     ${change}
+    ${r.time ? `
+    <div class="card time-card">
+      <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
+      ${r.time.pays.map(x => `<div class="payday">💴 給料日！ ${esc(x.label)}分 <b>+${man(x.amount)}</b></div>`).join('')}
+      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">前回からの正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
+    </div>` : ''}
 
     <div class="card">
       <table class="kv">
@@ -926,6 +1018,136 @@ function renderBackup() {
   `;
 }
 
+/* ---------------- ショップ ---------------- */
+
+function playableCases() {
+  return S.cases.filter(c => !c.seminar || S.player.seminars.includes(c.id));
+}
+
+function lockedSeminars() {
+  return S.cases.filter(c => c.seminar && !S.player.seminars.includes(c.id));
+}
+
+// 検証ラボ：最後に間違えた問題を優先し、足りなければ正答率の低い分野から
+function labQuestions(count) {
+  const last = new Map();
+  for (const h of S.player.history) last.set(h.id, h.correct);
+  const byId = new Map(S.questions.map(q => [q.id, q]));
+  const wrong = shuffle([...last].filter(([id, ok]) => !ok && byId.has(id)).map(([id]) => byId.get(id)));
+  const picked = wrong.slice(0, count);
+  if (picked.length < count) {
+    const stat = {};
+    for (const h of S.player.history) {
+      const q = byId.get(h.id);
+      if (!q) continue;
+      const f = q.field || '不明';
+      stat[f] = stat[f] || { n: 0, ok: 0 };
+      stat[f].n++; if (h.correct) stat[f].ok++;
+    }
+    const rate = f => stat[f] ? stat[f].ok / stat[f].n : 0.5;
+    const rest = shuffle(S.questions.filter(q => !picked.includes(q)))
+      .sort((a, b) => rate(a.field || '不明') - rate(b.field || '不明'));
+    picked.push(...rest.slice(0, count - picked.length));
+  }
+  return picked;
+}
+
+function buy(key) {
+  const item = SHOP.find(x => x.key === key);
+  const p = S.player;
+  if (!item || item.soon) return;
+  if (item.permanent && p.owned[key]) return toast('もう持っています');
+  if (key === 'ticket' && !lockedSeminars().length) return toast('今はすべてのセミナーを受講済みです');
+  if (p.savings < item.price) return toast('貯金が足りません');
+  if (!confirm(`${item.name}を${man(item.price)}で買いますか？`)) return;
+  p.savings -= item.price;
+  let msg = `${item.name}を買いました`;
+  if (item.permanent) {
+    p.owned[key] = true;
+    if (key === 'lab') msg += '。任務選択に「検証ラボ」が増えました';
+  } else if (key === 'ticket') {
+    const c = lockedSeminars()[0];
+    p.seminars.push(c.id);
+    msg = `セミナー「${c.title}」に参加できるようになりました（事件ファイルから選べます）`;
+  } else {
+    p.items[key] = (p.items[key] || 0) + item.uses;
+  }
+  p.purchases.push({ at: new Date().toISOString(), key, price: item.price });
+  savePlayer();
+  toast(msg, 3500);
+  render();
+}
+
+function wrongChoiceToRemove(correctIdx, n, avoid) {
+  const cand = [];
+  for (let i = 0; i < n; i++) if (i !== correctIdx && i !== avoid) cand.push(i);
+  return cand[Math.floor(Math.random() * cand.length)];
+}
+
+function useForensic() {
+  const p = S.player;
+  if (p.items.forensic <= 0) return;
+  if (S.screen === 'battle' && S.battle && !S.battle.answered && S.battle.removed === null) {
+    const q = S.battle.questions[S.battle.index];
+    S.battle.removed = wrongChoiceToRemove(KANA.indexOf(q.answer), q.choices.length);
+  } else if (S.screen === 'case' && S.caseRun && S.caseRun.removed === null) {
+    const r = S.caseRun;
+    const q = curCaseQ();
+    if (q.choices.length <= 2) return toast('この問題では使えません');
+    r.removed = wrongChoiceToRemove(q.choices.findIndex(c => c.correct), q.choices.length);
+    if (r.pick === r.removed) r.pick = null;
+  } else return;
+  p.items.forensic--;
+  savePlayer();
+  render();
+}
+
+function useHint() {
+  const r = S.caseRun;
+  if (!r || r.hint || S.player.items.book <= 0) return;
+  r.hint = true;
+  S.player.items.book--;
+  savePlayer();
+  render();
+}
+
+function renderShop() {
+  const p = S.player;
+  const seminarsLeft = lockedSeminars().length;
+  const items = SHOP.map(it => {
+    let have = '';
+    let disabled = p.savings < it.price;
+    let label = `${man(it.price)}で買う`;
+    if (it.soon) { disabled = true; label = '準備中（入荷待ち）'; }
+    else if (it.permanent && p.owned[it.key]) { disabled = true; label = '購入済み'; }
+    else if (it.key === 'ticket' && !seminarsLeft) { disabled = true; label = '受講できるセミナーなし'; }
+    if (it.key === 'book' || it.key === 'forensic') have = `<span class="small muted">（残り${p.items[it.key]}回）</span>`;
+    if (it.key === 'ticket') have = `<span class="small muted">（未受講のセミナー ${seminarsLeft}件）</span>`;
+    return `
+      <div class="card shop-item">
+        <div class="shop-icon">${it.icon}</div>
+        <div class="shop-body">
+          <b>${esc(it.name)}</b> ${have}
+          <p class="small muted">${esc(it.desc)}</p>
+          <button class="btn ${disabled ? 'secondary' : ''}" data-buy="${it.key}" ${disabled ? 'disabled' : ''}>${label}</button>
+        </div>
+      </div>`;
+  }).join('');
+  return `
+    <div class="topbar">
+      <button class="btn ghost" data-go="home">← 戻る</button>
+      <div class="title">ショップ</div>
+      <span style="width:48px"></span>
+    </div>
+    <div class="card"><div class="stat-grid">
+      <div class="stat"><div class="label">貯金</div><div class="value">${man(p.savings)}</div></div>
+      <div class="stat"><div class="label">次の給料日まで</div><div class="value">あと${daysToPayday(p)}日</div></div>
+    </div>
+    <p class="small muted" style="margin-top:8px">ヒントやフォレンジックを使った問題は、獲得ptが半分になります。</p></div>
+    ${items}
+  `;
+}
+
 /* ---------------- 描画とイベント ---------------- */
 
 function render() {
@@ -936,6 +1158,7 @@ function render() {
     result: renderResult,
     case: renderCase,
     backup: renderBackup,
+    shop: renderShop,
   };
   if (S.screen === 'battle' && !S.battle) S.screen = 'home';
   if (S.screen === 'case' && !S.caseRun) S.screen = 'home';
@@ -975,6 +1198,9 @@ document.addEventListener('click', (e) => {
     if (confirm('撤退すると任務失敗として扱われます。本当に撤退しますか？')) finishBattle(true);
     return;
   }
+  if (d.buy) return buy(d.buy);
+  if ('forensic' in d) return useForensic();
+  if ('hint' in d) return useHint();
   if ('export' in d) return doExport();
   if ('import' in d) return document.getElementById('importFile').click();
   if ('reset' in d) {
@@ -1003,17 +1229,6 @@ document.addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
-// アプリに戻ってきたとき、時間切れと給料日を確認する
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !S.player) return;
-  const pay = processPaydays(S.player);
-  if (pay.count) {
-    savePlayer();
-    toast(`給料日！ 月給 ${man(pay.total)} が貯金に入りました`);
-    if (S.screen === 'home') render();
-  }
-});
-
 async function loadQuestions() {
   const res = await fetch('data/questions.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error('問題データを読み込めませんでした');
@@ -1023,7 +1238,6 @@ async function loadQuestions() {
 
 async function init() {
   S.player = loadPlayer() || newPlayer();
-  const pay = processPaydays(S.player);
   savePlayer();
 
   try {
@@ -1040,7 +1254,6 @@ async function init() {
   }
 
   render();
-  if (pay.count) toast(`給料日！ 月給 ${man(pay.total)} が貯金に入りました`);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(console.error);
@@ -1049,7 +1262,7 @@ async function init() {
 
 // テスト用に計算部分を外から使えるようにする
 if (typeof window !== 'undefined') {
-  window.__rpg = { ROLES, RULES, MODES, applyMission, processPaydays, normalizePlayer, newPlayer, addDays, S };
+  window.__rpg = { ROLES, RULES, MODES, applyMission, advanceGameTime, gameCalendar, normalizePlayer, newPlayer, addDays, S };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 }

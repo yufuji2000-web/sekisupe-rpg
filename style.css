@@ -177,3 +177,14 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 @keyframes blink { 50% { opacity: .2; } }
 @keyframes flash { from { opacity: .35; } to { opacity: 0; } }
 @keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+
+/* ショップ */
+.shop-item { display: flex; gap: 12px; align-items: flex-start; }
+.shop-icon { font-size: 34px; line-height: 1; }
+.shop-body { flex: 1; }
+.shop-body p { margin: 4px 0 8px; }
+.choice.removed { opacity: .35; text-decoration: line-through; }
+.explain.hint { border: 1px solid #f5c04a; }
+.btn.small { font-size: 14px; padding: 8px 12px; }
+.time-card .payday { margin-top: 6px; font-size: 15px; }
+.time-card .payday.bonus { color: #f5c04a; }
