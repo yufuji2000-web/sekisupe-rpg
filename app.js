@@ -1,0 +1,786 @@
+'use strict';
+
+/* =========================================================
+ * セキスペ・インシデントRPG（第1段階）
+ * 数値はすべて設計書「パラメータ表」の初期値。遊びながらここを調整する。
+ * ========================================================= */
+
+const STORAGE_KEY = 'sekisupe-rpg-player-v1';
+const APP_ID = 'sekisupe-rpg';
+const SAVE_VERSION = 1;
+
+// 役職・年収・住まい（年収と住まいはゲーム内の演出）
+const ROLES = [
+  { step: 1, name: '新人アナリスト',           min: 0,    annual: 350,  monthly: 29,  home: '社員寮' },
+  { step: 2, name: 'SOCアナリスト',            min: 300,  annual: 420,  monthly: 35,  home: '1Kアパート' },
+  { step: 3, name: 'インシデントレスポンダー', min: 800,  annual: 500,  monthly: 42,  home: '1DKマンション' },
+  { step: 4, name: 'セキュリティエンジニア',   min: 1500, annual: 600,  monthly: 50,  home: '1LDKマンション' },
+  { step: 5, name: 'チームリーダー',           min: 2500, annual: 750,  monthly: 63,  home: '2LDKマンション' },
+  { step: 6, name: 'セキュリティ部長',         min: 4000, annual: 950,  monthly: 79,  home: '分譲マンション' },
+  { step: 7, name: 'CISO',                     min: 6000, annual: 1200, monthly: 100, home: 'タワーマンション' },
+];
+
+const RULES = {
+  correctPt: 10,
+  streakFrom: 3,          // 3問以上の連続正解で
+  streakBonusPt: 5,       // 1問ごとに+5pt上乗せ
+  damageWrong: 25,
+  damageTimeout: 15,
+  damageCorrect: -10,
+  damageMax: 100,
+  passRate: 0.6,
+  paydayEveryDays: 7,
+};
+
+const MODES = {
+  short: {
+    key: 'short', name: '朝のアラート', sub: '短時間モード・5問・約5分',
+    count: 5, seconds: 60, successPt: 30, failPt: -50, demoteOnFail: false,
+  },
+  long: {
+    key: 'long', name: '大規模インシデント', sub: '長時間モード・科目A-2の1回分25問',
+    count: 25, seconds: 90, successPt: 100, failPt: -150, demoteOnFail: true,
+  },
+};
+
+const KANA = ['ア', 'イ', 'ウ', 'エ'];
+
+// 事件の場面（雰囲気づけ。分野ごとに足していける）
+const SCENES = [
+  '経理部から「請求書を名乗る不審なメールが届いた」と連絡が入った。',
+  '深夜、社外向けWebサーバへのアクセスが急増している。',
+  'EDRが営業部PCで不審なプロセスの起動を検知した。',
+  '退職予定者のアカウントから大量のファイルダウンロードが記録された。',
+  'VPN装置のログに海外からの連続ログイン失敗が並んでいる。',
+  '取引先から「御社ドメインのなりすましメールが来た」と問い合わせがあった。',
+  '社内Wi-Fiに見慣れないアクセスポイントが現れた。',
+  '開発チームのリポジトリに鍵情報がコミットされていたと報告があった。',
+  '基幹システムのバックアップが失敗し続けていることが判明した。',
+  '経営会議で「この対策は本当に必要か」と説明を求められた。',
+];
+
+/* ---------------- 保存 ---------------- */
+
+function todayStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function addDays(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return todayStr(new Date(y, m - 1, d + days));
+}
+
+function newPlayer() {
+  const t = todayStr();
+  return {
+    role: 1,
+    points: 0,
+    savings: 0,
+    startDate: t,
+    lastPayday: t,
+    history: [],
+    flagged: [],
+    missionLog: [],
+    lastExport: null,
+  };
+}
+
+function loadPlayer() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return normalizePlayer(JSON.parse(raw));
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+function savePlayer() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(S.player));
+}
+
+// 読み込んだデータの形を整える（壊れていたら例外）
+function normalizePlayer(p) {
+  if (!p || typeof p !== 'object') throw new Error('データの形が正しくありません');
+  const base = newPlayer();
+  const out = { ...base, ...p };
+  out.role = Math.min(7, Math.max(1, parseInt(out.role, 10) || 1));
+  out.points = Math.max(0, Number(out.points) || 0);
+  out.savings = Number(out.savings) || 0;
+  for (const k of ['history', 'flagged', 'missionLog']) {
+    if (!Array.isArray(out[k])) out[k] = [];
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.startDate)) out.startDate = base.startDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.lastPayday)) out.lastPayday = out.startDate;
+  return out;
+}
+
+/* ---------------- ゲームの計算 ---------------- */
+
+function roleOf(step) { return ROLES[step - 1]; }
+
+// 7日ごとの給料日。たまっていた分もまとめて払う
+function processPaydays(player, today = todayStr()) {
+  let count = 0;
+  let total = 0;
+  while (addDays(player.lastPayday, RULES.paydayEveryDays) <= today) {
+    player.lastPayday = addDays(player.lastPayday, RULES.paydayEveryDays);
+    const pay = roleOf(player.role).monthly;
+    player.savings += pay;
+    total += pay;
+    count++;
+  }
+  return { count, total };
+}
+
+function nextPayday(player) {
+  return addDays(player.lastPayday, RULES.paydayEveryDays);
+}
+
+// 任務の結果を評価pt・役職に反映する
+function applyMission(player, mode, success, answerPt) {
+  const before = player.role;
+  const missionPt = success ? mode.successPt : mode.failPt;
+  let pts = player.points + answerPt + missionPt;
+  let role = player.role;
+  let reason = '';
+
+  if (!success && mode.demoteOnFail && role > 1) {
+    role -= 1;
+    pts = roleOf(role).min;
+    reason = '大規模インシデントの失敗で即降格';
+  } else if (role > 1 && pts < roleOf(role).min) {
+    role -= 1;
+    pts = roleOf(role).min;
+    reason = '評価ptが役職の下限を下回ったため降格';
+  } else {
+    while (role < 7 && pts >= roleOf(role + 1).min) role += 1;
+    if (role > before) reason = '昇進';
+  }
+  pts = Math.max(0, pts);
+
+  const delta = pts - player.points;
+  player.points = pts;
+  player.role = role;
+  return { before, after: role, answerPt, missionPt, delta, reason };
+}
+
+/* ---------------- 状態 ---------------- */
+
+const S = {
+  screen: 'home',
+  player: null,
+  questions: [],
+  battle: null,
+  lastResult: null,
+  timerId: null,
+};
+
+/* ---------------- 便利関数 ---------------- */
+
+const $app = () => document.getElementById('app');
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function man(n) { return `${Number(n).toLocaleString('ja-JP')}万円`; }
+
+function fmtDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return `${m}月${d}日`;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function toast(msg, ms = 2600) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.hidden = true; }, ms);
+}
+
+function go(screen) {
+  stopTimer();
+  S.screen = screen;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function examsA2() {
+  const map = new Map();
+  for (const q of S.questions) {
+    if (q.section !== 'A-2') continue;
+    if (!map.has(q.exam)) map.set(q.exam, 0);
+    map.set(q.exam, map.get(q.exam) + 1);
+  }
+  return [...map.entries()].map(([exam, n]) => ({ exam, n }));
+}
+
+/* ---------------- 画面: ホーム ---------------- */
+
+function renderHome() {
+  const p = S.player;
+  const r = roleOf(p.role);
+  const next = p.role < 7 ? roleOf(p.role + 1) : null;
+  const progress = next ? Math.min(100, ((p.points - r.min) / (next.min - r.min)) * 100) : 100;
+  const answered = p.history.length;
+  const correct = p.history.filter(h => h.correct).length;
+  const rate = answered ? Math.round((correct / answered) * 100) : 0;
+  const needBackup = !p.lastExport || addDays(p.lastExport.slice(0, 10), 7) <= todayStr();
+
+  return `
+    <div class="topbar">
+      <div class="title">インシデントRPG</div>
+      <button class="btn ghost" data-go="backup">バックアップ</button>
+    </div>
+
+    <div class="card">
+      <div class="role-step">段階 ${r.step} / 7</div>
+      <div class="role-name">${esc(r.name)}</div>
+      <div style="margin:10px 0 4px" class="muted small">
+        評価pt ${p.points.toLocaleString()}${next ? ` ／ 次の「${esc(next.name)}」まで ${(next.min - p.points).toLocaleString()}pt` : '（最高位）'}
+      </div>
+      <div class="bar"><span style="width:${progress}%"></span></div>
+      ${p.role > 1 ? `<div class="muted small" style="margin-top:6px">${r.min.toLocaleString()}pt を下回ると降格</div>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="stat-grid">
+        <div class="stat"><div class="label">年収</div><div class="value">${man(r.annual)}</div></div>
+        <div class="stat"><div class="label">住まい</div><div class="value">${esc(r.home)}</div></div>
+        <div class="stat"><div class="label">貯金</div><div class="value">${man(p.savings)}</div></div>
+        <div class="stat"><div class="label">次の給料日</div><div class="value">${fmtDate(nextPayday(p))}</div></div>
+        <div class="stat"><div class="label">解いた問題</div><div class="value">${answered}問</div></div>
+        <div class="stat"><div class="label">正答率</div><div class="value">${answered ? rate + '%' : '－'}</div></div>
+      </div>
+    </div>
+
+    <button class="btn" data-go="select">任務を受ける</button>
+
+    ${needBackup ? `<div class="card"><p class="small">しばらくバックアップしていません。記録が消えないように、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
+
+    ${p.missionLog.length ? `
+      <div class="card">
+        <h3>最近の任務</h3>
+        ${p.missionLog.slice(-5).reverse().map(m => `
+          <div class="log-item">
+            ${esc(m.at.slice(5, 10).replace('-', '/'))} ${esc(MODES[m.mode]?.name ?? m.mode)}
+            ${m.success ? '<span style="color:var(--good)">成功</span>' : '<span style="color:var(--bad)">失敗</span>'}
+            ${m.correct}/${m.total}問 ${m.delta >= 0 ? '+' : ''}${m.delta}pt
+            ${m.after > m.before ? '⬆昇進' : m.after < m.before ? '⬇降格' : ''}
+          </div>`).join('')}
+      </div>` : ''}
+  `;
+}
+
+/* ---------------- 画面: 任務選択 ---------------- */
+
+function renderSelect() {
+  const exams = examsA2();
+  const total = S.questions.length;
+  return `
+    <div class="topbar">
+      <button class="btn ghost" data-go="home">← 戻る</button>
+      <div class="title">任務選択</div>
+      <span style="width:48px"></span>
+    </div>
+
+    <div class="card mode-card">
+      <h2>🌅 ${MODES.short.name}</h2>
+      <p class="muted">${MODES.short.sub}。1問${MODES.short.seconds}秒。<br>成功 +${MODES.short.successPt}pt ／ 失敗 ${MODES.short.failPt}pt</p>
+      <button class="btn" data-start="short" ${total ? '' : 'disabled'}>出動する</button>
+    </div>
+
+    <div class="card mode-card">
+      <h2>🚨 ${MODES.long.name}</h2>
+      <p class="muted">${MODES.long.sub}。1問${MODES.long.seconds}秒。<br>成功 +${MODES.long.successPt}pt ／ 失敗 ${MODES.long.failPt}pt、<b style="color:var(--bad)">さらに即1段階降格</b></p>
+      ${exams.length ? `
+        <label class="small muted" for="exam">出題する回</label>
+        <select id="exam">
+          ${exams.map(e => `<option value="${esc(e.exam)}">${esc(e.exam)}（${e.n}問）</option>`).join('')}
+        </select>
+        <button class="btn danger" data-start="long">覚悟して出動する</button>
+      ` : `<p class="small">科目A-2の問題がまだ取り込まれていません。</p>`}
+    </div>
+
+    <p class="muted small">問題データ：${total}問</p>
+  `;
+}
+
+/* ---------------- バトル ---------------- */
+
+function startBattle(modeKey) {
+  const mode = MODES[modeKey];
+  let qs;
+  if (modeKey === 'short') {
+    qs = shuffle(S.questions).slice(0, mode.count);
+  } else {
+    const exam = document.getElementById('exam')?.value;
+    qs = S.questions
+      .filter(q => q.section === 'A-2' && q.exam === exam)
+      .sort((a, b) => a.number - b.number)
+      .slice(0, mode.count);
+  }
+  if (!qs.length) { toast('出題できる問題がありません'); return; }
+
+  S.battle = {
+    mode,
+    questions: qs,
+    index: 0,
+    damage: 0,
+    streak: 0,
+    correct: 0,
+    answerPt: 0,
+    answered: false,
+    lastPick: null,
+    lastTimeout: false,
+    deadline: 0,
+    startedAt: 0,
+    scene: SCENES[Math.floor(Math.random() * SCENES.length)],
+    failedEarly: false,
+  };
+  go('battle');
+  beginQuestion();
+}
+
+function beginQuestion() {
+  const b = S.battle;
+  b.answered = false;
+  b.lastPick = null;
+  b.lastTimeout = false;
+  b.startedAt = Date.now();
+  b.deadline = b.startedAt + b.mode.seconds * 1000;
+  b.scene = SCENES[(SCENES.indexOf(b.scene) + 1 + Math.floor(Math.random() * 3)) % SCENES.length];
+  render();
+  startTimer();
+}
+
+function startTimer() {
+  stopTimer();
+  S.timerId = setInterval(() => {
+    const b = S.battle;
+    if (!b || b.answered) return stopTimer();
+    const left = Math.max(0, Math.ceil((b.deadline - Date.now()) / 1000));
+    const el = document.getElementById('timer');
+    if (el) {
+      el.textContent = `残り ${left}秒`;
+      el.classList.toggle('low', left <= 10);
+    }
+    if (left <= 0) answer(null);
+  }, 250);
+}
+
+function stopTimer() {
+  if (S.timerId) clearInterval(S.timerId);
+  S.timerId = null;
+}
+
+function answer(pickIndex) {
+  const b = S.battle;
+  if (!b || b.answered) return;
+  stopTimer();
+  const q = b.questions[b.index];
+  const timeout = pickIndex === null;
+  const isCorrect = !timeout && KANA[pickIndex] === q.answer;
+
+  b.answered = true;
+  b.lastPick = pickIndex;
+  b.lastTimeout = timeout;
+
+  if (isCorrect) {
+    b.correct++;
+    b.streak++;
+    b.answerPt += RULES.correctPt + (b.streak >= RULES.streakFrom ? RULES.streakBonusPt : 0);
+    b.damage = Math.max(0, b.damage + RULES.damageCorrect);
+  } else {
+    b.streak = 0;
+    b.damage = Math.min(RULES.damageMax, b.damage + (timeout ? RULES.damageTimeout : RULES.damageWrong));
+  }
+
+  S.player.history.push({
+    id: q.id,
+    correct: isCorrect,
+    timeout,
+    at: new Date().toISOString(),
+    sec: Math.round((Date.now() - b.startedAt) / 1000),
+    mode: b.mode.key,
+  });
+  savePlayer();
+
+  if (b.damage >= RULES.damageMax) b.failedEarly = true;
+  render();
+}
+
+function nextQuestion() {
+  const b = S.battle;
+  if (b.failedEarly || b.index + 1 >= b.questions.length) return finishBattle(false);
+  b.index++;
+  window.scrollTo(0, 0);
+  beginQuestion();
+}
+
+function finishBattle(retreated) {
+  stopTimer();
+  const b = S.battle;
+  const p = S.player;
+  const answeredCount = retreated ? b.index + (b.answered ? 1 : 0) : (b.failedEarly ? b.index + 1 : b.questions.length);
+  const rate = b.correct / b.questions.length;
+  const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= RULES.passRate;
+
+  const res = applyMission(p, b.mode, success, b.answerPt);
+  const entry = {
+    at: new Date().toISOString(),
+    mode: b.mode.key,
+    success,
+    correct: b.correct,
+    total: b.questions.length,
+    answered: answeredCount,
+    damage: b.damage,
+    delta: res.delta,
+    before: res.before,
+    after: res.after,
+    retreated: !!retreated,
+  };
+  p.missionLog.push(entry);
+  savePlayer();
+
+  S.lastResult = { ...entry, res, rate, failedEarly: b.failedEarly };
+  S.battle = null;
+  go('result');
+}
+
+function toggleFlag(id) {
+  const f = S.player.flagged;
+  const i = f.indexOf(id);
+  if (i >= 0) f.splice(i, 1); else f.push(id);
+  savePlayer();
+  render();
+}
+
+function renderBattle() {
+  const b = S.battle;
+  const q = b.questions[b.index];
+  const left = Math.max(0, Math.ceil((b.deadline - Date.now()) / 1000));
+  const flagged = S.player.flagged.includes(q.id);
+  const isLast = b.index + 1 >= b.questions.length;
+
+  const choices = q.choices.map((c, i) => {
+    let cls = '';
+    if (b.answered) {
+      if (KANA[i] === q.answer) cls = 'correct';
+      else if (i === b.lastPick) cls = 'wrong';
+    }
+    return `<button class="choice ${cls}" data-pick="${i}" ${b.answered ? 'disabled' : ''}>
+      <span class="kana">${KANA[i]}</span><span>${esc(c)}</span></button>`;
+  }).join('');
+
+  let after = '';
+  if (b.answered) {
+    const ok = !b.lastTimeout && KANA[b.lastPick] === q.answer;
+    const verdict = ok ? '封じ込め成功！' : b.lastTimeout ? '時間切れ…被害拡大' : '判断ミス…被害拡大';
+    after = `
+      <div class="card">
+        <div class="verdict ${ok ? 'good' : 'bad'}">${verdict}</div>
+        <p class="small">正解は <b>${esc(q.answer)}</b>${ok && b.streak >= RULES.streakFrom ? `（${b.streak}連続正解ボーナス）` : ''}</p>
+        <div class="explain">
+          <span class="ai-badge">AI生成の解説・誤りの可能性あり</span>
+          <p class="small" style="white-space:pre-wrap">${q.explanation ? esc(q.explanation) : '解説はまだありません。'}</p>
+          <button class="flag-btn ${flagged ? 'on' : ''}" data-flag="${esc(q.id)}">${flagged ? '⚑ 怪しい印をつけました' : '⚐ この解説は怪しい'}</button>
+        </div>
+        ${b.failedEarly
+          ? `<p style="color:var(--bad);font-weight:700">被害ゲージが100に達した。任務失敗。</p><button class="btn danger" data-next>結果を見る</button>`
+          : `<button class="btn" data-next>${isLast ? '結果を見る' : '次の対応へ'}</button>`}
+      </div>`;
+  }
+
+  return `
+    <div class="battle-head">
+      <span>${esc(b.mode.name)}　${b.index + 1} / ${b.questions.length}問</span>
+      <span id="timer" class="timer ${left <= 10 ? 'low' : ''}">${b.answered ? '' : `残り ${left}秒`}</span>
+    </div>
+    <div class="battle-head"><span>被害ゲージ</span><span>${b.damage} / 100</span></div>
+    <div class="bar damage" style="margin-bottom:12px"><span style="width:${b.damage}%"></span></div>
+
+    <div class="scene"><b>事件発生</b>　${esc(b.scene)}<br>どう対応する？</div>
+
+    <div class="card">
+      <div class="qmeta">${esc(q.exam)} 科目${esc(q.section)} 問${esc(q.number)}${q.field ? `・${esc(q.field)}` : ''}</div>
+      <div class="question">${esc(q.question)}</div>
+      ${q.figure ? `<img class="figure" src="figures/${encodeURIComponent(q.figure)}" alt="問題の図表">` : ''}
+      ${choices}
+    </div>
+
+    ${after}
+
+    ${b.answered ? '' : `<button class="btn ghost" data-retreat>撤退する（任務失敗扱い）</button>`}
+  `;
+}
+
+/* ---------------- 画面: 結果 ---------------- */
+
+function renderResult() {
+  const r = S.lastResult;
+  if (!r) return renderHome();
+  const before = roleOf(r.res.before);
+  const after = roleOf(r.res.after);
+  const pct = Math.round(r.rate * 100);
+
+  let change = '';
+  if (r.res.after > r.res.before) {
+    change = `<div class="change up">⬆ 昇進！ ${esc(before.name)} → ${esc(after.name)}<br><span class="small">年収 ${man(after.annual)}・${esc(after.home)}へ引っ越し</span></div>`;
+  } else if (r.res.after < r.res.before) {
+    change = `<div class="change down">⬇ 降格… ${esc(before.name)} → ${esc(after.name)}<br><span class="small">${esc(r.res.reason)}。年収 ${man(after.annual)}・${esc(after.home)}へ引っ越し</span></div>`;
+  }
+
+  let failReason = '';
+  if (!r.success) {
+    if (r.retreated) failReason = '途中で撤退した';
+    else if (r.failedEarly) failReason = '被害ゲージが100に達した';
+    else failReason = `正答率が${Math.round(RULES.passRate * 100)}%に届かなかった`;
+  }
+
+  return `
+    <div class="result-title ${r.success ? 'good' : 'bad'}">${r.success ? '任務成功' : '任務失敗'}</div>
+    ${failReason ? `<p class="muted" style="text-align:center">${failReason}</p>` : ''}
+    ${change}
+
+    <div class="card">
+      <table class="kv">
+        <tr><td>正解</td><td>${r.correct} / ${r.total}問（${pct}%）</td></tr>
+        <tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
+        <tr><td>正解・連続正解で獲得</td><td>+${r.res.answerPt}pt</td></tr>
+        <tr><td>任務${r.success ? '成功' : '失敗'}</td><td>${r.res.missionPt >= 0 ? '+' : ''}${r.res.missionPt}pt</td></tr>
+        <tr><td>評価ptの増減</td><td>${r.delta >= 0 ? '+' : ''}${r.delta}pt</td></tr>
+        <tr><td>現在の評価pt</td><td>${S.player.points.toLocaleString()}pt</td></tr>
+        <tr><td>現在の役職</td><td>${esc(after.name)}</td></tr>
+      </table>
+    </div>
+
+    <button class="btn" data-go="select">続けて任務を受ける</button>
+    <button class="btn secondary" data-go="home">ホームへ</button>
+  `;
+}
+
+/* ---------------- 画面: バックアップ ---------------- */
+
+function exportData() {
+  const now = new Date();
+  const payload = {
+    app: APP_ID,
+    version: SAVE_VERSION,
+    exportedAt: now.toISOString(),
+    player: S.player,
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+async function doExport() {
+  const json = exportData();
+  const name = `sekisupe-backup-${todayStr().replace(/-/g, '')}.json`;
+  const file = new File([json], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+    } else {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+    S.player.lastExport = new Date().toISOString();
+    savePlayer();
+    toast('書き出しました。「ファイル」アプリなどに保存してください');
+    render();
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    console.error(e);
+    toast('書き出せませんでした。下のテキストをコピーしてください');
+    document.getElementById('raw').hidden = false;
+  }
+}
+
+function importText(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    toast('JSONとして読めませんでした');
+    return;
+  }
+  if (!data || data.app !== APP_ID || !data.player) {
+    toast('このアプリのバックアップではないようです');
+    return;
+  }
+  let player;
+  try {
+    player = normalizePlayer(data.player);
+  } catch (e) {
+    toast(e.message);
+    return;
+  }
+  const r = roleOf(player.role);
+  const ok = confirm(`このバックアップで今の記録を上書きします。\n\n役職：${r.name}\n評価pt：${player.points}\n解いた問題：${player.history.length}問\n書き出し日時：${(data.exportedAt || '').slice(0, 10)}\n\nよろしいですか？`);
+  if (!ok) return;
+  S.player = player;
+  savePlayer();
+  toast('読み込みました');
+  go('home');
+}
+
+function renderBackup() {
+  const p = S.player;
+  return `
+    <div class="topbar">
+      <button class="btn ghost" data-go="home">← 戻る</button>
+      <div class="title">バックアップ</div>
+      <span style="width:48px"></span>
+    </div>
+
+    <div class="card">
+      <h3>書き出し</h3>
+      <p class="small muted">プレイ記録はこのiPhoneのブラウザ内にだけあります。消えたときのために、週1回はJSONファイルに書き出して「ファイル」アプリやiCloud Driveに保存してください。</p>
+      <p class="small">前回の書き出し：${p.lastExport ? esc(p.lastExport.slice(0, 10)) : 'まだありません'}</p>
+      <button class="btn" data-export>JSONで書き出す</button>
+      <div id="raw" hidden>
+        <p class="small muted">うまく保存できない場合は、全部コピーしてメモなどに貼り付けてください。</p>
+        <textarea readonly>${esc(exportData())}</textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>読み込み</h3>
+      <p class="small muted">書き出したJSONファイルを選ぶと、今の記録を上書きします。</p>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="btn secondary" data-import>ファイルを選んで読み込む</button>
+    </div>
+
+    <div class="card">
+      <h3>記録の中身</h3>
+      <table class="kv">
+        <tr><td>入社日</td><td>${esc(p.startDate)}</td></tr>
+        <tr><td>解答記録</td><td>${p.history.length}件</td></tr>
+        <tr><td>任務記録</td><td>${p.missionLog.length}件</td></tr>
+        <tr><td>「怪しい」印</td><td>${p.flagged.length}問</td></tr>
+      </table>
+      ${p.flagged.length ? `<p class="small muted" style="margin-top:8px">印をつけた問題：${p.flagged.map(esc).join('、')}</p>` : ''}
+    </div>
+
+    <div class="card">
+      <h3>最初からやり直す</h3>
+      <p class="small muted">すべての記録を消して新人アナリストに戻ります。先に書き出しておくのがおすすめです。</p>
+      <button class="btn danger" data-reset>記録をすべて消す</button>
+    </div>
+  `;
+}
+
+/* ---------------- 描画とイベント ---------------- */
+
+function render() {
+  const screens = {
+    home: renderHome,
+    select: renderSelect,
+    battle: renderBattle,
+    result: renderResult,
+    backup: renderBackup,
+  };
+  if (S.screen === 'battle' && !S.battle) S.screen = 'home';
+  $app().innerHTML = (screens[S.screen] || renderHome)();
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.go) return go(d.go);
+  if (d.start) return startBattle(d.start);
+  if (d.pick !== undefined) return answer(Number(d.pick));
+  if ('next' in d) return nextQuestion();
+  if (d.flag) return toggleFlag(d.flag);
+  if ('retreat' in d) {
+    if (confirm('撤退すると任務失敗として扱われます。本当に撤退しますか？')) finishBattle(true);
+    return;
+  }
+  if ('export' in d) return doExport();
+  if ('import' in d) return document.getElementById('importFile').click();
+  if ('reset' in d) {
+    if (confirm('本当にすべての記録を消しますか？元に戻せません。')) {
+      S.player = newPlayer();
+      savePlayer();
+      toast('記録を消しました');
+      go('home');
+    }
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id !== 'importFile') return;
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  importText(await f.text());
+  e.target.value = '';
+});
+
+// アプリに戻ってきたとき、時間切れと給料日を確認する
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !S.player) return;
+  const pay = processPaydays(S.player);
+  if (pay.count) {
+    savePlayer();
+    toast(`給料日！ 月給 ${man(pay.total)} が貯金に入りました`);
+    if (S.screen === 'home') render();
+  }
+});
+
+async function loadQuestions() {
+  const res = await fetch('data/questions.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('問題データを読み込めませんでした');
+  const data = await res.json();
+  return Array.isArray(data) ? data : data.questions || [];
+}
+
+async function init() {
+  S.player = loadPlayer() || newPlayer();
+  const pay = processPaydays(S.player);
+  savePlayer();
+
+  try {
+    S.questions = await loadQuestions();
+  } catch (e) {
+    console.error(e);
+    S.questions = [];
+    toast(e.message, 5000);
+  }
+
+  render();
+  if (pay.count) toast(`給料日！ 月給 ${man(pay.total)} が貯金に入りました`);
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(console.error);
+  }
+}
+
+// テスト用に計算部分を外から使えるようにする
+if (typeof window !== 'undefined') {
+  window.__rpg = { ROLES, RULES, MODES, applyMission, processPaydays, normalizePlayer, newPlayer, addDays, S };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
