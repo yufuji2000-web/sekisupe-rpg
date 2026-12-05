@@ -36,6 +36,11 @@ const RULES = {
   birthday: [6, 28],      // 主人公の誕生日（この日を過ぎると1つ年を取る）
   // 全問正解の「金一封」（万円）。その場で貯金に入る
   perfectBonus: { short: 2, lab: 2, seminar: 3, long: 10, case: 10 },
+  // 飲み会：ゲーム内の1週間ごとに25%（だいたい月1回）。4月の歓迎会と12月の忘年会は必ずある
+  drinkChancePerWeek: 0.25,
+  drinkYen: [5000, 10000],    // 1000円単位でランダム
+  drinkFill: 20,              // 飲み会でもお腹は少し満たされる
+  drinkFixed: [[4, 10, '歓迎会'], [12, 20, '忘年会']],
   payday: 25,             // 毎月25日が給料日（家賃もこの日に引かれる）
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
@@ -88,6 +93,7 @@ const SHOP = [
     desc: '海外企業のインシデント対応編を解放する。' },
 ];
 const AID_RATE = 0.5;
+const DRINK_NAMES = ['チームの飲み会', 'インシデント収束の打ち上げ', '課長のおごり…と思ったら割り勘', '同期会', '取引先との懇親会', 'SOCの夜勤明け飲み'];
 
 // 住まい（家賃は万円/月、給料日に引かれる）。役職が上がると審査に通る家が増える
 const HOMES = [
@@ -290,9 +296,19 @@ function advanceGameTime(player, modeKey) {
   player.gameDays += days;
   const birthday = gameAge(player.gameDays) > ageBefore ? gameAge(player.gameDays) : null;
   const pays = [];
+  const drinks = [];
   let bonus = null;
   for (let d = start + 1; d <= player.gameDays; d++) {
     const cal = gameCalendar(d);
+    const fixed = RULES.drinkFixed.find(([m, dd]) => cal.month === m && cal.day === dd);
+    if (fixed || (d % 7 === 0 && Math.random() < RULES.drinkChancePerWeek)) {
+      const [lo, hi] = RULES.drinkYen;
+      const yenCost = (Math.floor(Math.random() * ((hi - lo) / 1000 + 1)) * 1000) + lo;
+      const what = fixed ? fixed[2] : DRINK_NAMES[Math.floor(Math.random() * DRINK_NAMES.length)];
+      player.savings -= yenCost / 10000;
+      player.hunger = Math.min(100, player.hunger + RULES.drinkFill);
+      drinks.push({ label: `${cal.month}月${cal.day}日`, what, yen: yenCost });
+    }
     const monthly = roleOf(player.role).monthly;
     if (cal.day === RULES.payday) {
       const rent = homeOf(player).rent;
@@ -317,7 +333,7 @@ function advanceGameTime(player, modeKey) {
   player.savings = Math.round(player.savings * 100) / 100;
   const hungerBefore = player.hunger;
   player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] || 15));
-  return { days, pays, bonus, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
+  return { days, pays, drinks, bonus, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
 }
 
 // 任務の結果を評価pt・役職に反映する
@@ -1076,6 +1092,7 @@ function renderResult() {
     <div class="card time-card">
       <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
       ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
+      ${(r.time.drinks || []).map(x => `<div class="payday">🍻 ${esc(x.label)}、${esc(x.what)}！ <b>−${yen(x.yen)}</b></div>`).join('')}
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> <span class="small muted">（家賃 −${man(x.rent)}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
