@@ -522,7 +522,7 @@ function renderBattle() {
     <div class="card">
       <div class="qmeta">${esc(q.exam)} 科目${esc(q.section)} 問${esc(q.number)}${q.field ? `・${esc(q.field)}` : ''}</div>
       <div class="question">${esc(q.question)}</div>
-      ${q.figure ? `<img class="figure" src="figures/${encodeURIComponent(q.figure)}" alt="問題の図表">` : ''}
+      ${q.figure ? `<a href="figures/${encodeURIComponent(q.figure)}" target="_blank" rel="noopener"><img class="figure" src="figures/${encodeURIComponent(q.figure)}" alt="問題の図表"></a><p class="muted small" style="margin-top:-6px">図をタップすると拡大できます</p>` : ''}
       ${choices}
     </div>
 

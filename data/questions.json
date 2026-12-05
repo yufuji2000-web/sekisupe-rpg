@@ -16,7 +16,7 @@
   "figure": "",
   "explanation": "後ろから組み立てると C−D → B×(C−D) → A＋B×(C−D)。\n16＋8×(4−2)＝16＋16＝32。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-02",
@@ -35,7 +35,7 @@
   "figure": "2023a-A1-02.png",
   "explanation": "垂直・水平パリティでは、誤りが1ビットなら「おかしい行」と「おかしい列」の交点で位置が分かるので訂正できる。2ビット誤りは検出はできても位置が特定できず訂正できない。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-03",
@@ -54,7 +54,7 @@
   "figure": "",
   "explanation": "1回の走査ごとに隣同士を比べて入れ替え、最大値（9、次に6）が末尾へ順に確定していく。これはバブルソートの動き。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-04",
@@ -73,7 +73,7 @@
   "figure": "",
   "explanation": "投機実行は分岐先を予測して先に実行し、予測が外れたら結果を捨てる。アウトオブオーダー実行は命令の順序を入れ替える技法、遅延分岐は分岐命令の直後の命令を必ず実行する技法。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-05",
@@ -92,7 +92,7 @@
   "figure": "",
   "explanation": "IaCはサーバやネットワークなどの構成・状態をコード（設定ファイル）で定義し、ツールで自動構築できるようにする考え方。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-06",
@@ -111,7 +111,7 @@
   "figure": "",
   "explanation": "Bの周期内でAが使わない時間を数える。\nア：8msのうちAは0〜2・4〜6の4ms、Bは残り4ms≧3で間に合う。\nイ：9msのうちAが6ms使い、Bは3ms＜4。\nウ：13msのうちAが9ms使い、Bは4ms＜5。\nエ：15msのうちAが11ms使い、Bは4ms＜5。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-07",
@@ -130,7 +130,7 @@
   "figure": "2023a-A1-07.png",
   "explanation": "多数決は「2つ以上が1なら1」なので Y＝AB＋BC＋CA。2入力ANDを3つ作り、その結果をORでまとめたアの回路が当てはまる。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-08",
@@ -149,7 +149,7 @@
   "figure": "",
   "explanation": "レンダリングはデータから画面に表示する画像を生成すること。ウは位置合わせ（レジストレーション）、エはシミュレーションの説明。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-09",
@@ -168,7 +168,7 @@
   "figure": "2023a-A1-09.png",
   "explanation": "チェックポイント後にコミットしたT2・T5はロールフォワード。チェックポイント前にコミット済みのT1は何もしなくてよい。未コミットのうち、更新（Write）があるT6はロールバックが必要だが、T3・T4は読むだけなので戻す必要がない。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-10",
@@ -187,7 +187,7 @@
   "figure": "",
   "explanation": "第3オクテットだけ見ればよい。123＝01111011、252＝11111100 でANDを取ると 01111000＝120。よって 172.30.120.0。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-11",
@@ -206,7 +206,7 @@
   "figure": "",
   "explanation": "RIP-2は経路情報をマルチキャストアドレス224.0.0.9宛てに送る。DHCPの最初の要求とARP要求はブロードキャスト、メーリングリストはSMTPで個別に配送する。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-12",
@@ -225,7 +225,7 @@
   "figure": "",
   "explanation": "レインボーテーブルは平文とハッシュ値の対応をチェーン状に圧縮して持つ表で、盗んだハッシュ値から元のパスワードを素早く求める。アはパスワードリスト攻撃、イは総当たり（ブルートフォース）攻撃、エはソーシャルエンジニアリング。対策はソルト付きハッシュ。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-13",
@@ -244,7 +244,7 @@
   "figure": "",
   "explanation": "第三者中継は、社外から来た社外宛てのメールを自社サーバが中継してしまうこと。接続元が社外、送信者も受信者も他社ドメインのウが該当する。エは社外から自社宛ての通常の受信。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-14",
@@ -263,7 +263,7 @@
   "figure": "",
   "explanation": "コーディネーションセンターはCSIRT同士の連携・調整役（JPCERT/CC自身が代表例）。イは分析センター、ウはPSIRT（ベンダーチーム）、エはインシデントレスポンスプロバイダ。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-15",
@@ -282,7 +282,7 @@
   "figure": "",
   "explanation": "DKIMは送信側サーバが署名し、受信側がDNSで公開された公開鍵で検証する。イはSMTP-AUTH、ウはDMARC、エはSPFの説明。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-16",
@@ -301,7 +301,7 @@
   "figure": "",
   "explanation": "GUIで組み立てつつ「必要に応じて一部コードを書く」のがローコード開発。コードを一切書かないのがノーコード開発。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-17",
@@ -320,7 +320,7 @@
   "figure": "",
   "explanation": "IDE（統合開発環境）はエディタ・コンパイラ・デバッガなどをまとめたツール。イはICE（インサーキットエミュレータ）、ウは評価ボード、エはリアルタイムOSの説明。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-18",
@@ -339,7 +339,7 @@
   "figure": "",
   "explanation": "スコープ記述書には、成果物、受入れ基準、そして「何をやらないか（除外事項）」を書く。WBSはスコープ記述書を基に別途作るもの。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-19",
@@ -358,7 +358,7 @@
   "figure": "2023a-A1-19.png",
   "explanation": "当初の最長経路はA→B→E→H→Iで5＋8＋9＋4＋2＝28日。\n変更後、E3はE1(3日)とE2(4日)の両方を待つので開始は4日後、終了は6日後。A→B→E→H→Iは5＋8＋6＋4＋2＝25日。\nこのときA→B→D→Gの5＋8＋7＋7＝27日が最長になるので、28−27＝1日短縮。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-20",
@@ -377,7 +377,7 @@
   "figure": "",
   "explanation": "提供予定時間＝30日×24時間−月曜4回×6時間＝720−24＝696時間。\n許される停止は1%なので696×0.01＝6.96時間、切り捨てて6時間。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-21",
@@ -396,7 +396,7 @@
   "figure": "",
   "explanation": "差分バックアップは「前回のフル以降の変更分」なので、復旧はフルを戻してから最新の差分を当てる。バックアップは速いが、復旧はフル単独より手間がかかる。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-22",
@@ -415,7 +415,7 @@
   "figure": "",
   "explanation": "入力した内容の一覧（プルーフリスト）と元の伝票を突き合わせれば、入力漏れや二重入力が見つかる。照合印はその照合をした証拠になる。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-23",
@@ -434,7 +434,7 @@
   "figure": "",
   "explanation": "バックキャスティングは、未来のあるべき姿から逆算して今やることを考える思考法。エはバックテスト、ウはボトムアップの説明。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-24",
@@ -453,7 +453,7 @@
   "figure": "",
   "explanation": "SOA（サービス指向アーキテクチャ）は業務機能を「サービス」という部品にして組み合わせる設計。アはBPR、イはERP、ウはSLA。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-25",
@@ -472,7 +472,7 @@
   "figure": "",
   "explanation": "ファウンドリーは製造を請け負う側。ウは工場を持たないファブレス、イは垂直統合型、アはフランチャイズ。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-26",
@@ -491,7 +491,7 @@
   "figure": "",
   "explanation": "人口統計的変数は年齢・性別・職業・所得など。性格は心理的変数、人口密度は地理的変数、使用割合は行動的変数。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-27",
@@ -510,7 +510,7 @@
   "figure": "",
   "explanation": "オープンイノベーションは社内外の技術やアイデアを組み合わせて価値を生み、それを外にも展開する考え方。イは自前主義（クローズドイノベーション）。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-28",
@@ -529,7 +529,7 @@
   "figure": "",
   "explanation": "マシンビジョンはカメラ画像をAIで解析する技術で、工場では目視検査の自動化に使われる。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-29",
@@ -548,7 +548,7 @@
   "figure": "",
   "explanation": "パレート図は件数の多い順の棒グラフと累積比率の折れ線を重ねた図で、上位の主要因が一目で分かる。特性要因図（魚の骨）は原因を洗い出す図。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
  },
  {
   "id": "2023a-A1-30",
@@ -567,6 +567,481 @@
   "figure": "",
   "explanation": "匿名加工情報を第三者に渡すときは、含まれる情報の項目と提供方法をあらかじめ公表し、相手に匿名加工情報であることを明示する義務がある。本人の同意は不要。",
   "explanationSource": "AI",
-  "answerVerified": false
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-01",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 1,
+  "field": "Webの脆弱性",
+  "question": "Webアプリケーションソフトウェアの脆弱性を悪用する攻撃手法のうち，入力した文字列がPHPのexec関数などに渡されることを利用し，不正にシェルスクリプトを実行させるものは，どれに分類されるか。",
+  "choices": [
+   "HTTPヘッダインジェクション",
+   "OSコマンドインジェクション",
+   "クロスサイトリクエストフォージェリ",
+   "セッションハイジャック"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "入力値がexecやsystemなどOSのコマンドを実行する関数に渡り、意図しないコマンドが動くのがOSコマンドインジェクション。対策はシェルを呼ぶ関数を使わない、入力値を許可リストで検証するなど。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-02",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 2,
+  "field": "暗号",
+  "question": "TLS 1.3の暗号スイートに関する説明のうち，適切なものはどれか。",
+  "choices": [
+   "AEAD（Authenticated Encryption with Associated Data）とハッシュアルゴリズムの組みで構成されている。",
+   "TLS 1.2で規定されている共通鍵暗号AES-CBCをサポート必須の暗号アルゴリズムとして継続利用できるようにしている。",
+   "Wi-Fiアライアンスにおいて規格化されている。",
+   "サーバとクライアントのそれぞれがお互いに別の暗号アルゴリズムを選択できる。"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "TLS 1.3の暗号スイートは「AEAD＋ハッシュ」だけで表す（例：TLS_AES_128_GCM_SHA256）。鍵交換や署名は別に交渉する。CBCモードは廃止され、規格はIETFが定める。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-03",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 3,
+  "field": "認証・PKI",
+  "question": "VA（Validation Authority）の役割はどれか。",
+  "choices": [
+   "属性証明書の発行を代行する。",
+   "デジタル証明書にデジタル署名を付与する。",
+   "デジタル証明書の失効状態についての問合せに応答する。",
+   "本人確認を行い，デジタル証明書の発行を指示する。"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "VA（検証局）は証明書が失効していないかの問合せに答える（OCSPレスポンダなど）。署名を付けて発行するのはIA（発行局）、本人確認をして発行を指示するのはRA（登録局）。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-04",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 4,
+  "field": "認証・PKI",
+  "question": "XMLデジタル署名の特徴として，適切なものはどれか。",
+  "choices": [
+   "XML文書中のエレメントに対するデタッチ署名（Detached Signature）を作成し，同じXML文書に含めることができる。",
+   "エンベローピング署名（Enveloping Signature）では一つの署名対象に複数の署名を付与する。",
+   "署名の書式として，CMS（Cryptographic Message Syntax）を用いる。",
+   "デジタル署名では，署名対象と署名アルゴリズムをASN.1によって記述する。"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "XML署名は文書の一部の要素だけに署名でき、署名を対象と同じ文書内に置くデタッチ署名も作れる。CMSやASN.1を使うのはXML署名ではなくCMS署名（S/MIMEなど）の特徴。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-05",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 5,
+  "field": "攻撃手法",
+  "question": "クリプトジャッキングに該当するものはどれか。",
+  "choices": [
+   "PCに不正アクセスし，そのPCのリソースを利用して，暗号資産のマイニングを行う攻撃",
+   "暗号資産取引所のWebサイトに不正ログインを繰り返し，取引所の暗号資産を盗む攻撃",
+   "巧妙に細工した電子メールのやり取りによって，企業の担当者をだまし，攻撃者の用意した暗号資産口座に送金させる攻撃",
+   "マルウェア感染したPCに制限を掛けて利用できないようにし，その制限の解除と引換えに暗号資産を要求する攻撃"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "クリプトジャッキングは他人のPCのCPUなどを勝手に使って暗号資産を採掘させる攻撃。ウはビジネスメール詐欺（BEC）、エはランサムウェア。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-06",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 6,
+  "field": "攻撃手法",
+  "question": "マルウェアMiraiの動作はどれか。",
+  "choices": [
+   "IoT機器などで動作するWebサーバプログラムの脆弱性を悪用して感染を広げ，Webページを改ざんし，決められた日時に特定のIPアドレスに対してDDoS攻撃を行う。",
+   "Webサーバプログラムの脆弱性を悪用して企業のWebページに不正なJavaScriptを挿入し，当該Webページを閲覧した利用者を不正なWebサイトへと誘導する。",
+   "ファイル共有ソフトを使っているPC内でマルウェアの実行ファイルを利用者が誤って実行すると，PC内の情報をインターネット上のWebサイトにアップロードして不特定多数の人に公開する。",
+   "ランダムな宛先IPアドレスを使用してIoT機器などに感染を広げるとともに，C&Cサーバからの指令に従って標的に対してDDoS攻撃を行う。"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "MiraiはランダムなIPアドレスのIoT機器にTelnetで初期パスワードなどを試して感染を広げ、C&Cサーバの指示で大規模なDDoS攻撃を行うボット。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-07",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 7,
+  "field": "認証・PKI",
+  "question": "インターネットバンキングでのMITB攻撃による不正送金について，対策として用いられるトランザクション署名の説明はどれか。",
+  "choices": [
+   "携帯端末からの送金取引の場合，金融機関から利用者の登録メールアドレスに送金用のワンタイムパスワードを送信する。",
+   "特定認証業務の認定を受けた認証局が署名したデジタル証明書をインターネットバンキングでの利用者認証に用いることによって，ログインパスワードが漏えいした際の不正ログインを防止する。",
+   "利用者が送金取引時に，“送金操作を行うPCとは別のデバイスに振込先口座番号などの取引情報を入力して表示された値”をインターネットバンキングに送信する。",
+   "ログイン時に，送金操作を行うPCとは別のデバイスによって，一定時間だけ有効なログイン用のワンタイムパスワードを算出し，インターネットバンキングに送信する。"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "MITBはPCのブラウザ内で振込先を書き換える攻撃なので、PCとは別の機器で取引内容（振込先など）から値を計算し、銀行側で照合する。これがトランザクション署名。ログイン時だけのワンタイムパスワードでは送金内容の改ざんを防げない。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-08",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 8,
+  "field": "認証・PKI",
+  "question": "SAML（Security Assertion Markup Language）の説明はどれか。",
+  "choices": [
+   "Webサーバにある利用者のリソースに，Webサーバに限らない他のサーバが利用者に代わってアクセスすることを許可するための認証プロトコル",
+   "異なるインターネットドメイン間でセキュリティ情報を共有してシングルサインオンに利用するための，XMLをベースにした標準規格",
+   "利用者IDとしてURL又はXRI（Extensible Resource Identifier）だけを使用することができ，一つの利用者IDで様々なWebサイトにログインできる仕組み",
+   "利用者が文書やデータの属性情報や論理構造を定義する言語であるSGMLを，インターネット用に最適化したもの"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "SAMLは認証結果（アサーション）をXMLでやり取りし、ドメインをまたいだシングルサインオンを実現する規格。アはOAuth、ウはOpenID、エはXMLの説明。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-09",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 9,
+  "field": "認証・PKI",
+  "question": "公開鍵基盤におけるCPS（Certification Practice Statement）に該当するものはどれか。",
+  "choices": [
+   "認証局が発行するデジタル証明書の所有者が策定したセキュリティ宣言",
+   "認証局でのデジタル証明書発行手続を代行する事業者が策定したセキュリティ宣言",
+   "認証局の認証業務の運用などに関する詳細を規定した文書",
+   "認証局を監査する第三者機関の運用などに関する詳細を規定した文書"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "CPS（認証局運用規程）は、認証局が証明書をどう発行・管理・失効させるかなど運用の詳細を定めた文書。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-10",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 10,
+  "field": "セキュリティ管理",
+  "question": "総務省及び国立研究開発法人情報通信研究機構（NICT）が2019年2月から実施している取組“NOTICE”に関する記述のうち，適切なものはどれか。",
+  "choices": [
+   "NICTが運用するダークネット観測網において，マルウェアに感染したIoT機器から到達するパケットを分析した結果を当該機器の製造者に提供し，国内での必要な対策を促す。",
+   "国内のグローバルIPアドレスを有するIoT機器に対して，容易に推測されるパスワードを入力することなどによって，サイバー攻撃に悪用されるおそれのある機器を調査し，インターネットサービスプロバイダを通じて当該機器の利用者に注意喚起を行う。",
+   "国内の利用者からの申告に基づき，利用者の所有するIoT機器に対して無料でリモートから，侵入テストやOSの既知の脆弱性の有無の調査を実施し，結果を通知するとともに，利用者が自ら必要な対処ができるよう支援する。",
+   "製品のリリース前に，不要にもかかわらず開放されているポートの存在，パスワードの設定漏れなど約200項目の脆弱性の有無を調査できるテストベッドを国内のIoT機器製造者向けに公開し，市場に流通するIoT機器のセキュリティ向上を目指す。"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "NOTICEは、推測されやすいパスワードのIoT機器を実際にログインを試して探し、プロバイダ経由で利用者に注意喚起する取組。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-11",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 11,
+  "field": "セキュリティ管理",
+  "question": "JIS Q 27000:2019（情報セキュリティマネジメントシステム－用語）の用語に関する記述のうち，適切なものはどれか。",
+  "choices": [
+   "脅威とは，一つ以上の要因によって付け込まれる可能性がある，資産又は管理策の弱点のことである。",
+   "脆弱性とは，システム又は組織に損害を与える可能性がある，望ましくないインシデントの潜在的な原因のことである。",
+   "リスク対応とは，リスクの大きさが，受容可能か又は許容可能かを決定するために，リスク分析の結果をリスク基準と比較するプロセスのことである。",
+   "リスク特定とは，リスクを発見，認識及び記述するプロセスのことであり，リスク源，事象，それらの原因及び起こり得る結果の特定が含まれる。"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "エがリスク特定の定義そのもの。アは「脆弱性」、イは「脅威」の定義で入れ替わっている。ウは「リスク評価」の説明。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-12",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 12,
+  "field": "セキュリティ管理",
+  "question": "脆弱性管理，測定，評価を自動化するためにNISTが策定した基準はどれか。",
+  "choices": [
+   "FIPS（Federal Information Processing Standards）",
+   "SCAP（Security Content Automation Protocol）",
+   "SIEM（Security Information and Event Management）",
+   "SOAR（Security Orchestration, Automation and Response）"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "SCAPは脆弱性の識別（CVE）、評価（CVSS）、設定（CCE）などを標準化し、脆弱性管理を自動化するためのNISTの仕様群。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-13",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 13,
+  "field": "ネットワーク",
+  "question": "DNSSECに関する記述のうち，適切なものはどれか。",
+  "choices": [
+   "権威DNSサーバが，DNS問合せに対する応答時に，リソースレコードを公開鍵暗号方式で暗号化することによって，通信経路上の盗聴を防ぐ。",
+   "権威DNSサーバが，リソースレコードの受信時にデジタル署名を検証することによって，データの作成元の正当性とデータの完全性を確認する。",
+   "リゾルバが，DNS問合せに対する応答時に，リソースレコードを公開鍵暗号方式で暗号化することによって，通信経路上の盗聴を防ぐ。",
+   "リゾルバが，リソースレコードの受信時にデジタル署名を検証することによって，データの作成元の正当性とデータの完全性を確認する。"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "DNSSECは権威DNSサーバが応答に署名し、受け取ったリゾルバが署名を検証する仕組み。暗号化はしないので盗聴は防げない。キャッシュポイズニング対策になる。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-14",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 14,
+  "field": "認証・PKI",
+  "question": "OAuth 2.0に関する記述のうち，適切なものはどれか。",
+  "choices": [
+   "認可を行うためのプロトコルであり，認可サーバが，アクセスしてきた者が利用者（リソースオーナー）本人であるかどうかを確認するためのものである。",
+   "認可を行うためのプロトコルであり，認可サーバが，利用者（リソースオーナー）の許可を得て，サービス（クライアント）に対し，適切な権限を付与するためのものである。",
+   "認証を行うためのプロトコルであり，認証サーバが，アクセスしてきた者が利用者（リソースオーナー）本人であるかどうかを確認するためのものである。",
+   "認証を行うためのプロトコルであり，認証サーバが，利用者（リソースオーナー）の許可を得て，サービス（クライアント）に対し，適切な権限を付与するためのものである。"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "OAuth 2.0は「認可」の仕組みで、利用者の同意のもと、サービスにアクセストークン（権限）を渡す。本人確認（認証）はOAuthの役割ではなく、OpenID Connectなどが担う。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-15",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 15,
+  "field": "ネットワーク",
+  "question": "通信の暗号化や利用者の認証の機能をもち，遠隔にあるコンピュータに安全にログインするためのプロトコルはどれか。",
+  "choices": [
+   "L2TP",
+   "LDAP",
+   "RADIUS",
+   "SSH"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "SSHは暗号化と認証の機能を持つリモートログイン用のプロトコル。L2TPはVPNのトンネリング、LDAPはディレクトリアクセス、RADIUSは認証サーバとのやり取りに使う。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-16",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 16,
+  "field": "ネットワーク",
+  "question": "電子メールをスマートフォンのメール・アプリケーションプログラムで受信する際のメールサーバとスマートフォンとの間の通信を，メール本文を含めて暗号化するプロトコルはどれか。",
+  "choices": [
+   "APOP",
+   "IMAPS",
+   "POP3",
+   "SMTP Submission"
+  ],
+  "answer": "イ",
+  "figure": "",
+  "explanation": "IMAPSはIMAPをTLSで暗号化したもので、本文まで暗号化して受信できる。APOPはパスワードだけを保護し本文は平文。SMTP Submissionは送信用。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-17",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 17,
+  "field": "ネットワーク",
+  "question": "セキュリティ対策として，次の条件の下でデータベース（DB）サーバをDMZから内部ネットワークに移動するような次のネットワーク構成の変更を計画している。このとき，ステートフルパケットフィルタリング型のファイアウォール（FW）において，必要となるフィルタリングルールの変更のうちの一つはどれか。\n\n〔条件〕\n(1) Webアプリケーション（WebAP）サーバを，インターネットに公開し，HTTPSでアクセスできるようにする。\n(2) WebAPサーバ上のプログラムだけがDBサーバ上のDBに接続でき，ODBC（Open Database Connectivity）を使用して特定のポート間で通信する。\n(3) SSHを使用して各サーバに接続できるのは，運用管理PCだけである。\n(4) フィルタリングルールは，必要な通信だけを許可する設定にする。",
+  "choices": [
+   "削除：送信元 インターネット／宛先 WebAPサーバ／HTTPS／許可",
+   "削除：送信元 運用管理PC／宛先 変更前のDBサーバ／SSH／許可",
+   "追加：送信元 WebAPサーバ／宛先 変更後のDBサーバ／SSH／許可",
+   "追加：送信元 インターネット／宛先 WebAPサーバ／ODBC／許可"
+  ],
+  "answer": "イ",
+  "figure": "2023a-A2-17.png",
+  "explanation": "DBサーバが内部ネットワークに移ると、運用管理PCからDBサーバへのSSHはFWを通らなくなるので、そのルールは不要になり削除する。追加が必要なのはWebAPサーバ→変更後のDBサーバのODBCで、SSHではない。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-18",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 18,
+  "field": "ネットワーク",
+  "question": "クラスCのネットワークを，50ノードずつ収納できる四つのサブネットに分割した場合のサブネットマスクはどれか。",
+  "choices": [
+   "255.255.255.0",
+   "255.255.255.64",
+   "255.255.255.128",
+   "255.255.255.192"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "4つに分けるにはホスト部から2ビット借りる。残り6ビットで2⁶−2＝62台まで収容でき、50ノードに足りる。第4オクテットは11000000＝192。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-19",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 19,
+  "field": "ネットワーク",
+  "question": "複数ノードから成るグループにマルチキャストでデータを送るときに，宛先として使用できるIPアドレスはどれか。",
+  "choices": [
+   "10.0.1.1",
+   "127.0.1.1",
+   "192.168.1.1",
+   "239.0.1.1"
+  ],
+  "answer": "エ",
+  "figure": "",
+  "explanation": "マルチキャストはクラスD（224.0.0.0〜239.255.255.255）。10.x.x.xと192.168.x.xはプライベートアドレス、127.x.x.xはループバック。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-20",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 20,
+  "field": "ネットワーク",
+  "question": "DHCPのクライアントが，サーバから配布されたIPv4アドレスを，クライアント自身のホストアドレスとして設定する際に，そのアドレスが他のホストに使用されていないことを，クライアント自身でも確認することが推奨されている。この確認に使用するプロトコルとして，適切なものはどれか。",
+  "choices": [
+   "ARP",
+   "DNS",
+   "ICMP",
+   "RARP"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "そのIPアドレス宛てにARP要求を送り（Gratuitous ARP / ARPプローブ）、応答があれば誰かが使っていると分かる。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-21",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 21,
+  "field": "データベース",
+  "question": "DBMSのデータディクショナリはどれか。",
+  "choices": [
+   "DBMS内部でのソートデータ，サブクエリを展開したデータなど，一時的なデータを格納したもの",
+   "障害が発生した場合にバックアップを取った時点まで回復させるため，データベース自体の複製を格納したもの",
+   "データベースに関するユーザー情報，データ構造など，データベース管理情報を格納したもの",
+   "ユーザーからの指示によるデータベースの読込み情報，書込み情報などを格納したもの"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "データディクショナリは表の定義やユーザー、権限などデータベース自身についての情報（メタデータ）を持つ。エはログ、イはバックアップ。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-22",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 22,
+  "field": "開発・運用",
+  "question": "目的別のサービスが多数連携して動作する大規模な分散型のシステムでは，障害時の挙動を予知することが困難である。このようなシステムにおいて，ステージング環境や本番環境で意図的に障害を引き起こしてシステムの挙動を観察し，発見した問題を修正することを継続的に実施し，システムの耐障害性及びシステム運用の信頼性を高めていく手法はどれか。",
+  "choices": [
+   "DevOps",
+   "Infrastructure as Code",
+   "カオスエンジニアリング",
+   "テスト駆動開発"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "わざと障害を起こして弱点を見つけ、直していく手法がカオスエンジニアリング（Netflixの Chaos Monkey が有名）。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-23",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 23,
+  "field": "開発・運用",
+  "question": "アジャイル開発手法の説明のうち，スクラムのものはどれか。",
+  "choices": [
+   "コミュニケーション，シンプル，フィードバック，勇気，尊重の五つの価値を基礎とし，テスト駆動型開発，ペアプログラミング，リファクタリングなどのプラクティスを推奨する。",
+   "推測（プロジェクト立上げ，適応的サイクル計画），協調（並行コンポーネント開発），学習（品質レビュー，最終QA／リリース）のライフサイクルをもつ。",
+   "プロダクトオーナーなどの役割，スプリントレビューなどのイベント，プロダクトバックログなどの作成物，及びルールから成る。",
+   "モデルの全体像を作成した上で，優先度を付けた詳細なフィーチャリストを作成し，フィーチャを単位として計画し，フィーチャごとの設計と構築とを繰り返す。"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "スクラムはプロダクトオーナー・スクラムマスター・開発者という役割、スプリントなどのイベント、バックログなどの作成物で構成される。アはXP、イはASD（適応型ソフトウェア開発）、エはFDD（フィーチャ駆動開発）。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-24",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 24,
+  "field": "開発・運用",
+  "question": "JIS Q 20000-1:2020（サービスマネジメントシステム要求事項）を適用している組織において，サービスマネジメントシステム（SMS）が次の要求事項に適合している状況にあるか否かに関する情報を提供するために，あらかじめ定めた間隔で組織が実施するものはどれか。\n\n〔要求事項〕\n・SMSに関して，組織自体が規定した要求事項\n・JIS Q 20000-1:2020の要求事項",
+  "choices": [
+   "監視，測定，分析及び評価",
+   "サービスの報告",
+   "内部監査",
+   "マネジメントレビュー"
+  ],
+  "answer": "ウ",
+  "figure": "",
+  "explanation": "マネジメントシステムが自分たちの決めたルールと規格の要求に適合しているかを、決めた間隔で確かめるのは内部監査。マネジメントレビューはトップがSMS全体の妥当性・有効性を見直す活動。",
+  "explanationSource": "AI",
+  "answerVerified": true
+ },
+ {
+  "id": "2023a-A2-25",
+  "exam": "2023年度秋期",
+  "section": "A-2",
+  "number": 25,
+  "field": "システム監査",
+  "question": "データベースの直接修正に関して，監査人が，システム監査報告書で報告すべき指摘事項はどれか。ここで，直接修正とは，アプリケーションソフトウェアの機能を経由せずに，特権IDを使用してデータを追加，変更又は削除することをいう。",
+  "choices": [
+   "更新ログ上は，アプリケーションソフトウェアの機能を経由したデータ更新として記録していた。",
+   "事前のデータ変更申請の承認，及び事後のデータ変更結果の承認を行っていた。",
+   "直接修正の作業終了時には，直接修正用の特権IDを無効にしていた。",
+   "利用部門からのデータ変更依頼票に基づいて，システム部門が直接修正を実施していた。"
+  ],
+  "answer": "ア",
+  "figure": "",
+  "explanation": "直接修正なのにアプリ経由の更新として記録されていると、後から誰が何を直接変更したか追えない。これは問題なので指摘事項になる。イ・ウ・エはむしろ適切な統制。",
+  "explanationSource": "AI",
+  "answerVerified": true
  }
 ]
