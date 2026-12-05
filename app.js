@@ -402,7 +402,9 @@ function advanceGameTime(player, modeKey) {
 // 任務の結果を評価pt・役職に反映する
 function applyMission(player, mode, success, answerPt) {
   const before = player.role;
-  const missionPt = success ? mode.successPt : mode.failPt;
+  // 新人アナリスト（最初の役職）の間は、任務に失敗しても減点しない
+  const rookie = !success && player.role === 1;
+  const missionPt = success ? mode.successPt : rookie ? 0 : mode.failPt;
   let pts = player.points + answerPt + missionPt;
   let role = player.role;
   let reason = '';
@@ -424,7 +426,7 @@ function applyMission(player, mode, success, answerPt) {
   const delta = pts - player.points;
   player.points = pts;
   player.role = role;
-  return { before, after: role, answerPt, missionPt, delta, reason };
+  return { before, after: role, answerPt, missionPt, delta, reason, rookie };
 }
 
 /* ---------------- 状態 ---------------- */
@@ -1184,7 +1186,7 @@ function renderResult() {
           : `<tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
              <tr><td>正解・連続正解で獲得</td><td>+${r.res.answerPt}pt</td></tr>`}
         ${r.res.hungerRate && r.res.hungerRate !== 1 ? `<tr><td>${r.res.hungerRate < 1 ? '空腹・気分で集中できず' : '満腹で絶好調'}</td><td>獲得pt×${r.res.hungerRate}</td></tr>` : ''}
-        <tr><td>任務${r.success ? '成功' : '失敗'}</td><td>${r.res.missionPt >= 0 ? '+' : ''}${r.res.missionPt}pt</td></tr>
+        <tr><td>任務${r.success ? '成功' : '失敗'}${r.res.rookie ? '<br><span class="small muted">新人なので減点なし</span>' : ''}</td><td>${r.res.missionPt >= 0 ? '+' : ''}${r.res.missionPt}pt</td></tr>
         <tr><td>評価ptの増減</td><td>${r.delta >= 0 ? '+' : ''}${r.delta}pt</td></tr>
         <tr><td>現在の評価pt</td><td>${S.player.points.toLocaleString()}pt</td></tr>
         <tr><td>現在の役職</td><td>${esc(after.name)}</td></tr>
