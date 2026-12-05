@@ -211,3 +211,6 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .meal-icon { font-size: 26px; }
 .payday .ng { color: var(--bad); }
 .payday.debt { color: var(--bad); }
+.meal-tabs { display: flex; gap: 6px; margin-top: 10px; }
+.meal-tabs button { flex: 1; padding: 8px 0; border-radius: 10px; border: 1px solid #2b3a5c; background: #0b1222; color: inherit; font: inherit; font-size: 14px; }
+.meal-tabs button.on { background: var(--accent, #4c9aff); border-color: transparent; color: #fff; font-weight: 700; }

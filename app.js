@@ -163,7 +163,14 @@ const MEALS = [
   { key: 'french',   name: 'フレンチのフルコース', yen: 30000, fill: 90,  icon: '🍷', joy: 25 },
   { key: 'kaiseki',  name: '料亭の懐石',           yen: 40000, fill: 100, icon: '🎎', joy: 30 },
 ];
-const MEAL_SHOWN = 6;   // 毎回その日のお店をランダムに6つ（＋いつものもの）
+// ランク分け（1人分の値段で決まる）
+const MEAL_TIERS = [
+  { key: 'cheap', name: '安い',   max: 700 },
+  { key: 'mid',   name: '普通',   max: 2000 },
+  { key: 'high',  name: '高い',   max: 10000 },
+  { key: 'lux',   name: '超高級', max: Infinity },
+];
+function mealTier(m) { return MEAL_TIERS.find(t => m.yen < t.max || t.max === Infinity).key; }
 
 // コインゲーム（インシデント・スロット）。コインは勉強でしか増えない
 const COIN = {
@@ -1446,15 +1453,9 @@ function mealYen(m) {
   return m.yen * (S.player.spouse && !m.married ? MARRIAGE.mealMultiplier : 1);
 }
 
-// その日のお店：いつもの選択肢＋ランダムなお店（安いもの・高いものが偏らないように値段順に並べる）
 function mealLineup(r) {
-  if (!r.mealKeys) {
-    const pool = MEALS.filter(m => !m.always);
-    r.mealKeys = shuffle(pool).slice(0, MEAL_SHOWN).map(m => m.key);
-  }
-  const base = MEALS.filter(m => m.always && (!m.married || S.player.spouse));
-  const picked = MEALS.filter(m => r.mealKeys.includes(m.key)).sort((a, b) => a.yen - b.yen);
-  return [...base, ...picked];
+  const tier = r.mealTab || 'cheap';
+  return MEALS.filter(m => m.key !== 'skip' && (!m.married || S.player.spouse) && mealTier(m) === tier);
 }
 
 function mealHtml(r) {
@@ -1466,8 +1467,11 @@ function mealHtml(r) {
   return `
     <div class="card meal">
       <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 ${p.hunger}・幸福度 ${p.happy}・貯金 ${man(p.savings)}</span>
+      <div class="meal-tabs">
+        ${MEAL_TIERS.map(t => `<button class="${(r.mealTab || 'cheap') === t.key ? 'on' : ''}" data-meal-tab="${t.key}">${t.name}</button>`).join('')}
+      </div>
       <div class="meal-grid">
-        ${mealLineup(r).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
+        ${[MEALS[0], ...mealLineup(r)].map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
           <span class="small muted">${m.yen ? yen(mealYen(m)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
       </div>
@@ -1755,6 +1759,7 @@ document.addEventListener('click', (e) => {
   }
   if (d.buy) return buy(d.buy);
   if (d.spin) return spin(Number(d.spin));
+  if (d.mealTab) { if (S.lastResult) S.lastResult.mealTab = d.mealTab; return render(); }
   if (d.meal) return eat(d.meal);
   if (d.move) return moveHome(d.move);
   if (d.marry) return marry(d.marry);
