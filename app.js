@@ -651,7 +651,7 @@ function pagesHtml(pages) {
 }
 
 function charImg(who, face) {
-  return `art/chars/${encodeURIComponent(who)}-${encodeURIComponent(face || 'normal')}.svg`;
+  return `art/chars/${encodeURIComponent(who)}-${encodeURIComponent(face || 'normal')}`;
 }
 
 // ノベルゲーム風の舞台：背景＋立ち絵＋名前つき吹き出し
@@ -660,8 +660,8 @@ function stageHtml(c, { bg, who, face, text, tap, fx }) {
   return `
     <div class="stage ${fx || ''}" ${tap ? 'data-case-tap' : ''}>
       <div class="stage-view">
-        <div class="stage-bg" style="background-image:url('art/bg/${encodeURIComponent(bg || 'office')}.svg')"></div>
-        ${name ? `<img class="stage-char" src="${charImg(who, face)}" alt="${esc(name)}">` : ''}
+        <div class="stage-bg" style="background-image:url('art/bg/${encodeURIComponent(bg || 'office')}.png'),url('art/bg/${encodeURIComponent(bg || 'office')}.svg')"></div>
+        ${name ? `<img class="stage-char" src="${charImg(who, face)}.png" data-fallback="${charImg(who, face)}.svg" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback=''}" alt="${esc(name)}">` : ''}
       </div>
       <div class="stage-box ${name ? '' : 'narr'}">
         ${name ? `<div class="stage-name">${esc(name)}</div>` : ''}
