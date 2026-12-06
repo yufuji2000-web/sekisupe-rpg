@@ -7331,7 +7331,13 @@
   "figure": "2022a-A1-01.png",
   "explanation": "1になっているのは「AB=00でCD=00と10」→ ￣A・￣B・￣D、「AB=01と11でCD=01と11」→ B・D。合わせて ￣A・￣B・￣D＋B・D。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 2
+   }
+  ]
  },
  {
   "id": "2022a-A1-02",
@@ -7350,7 +7356,13 @@
   "figure": "",
   "explanation": "過学習は訓練データに合わせすぎて、新しいデータでは当たらなくなる状態。アは転移学習、ウは誤差逆伝播法、エは強化学習の説明。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 4
+   }
+  ]
  },
  {
   "id": "2022a-A1-03",
@@ -7369,7 +7381,13 @@
   "figure": "",
   "explanation": "aとbをnで割った余りが同じなら衝突する。余りが同じ ⇔ 差 a－b がnで割り切れる（nの倍数）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 5
+   }
+  ]
  },
  {
   "id": "2022a-A1-04",
@@ -7388,7 +7406,13 @@
   "figure": "",
   "explanation": "L1で当たるのが0.95。外れた0.05のうち、L2で0.6が当たる → 0.05×0.6＝0.03。合計0.95＋0.03＝0.98。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 10
+   }
+  ]
  },
  {
   "id": "2022a-A1-05",
@@ -7407,7 +7431,13 @@
   "figure": "",
   "explanation": "コンテナ型はホストOSのカーネルを共有し、アプリの実行環境だけを分ける。コンテナごとのゲストOSはない。イはハイパーバイザ型、エはホスト型の仮想化。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 12
+   }
+  ]
  },
  {
   "id": "2022a-A1-06",
@@ -7426,7 +7456,13 @@
   "figure": "",
   "explanation": "タスク1がA→B、タスク2がB→Aの順に取ると、互いに相手の持つ資源を待って止まる。両方とも同じ順序（A→B）で取れば、待ちの輪ができない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 16
+   }
+  ]
  },
  {
   "id": "2022a-A1-07",
@@ -7445,7 +7481,13 @@
   "figure": "2022a-A1-07.png",
   "explanation": "求めたいのは Z＝X・Y＋￣X・￣Y（一致回路）。ウはNAND(X,Y)とNAND(￣X,￣Y)をさらにNANDでまとめた形で、ド・モルガンの法則より X・Y＋￣X・￣Y になる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 23
+   }
+  ]
  },
  {
   "id": "2022a-A1-08",
@@ -7464,7 +7506,13 @@
   "figure": "",
   "explanation": "3年後の顧客数は8,000×1.2³＝13,824人。26²＝676では足りず、26³＝17,576なら足りるので3桁。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 24
+   }
+  ]
  },
  {
   "id": "2022a-A1-09",
@@ -7483,7 +7531,13 @@
   "figure": "2022a-A1-09.png",
   "explanation": "ロールフォワードの対象は、チェックポイントより後で、障害前にコミットしたもの。T4（チェックポイントをまたいでコミット）とT5。T1はチェックポイント前に完了済み、T2・T3は未コミットでロールバック対象。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 29
+   }
+  ]
  },
  {
   "id": "2022a-A1-10",
@@ -7502,7 +7556,13 @@
   "figure": "",
   "explanation": "ACIDは原子性（Atomicity）・一貫性（Consistency）・独立性（Isolation）・耐久性（Durability）。可用性は含まれない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 30
+   }
+  ]
  },
  {
   "id": "2022a-A1-11",
@@ -7521,7 +7581,13 @@
   "figure": "",
   "explanation": "PCはDHCPDISCOVERをブロードキャストで送ってサーバを探すので、サーバのアドレスを知らなくてよい。サブネットマスクやゲートウェイも配れるし、固定IPのPCとも混在できる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 31
+   }
+  ]
  },
  {
   "id": "2022a-A1-12",
@@ -7540,7 +7606,13 @@
   "figure": "",
   "explanation": "OCSP（Online Certificate Status Protocol）は証明書の失効状態をその場で問い合わせるプロトコル。CRLをダウンロードしなくてよい。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 38
+   }
+  ]
  },
  {
   "id": "2022a-A1-13",
@@ -7559,7 +7631,13 @@
   "figure": "",
   "explanation": "リスクアセスメント＝リスク特定→リスク分析→リスク評価。その後の「リスク対応」はアセスメントに含まれない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 41
+   }
+  ]
  },
  {
   "id": "2022a-A1-14",
@@ -7578,7 +7656,13 @@
   "figure": "",
   "explanation": "WAFはHTTP/HTTPSの中身を検査する。REST APIはHTTPで呼び出すのでWAFで守れる。DNSやSMTPの攻撃はWAFの守備範囲外。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 42
+   }
+  ]
  },
  {
   "id": "2022a-A1-15",
@@ -7597,7 +7681,13 @@
   "figure": "",
   "explanation": "IPマスカレード（NAPT）では内部のPCのアドレスが外から見えず、外から始まる通信は届かないので侵入を防ぐ効果がある。PPPoEは接続方式、WPAは無線の暗号化、WPSは無線の簡単設定。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 43
+   }
+  ]
  },
  {
   "id": "2022a-A1-16",
@@ -7616,7 +7706,13 @@
   "figure": "",
   "explanation": "ウォークスルーは作成者が中心になり、関係者と一緒に成果物を机上でたどってレビューする手法。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 46
+   }
+  ]
  },
  {
   "id": "2022a-A1-17",
@@ -7635,7 +7731,13 @@
   "figure": "",
   "explanation": "KPTはKeep（続けること）・Problem（問題）・Try（次に試すこと）。Tは次のスプリントで試す改善策なのでウ。アはKeep、イ・エはProblem。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 50
+   }
+  ]
  },
  {
   "id": "2022a-A1-18",
@@ -7654,7 +7756,13 @@
   "figure": "2022a-A1-18.png",
   "explanation": "Bは「Aの終了の2日前（リード2日）」に開始 → 4日目の終わりから開始し11日目に終わる。CはBの開始の3日後（ラグ3日）→ 7日目の終わりから開始し12日目に終わる。全体は12日。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 52
+   }
+  ]
  },
  {
   "id": "2022a-A1-19",
@@ -7673,7 +7781,13 @@
   "figure": "2022a-A1-19.png",
   "explanation": "重み×点数の合計。A：5×7＋1×9＋4×8＝76、B：40＋10＋20＝70、C：45＋4＋28＝77、D：45＋7＋24＝76。最大はC。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 54
+   }
+  ]
  },
  {
   "id": "2022a-A1-20",
@@ -7692,7 +7806,13 @@
   "figure": "",
   "explanation": "問題管理はインシデントの根本原因を突き止めて再発を防ぐ。アはインシデント管理、ウはサービス継続管理、エは変更管理。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 55
+   }
+  ]
  },
  {
   "id": "2022a-A1-21",
@@ -7711,7 +7831,13 @@
   "figure": "",
   "explanation": "リスク受容基準はリスクアセスメントの前に決めておかなければならない（JIS Q 27001 6.1.2）。後から決めるのは規格に合わないので指摘事項になる。ほかは規定どおりの適切な対応。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 58
+   }
+  ]
  },
  {
   "id": "2022a-A1-22",
@@ -7730,7 +7856,13 @@
   "figure": "",
   "explanation": "監査手続は、監査の結論を裏付ける証拠を集めるための具体的な手順（インタビュー、文書の確認、現地調査など）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 59
+   }
+  ]
  },
  {
   "id": "2022a-A1-23",
@@ -7749,7 +7881,13 @@
   "figure": "",
   "explanation": "BCP（事業継続計画）は災害や事故で事業が止まったときに、復旧・再開させる手順をまとめたもの。アはバランススコアカード、イはBPM、ウはBPO。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 61
+   }
+  ]
  },
  {
   "id": "2022a-A1-24",
@@ -7768,7 +7906,13 @@
   "figure": "2022a-A1-24.png",
   "explanation": "回収額の合計はA・B・Cとも240万円で同じ。割引率があると早く戻るお金ほど価値が高いので、1年目に一番多く回収するBのNPVが最大になる（約+3万円、A・Cはマイナスかそれに近い）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 64
+   }
+  ]
  },
  {
   "id": "2022a-A1-25",
@@ -7787,7 +7931,13 @@
   "figure": "",
   "explanation": "コンティンジェンシープランは、リスクが実際に起きたときにどう対処するかを前もって決めておく計画。ア〜ウは起きる前の予防策。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 65
+   }
+  ]
  },
  {
   "id": "2022a-A1-26",
@@ -7806,7 +7956,13 @@
   "figure": "",
   "explanation": "コンジョイント分析は、価格・デザインなどの属性の組合せを変えた商品案を評価してもらい、どの属性がどれだけ重視されているかを調べる手法。アはABC分析、ウはコーホート分析。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 69
+   }
+  ]
  },
  {
   "id": "2022a-A1-27",
@@ -7825,7 +7981,13 @@
   "figure": "",
   "explanation": "APIエコノミーは、企業がAPIを公開し、他社がそれを組み合わせて新しいサービスを作ることで生まれる経済圏。他社のAPIを使って自社サービスを広げたエが当てはまる。社内での利用（ア・イ）は該当しない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 70
+   }
+  ]
  },
  {
   "id": "2022a-A1-28",
@@ -7844,7 +8006,13 @@
   "figure": "",
   "explanation": "CPSは現実（フィジカル）のデータをセンサで集め、サイバー空間で分析して現実に返す仕組み。アはサーバ仮想化、イはVR、エは暗号資産。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 73
+   }
+  ]
  },
  {
   "id": "2022a-A1-29",
@@ -7863,7 +8031,13 @@
   "figure": "",
   "explanation": "親和図法（KJ法）はアイディアを似たものどうしでまとめていく収束技法。ブレーンストーミング・NM法・ゴードン法はアイディアを広げる発散技法。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 76
+   }
+  ]
  },
  {
   "id": "2022a-A1-30",
@@ -7882,7 +8056,13 @@
   "figure": "",
   "explanation": "取決めがなければ、著作権は実際に作った側に帰属する。社員Dが職務として作ったので職務著作となり、雇用しているC社のものになる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度秋期",
+    "number": 78
+   }
+  ]
  },
  {
   "id": "2022a-A2-01",
@@ -8376,7 +8556,13 @@
   "figure": "",
   "explanation": "1110011はX1=1,X2=1,X3=1,P3=0,X4=0,P2=1,P1=1。3つの式を計算すると全部1（成り立たない）。3つの式全部に入っているのはX1だけなので、X1が誤り。反転して0110011。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 4
+   }
+  ]
  },
  {
   "id": "2022s-A1-02",
@@ -8395,7 +8581,13 @@
   "figure": "",
   "explanation": "配列は最初に最大個数ぶんの領域を確保するので、使わない領域が出ることがある。イ・ウ・エはポインタを使ったリストの特徴。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 5
+   }
+  ]
  },
  {
   "id": "2022s-A1-03",
@@ -8414,7 +8606,13 @@
   "figure": "",
   "explanation": "Pythonはインデント（字下げ）でブロックを表す。C・Java・PHPは { } でブロックを囲む。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 7
+   }
+  ]
  },
  {
   "id": "2022s-A1-04",
@@ -8433,7 +8631,13 @@
   "figure": "",
   "explanation": "主記憶を1とすると、0.95×(1/30)＋0.05×1＝0.032＋0.05≒0.08。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 9
+   }
+  ]
  },
  {
   "id": "2022s-A1-05",
@@ -8452,7 +8656,13 @@
   "figure": "",
   "explanation": "アムダールの法則では、並列化できない部分があると、プロセッサをいくら増やしてもその部分がネックになり、速度向上比は上限（1÷並列化できない割合）に近づくだけ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 12
+   }
+  ]
  },
  {
   "id": "2022s-A1-06",
@@ -8471,7 +8681,13 @@
   "figure": "",
   "explanation": "共有資源（I²Cバス）を一度に1つのタスクだけが使えるようにするのはセマフォ。キューはタスク間のデータの受渡し、ラウンドロビンはスケジューリング方式。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 17
+   }
+  ]
  },
  {
   "id": "2022s-A1-07",
@@ -8490,7 +8706,13 @@
   "figure": "",
   "explanation": "アクチュエータはモータなど、エネルギーを動きに変える装置。アはフィードバック制御のコントローラ、イはセンサ、エはアンプ（増幅器）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 22
+   }
+  ]
  },
  {
   "id": "2022s-A1-08",
@@ -8509,7 +8731,13 @@
   "figure": "",
   "explanation": "第1正規形＝繰返しがない（c）、第2正規形＝部分関数従属がない（a）、第3正規形＝推移的関数従属がない（b）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 28
+   }
+  ]
  },
  {
   "id": "2022s-A1-09",
@@ -8528,7 +8756,13 @@
   "figure": "",
   "explanation": "データマイニングは大量のデータから隠れたパターンや相関を掘り出すこと。イはデータマート、ウはデータモデル、エはレプリケーション。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 30
+   }
+  ]
  },
  {
   "id": "2022s-A1-10",
@@ -8547,7 +8781,13 @@
   "figure": "",
   "explanation": "NTP（時刻同期）はUDPの123番。FTP・POP3・TELNETはTCPを使う。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 33
+   }
+  ]
  },
  {
   "id": "2022s-A1-11",
@@ -8566,7 +8806,13 @@
   "figure": "",
   "explanation": "SDNは転送（データプレーン）と制御（コントロールプレーン）を分け、コントローラでまとめて制御する。アはDNS、イはVoLTE、ウはSAN。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 35
+   }
+  ]
  },
  {
   "id": "2022s-A1-12",
@@ -8585,7 +8831,13 @@
   "figure": "",
   "explanation": "署名鍵（送信者の秘密鍵）で署名を作って付け、受信者は送信者の公開鍵で検証する。署名鍵は秘密を守るための暗号化には使わない。改ざんは検出できても、改ざん部位は特定できない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 39
+   }
+  ]
  },
  {
   "id": "2022s-A1-13",
@@ -8604,7 +8856,13 @@
   "figure": "",
   "explanation": "リバースプロキシ方式では、プロキシが利用者を認証し、その後ろのWebサーバへ利用者IDなどの情報を渡す。クライアント証明書はPCからプロキシへ送るもので、サーバからPCへ送るものではない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 41
+   }
+  ]
  },
  {
   "id": "2022s-A1-14",
@@ -8623,7 +8881,13 @@
   "figure": "",
   "explanation": "VDIでは、ブラウザはVDIサーバ上で動き、PCには画面の画像だけが届く。Webサイトのデータそのものは PC に来ないので、未知のマルウェアもダウンロードされない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 44
+   }
+  ]
  },
  {
   "id": "2022s-A1-15",
@@ -8642,7 +8906,13 @@
   "figure": "",
   "explanation": "ファジングは、予想外のデータ（ファズ）を大量に入力して異常な動作を起こさせ、脆弱性を見つける手法。アはポートスキャン、エはシグネチャ型IDS。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 45
+   }
+  ]
  },
  {
   "id": "2022s-A1-16",
@@ -8661,7 +8931,13 @@
   "figure": "2022s-A1-16.png",
   "explanation": "(1) A=1,B=0：1つ目Yes→C=1×1=1、2つ目（A>0かつC=1）Yes。(2) A=1,B=1：1つ目No→C=2、2つ目No。2ケースで両方の判定のYes・Noを通る。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 47
+   }
+  ]
  },
  {
   "id": "2022s-A1-17",
@@ -8680,7 +8956,13 @@
   "figure": "",
   "explanation": "完全化保守は、問題が起きていない段階で保守性や性能を高めるための改善。是正保守は障害の修正、適応保守は環境の変化への対応、予防保守は潜在的な障害を事前に直すこと。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 48
+   }
+  ]
  },
  {
   "id": "2022s-A1-18",
@@ -8699,7 +8981,13 @@
   "figure": "2022s-A1-18.png",
   "explanation": "コスト効率CPI＝EV÷AC＝40÷60＝2/3。残作業（BAC−EV＝60）にも同じ効率がかかるので60÷2/3＝90。EAC＝AC＋90＝150。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 51
+   }
+  ]
  },
  {
   "id": "2022s-A1-19",
@@ -8718,7 +9006,13 @@
   "figure": "2022s-A1-19.png",
   "explanation": "要件定義30→設計20→製造25→テスト15→利用者教育10で100日。利用者マニュアル作成（20日）は製造・テスト（40日）と並行できるので、全体は100日。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 53
+   }
+  ]
  },
  {
   "id": "2022s-A1-20",
@@ -8737,7 +9031,13 @@
   "figure": "",
   "explanation": "保守性は「止まったときにどれだけ早く直せるか」。だから平均サービス回復時間（MTRS）が指標になる。故障間隔や中断の数は信頼性（止まりにくさ）の指標。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 56
+   }
+  ]
  },
  {
   "id": "2022s-A1-21",
@@ -8756,7 +9056,13 @@
   "figure": "",
   "explanation": "DAは全社のデータを「業務の目線」で管理し、論理設計やデータ項目の標準化を担当する。ディスク増設・チューニング・障害復旧はDBMSを技術面で扱うDBAの仕事。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 57
+   }
+  ]
  },
  {
   "id": "2022s-A1-22",
@@ -8775,7 +9081,13 @@
   "figure": "",
   "explanation": "アジャイル開発では正式な文書が少ないため、ホワイトボードの写真や会議メモなど体裁が整っていない記録も監査証拠になり得る。「体裁が整ったものだけ」は誤り。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 60
+   }
+  ]
  },
  {
   "id": "2022s-A1-23",
@@ -8794,7 +9106,13 @@
   "figure": "",
   "explanation": "BPO（Business Process Outsourcing）は、本業以外の業務プロセスを外部の専門企業へまるごと委託すること。アはBCP、ウはMRP、エはITポートフォリオ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 63
+   }
+  ]
  },
  {
   "id": "2022s-A1-24",
@@ -8813,7 +9131,13 @@
   "figure": "",
   "explanation": "PBP（回収期間）は、投資額を何年で取り戻せるかを見る指標。IRRは内部収益率、NPVは正味現在価値、ROIは投資額に対する利益の割合。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 64
+   }
+  ]
  },
  {
   "id": "2022s-A1-25",
@@ -8832,7 +9156,13 @@
   "figure": "",
   "explanation": "アクティビティ図は、処理の流れを分岐・並行・同期まで含めて描けるので業務フローに向く。クラス図は構造、状態マシン図は状態の変化、ユースケース図は利用者と機能の関係を描く。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 66
+   }
+  ]
  },
  {
   "id": "2022s-A1-26",
@@ -8851,7 +9181,13 @@
   "figure": "",
   "explanation": "成長率が低く占有率が高い「金のなる木」は、追加投資が少なくても稼げるので、他事業への資金源になる。アは花形、イは問題児、エは負け犬。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 67
+   }
+  ]
  },
  {
   "id": "2022s-A1-27",
@@ -8870,7 +9206,13 @@
   "figure": "",
   "explanation": "ファウンドリは製造だけを専門に請け負う企業（工場を持つ側）。ファブレスは工場を持たず、設計や販売に集中して製造を外部に任せる企業。ア〜ウはファブレスの特徴。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 70
+   }
+  ]
  },
  {
   "id": "2022s-A1-28",
@@ -8889,7 +9231,13 @@
   "figure": "",
   "explanation": "XBRLは、財務諸表などの財務情報を記述するためのXMLベースの言語。決算情報の電子開示（EDINETなど）で使われている。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 71
+   }
+  ]
  },
  {
   "id": "2022s-A1-29",
@@ -8908,7 +9256,13 @@
   "figure": "",
   "explanation": "PM理論は、P（Performance：目標達成）とM（Maintenance：集団維持）の2軸でリーダを分類する。アは特性理論、ウはSL理論、エはフィードラーの条件適合理論。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 75
+   }
+  ]
  },
  {
   "id": "2022s-A1-30",
@@ -8927,7 +9281,13 @@
   "figure": "",
   "explanation": "請負契約で特段の取決めがなければ、著作権は実際にプログラムを作ったB社（受託者）に帰属する。発注者が権利を得たいなら契約で譲渡を定める必要がある。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2022年度春期",
+    "number": 77
+   }
+  ]
  },
  {
   "id": "2022s-A2-01",
@@ -9421,7 +9781,13 @@
   "figure": "",
   "explanation": "後ろから組み立てると C−D → B×(C−D) → A＋B×(C−D)。\n16＋8×(4−2)＝16＋16＝32。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 3
+   }
+  ]
  },
  {
   "id": "2023a-A1-02",
@@ -9440,7 +9806,13 @@
   "figure": "2023a-A1-02.png",
   "explanation": "垂直・水平パリティでは、誤りが1ビットなら「おかしい行」と「おかしい列」の交点で位置が分かるので訂正できる。2ビット誤りは検出はできても位置が特定できず訂正できない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 4
+   }
+  ]
  },
  {
   "id": "2023a-A1-03",
@@ -9459,7 +9831,13 @@
   "figure": "",
   "explanation": "1回の走査ごとに隣同士を比べて入れ替え、最大値（9、次に6）が末尾へ順に確定していく。これはバブルソートの動き。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 6
+   }
+  ]
  },
  {
   "id": "2023a-A1-04",
@@ -9478,7 +9856,13 @@
   "figure": "",
   "explanation": "投機実行は分岐先を予測して先に実行し、予測が外れたら結果を捨てる。アウトオブオーダー実行は命令の順序を入れ替える技法、遅延分岐は分岐命令の直後の命令を必ず実行する技法。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 9
+   }
+  ]
  },
  {
   "id": "2023a-A1-05",
@@ -9497,7 +9881,13 @@
   "figure": "",
   "explanation": "IaCはサーバやネットワークなどの構成・状態をコード（設定ファイル）で定義し、ツールで自動構築できるようにする考え方。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 14
+   }
+  ]
  },
  {
   "id": "2023a-A1-06",
@@ -9516,7 +9906,13 @@
   "figure": "",
   "explanation": "Bの周期内でAが使わない時間を数える。\nア：8msのうちAは0〜2・4〜6の4ms、Bは残り4ms≧3で間に合う。\nイ：9msのうちAが6ms使い、Bは3ms＜4。\nウ：13msのうちAが9ms使い、Bは4ms＜5。\nエ：15msのうちAが11ms使い、Bは4ms＜5。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 17
+   }
+  ]
  },
  {
   "id": "2023a-A1-07",
@@ -9535,7 +9931,13 @@
   "figure": "2023a-A1-07.png",
   "explanation": "多数決は「2つ以上が1なら1」なので Y＝AB＋BC＋CA。2入力ANDを3つ作り、その結果をORでまとめたアの回路が当てはまる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 23
+   }
+  ]
  },
  {
   "id": "2023a-A1-08",
@@ -9554,7 +9956,13 @@
   "figure": "",
   "explanation": "レンダリングはデータから画面に表示する画像を生成すること。ウは位置合わせ（レジストレーション）、エはシミュレーションの説明。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 25
+   }
+  ]
  },
  {
   "id": "2023a-A1-09",
@@ -9573,7 +9981,13 @@
   "figure": "2023a-A1-09.png",
   "explanation": "チェックポイント後にコミットしたT2・T5はロールフォワード。チェックポイント前にコミット済みのT1は何もしなくてよい。未コミットのうち、更新（Write）があるT6はロールバックが必要だが、T3・T4は読むだけなので戻す必要がない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 30
+   }
+  ]
  },
  {
   "id": "2023a-A1-10",
@@ -9592,7 +10006,13 @@
   "figure": "",
   "explanation": "第3オクテットだけ見ればよい。123＝01111011、252＝11111100 でANDを取ると 01111000＝120。よって 172.30.120.0。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 34
+   }
+  ]
  },
  {
   "id": "2023a-A1-11",
@@ -9611,7 +10031,13 @@
   "figure": "",
   "explanation": "RIP-2は経路情報をマルチキャストアドレス224.0.0.9宛てに送る。DHCPの最初の要求とARP要求はブロードキャスト、メーリングリストはSMTPで個別に配送する。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 35
+   }
+  ]
  },
  {
   "id": "2023a-A1-12",
@@ -9630,7 +10056,13 @@
   "figure": "",
   "explanation": "レインボーテーブルは平文とハッシュ値の対応をチェーン状に圧縮して持つ表で、盗んだハッシュ値から元のパスワードを素早く求める。アはパスワードリスト攻撃、イは総当たり（ブルートフォース）攻撃、エはソーシャルエンジニアリング。対策はソルト付きハッシュ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 36
+   }
+  ]
  },
  {
   "id": "2023a-A1-13",
@@ -9649,7 +10081,13 @@
   "figure": "",
   "explanation": "第三者中継は、社外から来た社外宛てのメールを自社サーバが中継してしまうこと。接続元が社外、送信者も受信者も他社ドメインのウが該当する。エは社外から自社宛ての通常の受信。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 38
+   }
+  ]
  },
  {
   "id": "2023a-A1-14",
@@ -9668,7 +10106,13 @@
   "figure": "",
   "explanation": "コーディネーションセンターはCSIRT同士の連携・調整役（JPCERT/CC自身が代表例）。イは分析センター、ウはPSIRT（ベンダーチーム）、エはインシデントレスポンスプロバイダ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 39
+   }
+  ]
  },
  {
   "id": "2023a-A1-15",
@@ -9687,7 +10131,13 @@
   "figure": "",
   "explanation": "DKIMは送信側サーバが署名し、受信側がDNSで公開された公開鍵で検証する。イはSMTP-AUTH、ウはDMARC、エはSPFの説明。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 44
+   }
+  ]
  },
  {
   "id": "2023a-A1-16",
@@ -9706,7 +10156,13 @@
   "figure": "",
   "explanation": "GUIで組み立てつつ「必要に応じて一部コードを書く」のがローコード開発。コードを一切書かないのがノーコード開発。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 47
+   }
+  ]
  },
  {
   "id": "2023a-A1-17",
@@ -9725,7 +10181,13 @@
   "figure": "",
   "explanation": "IDE（統合開発環境）はエディタ・コンパイラ・デバッガなどをまとめたツール。イはICE（インサーキットエミュレータ）、ウは評価ボード、エはリアルタイムOSの説明。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 50
+   }
+  ]
  },
  {
   "id": "2023a-A1-18",
@@ -9744,7 +10206,13 @@
   "figure": "",
   "explanation": "スコープ記述書には、成果物、受入れ基準、そして「何をやらないか（除外事項）」を書く。WBSはスコープ記述書を基に別途作るもの。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 51
+   }
+  ]
  },
  {
   "id": "2023a-A1-19",
@@ -9763,7 +10231,13 @@
   "figure": "2023a-A1-19.png",
   "explanation": "当初の最長経路はA→B→E→H→Iで5＋8＋9＋4＋2＝28日。\n変更後、E3はE1(3日)とE2(4日)の両方を待つので開始は4日後、終了は6日後。A→B→E→H→Iは5＋8＋6＋4＋2＝25日。\nこのときA→B→D→Gの5＋8＋7＋7＝27日が最長になるので、28−27＝1日短縮。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 53
+   }
+  ]
  },
  {
   "id": "2023a-A1-20",
@@ -9782,7 +10256,13 @@
   "figure": "",
   "explanation": "提供予定時間＝30日×24時間−月曜4回×6時間＝720−24＝696時間。\n許される停止は1%なので696×0.01＝6.96時間、切り捨てて6時間。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 56
+   }
+  ]
  },
  {
   "id": "2023a-A1-21",
@@ -9801,7 +10281,13 @@
   "figure": "",
   "explanation": "差分バックアップは「前回のフル以降の変更分」なので、復旧はフルを戻してから最新の差分を当てる。バックアップは速いが、復旧はフル単独より手間がかかる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 57
+   }
+  ]
  },
  {
   "id": "2023a-A1-22",
@@ -9820,7 +10306,13 @@
   "figure": "",
   "explanation": "入力した内容の一覧（プルーフリスト）と元の伝票を突き合わせれば、入力漏れや二重入力が見つかる。照合印はその照合をした証拠になる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 59
+   }
+  ]
  },
  {
   "id": "2023a-A1-23",
@@ -9839,7 +10331,13 @@
   "figure": "",
   "explanation": "バックキャスティングは、未来のあるべき姿から逆算して今やることを考える思考法。エはバックテスト、ウはボトムアップの説明。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 61
+   }
+  ]
  },
  {
   "id": "2023a-A1-24",
@@ -9858,7 +10356,13 @@
   "figure": "",
   "explanation": "SOA（サービス指向アーキテクチャ）は業務機能を「サービス」という部品にして組み合わせる設計。アはBPR、イはERP、ウはSLA。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 63
+   }
+  ]
  },
  {
   "id": "2023a-A1-25",
@@ -9877,7 +10381,13 @@
   "figure": "",
   "explanation": "ファウンドリーは製造を請け負う側。ウは工場を持たないファブレス、イは垂直統合型、アはフランチャイズ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 66
+   }
+  ]
  },
  {
   "id": "2023a-A1-26",
@@ -9896,7 +10406,13 @@
   "figure": "",
   "explanation": "人口統計的変数は年齢・性別・職業・所得など。性格は心理的変数、人口密度は地理的変数、使用割合は行動的変数。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 69
+   }
+  ]
  },
  {
   "id": "2023a-A1-27",
@@ -9915,7 +10431,13 @@
   "figure": "",
   "explanation": "オープンイノベーションは社内外の技術やアイデアを組み合わせて価値を生み、それを外にも展開する考え方。イは自前主義（クローズドイノベーション）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 70
+   }
+  ]
  },
  {
   "id": "2023a-A1-28",
@@ -9934,7 +10456,13 @@
   "figure": "",
   "explanation": "マシンビジョンはカメラ画像をAIで解析する技術で、工場では目視検査の自動化に使われる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 73
+   }
+  ]
  },
  {
   "id": "2023a-A1-29",
@@ -9953,7 +10481,13 @@
   "figure": "",
   "explanation": "パレート図は件数の多い順の棒グラフと累積比率の折れ線を重ねた図で、上位の主要因が一目で分かる。特性要因図（魚の骨）は原因を洗い出す図。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 76
+   }
+  ]
  },
  {
   "id": "2023a-A1-30",
@@ -9972,7 +10506,13 @@
   "figure": "",
   "explanation": "匿名加工情報を第三者に渡すときは、含まれる情報の項目と提供方法をあらかじめ公表し、相手に匿名加工情報であることを明示する義務がある。本人の同意は不要。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度秋期",
+    "number": 79
+   }
+  ]
  },
  {
   "id": "2023a-A2-01",
@@ -10466,7 +11006,13 @@
   "figure": "",
   "explanation": "255は2進数で11111111（下位8ビットが全部1）。n＋1とANDをとると下位8ビットだけが残る。n＝255のときn＋1＝256（100000000）は下位8ビットが0なので0になり、それ以外はn＋1のまま。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 1
+   }
+  ]
  },
  {
   "id": "2023s-A1-02",
@@ -10485,7 +11031,13 @@
   "figure": "2023s-A1-02.png",
   "explanation": "正規分布は平均を中心に左右対称の山形。平均60の位置に山の頂点があり、頂点から変曲点までの幅（標準偏差）が10になっているアが正しい。イは標準偏差5、ウ・エは左右対称でない。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 2
+   }
+  ]
  },
  {
   "id": "2023s-A1-03",
@@ -10504,7 +11056,13 @@
   "figure": "",
   "explanation": "1回目：基準値2で「1」「2」「3,5,4」に分かれる → 1,2,3,5,4。2回目：右のグループ3,5,4を基準値3で分けると「3」「5,4」→ 並びは1,2,3,5,4のまま。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 7
+   }
+  ]
  },
  {
   "id": "2023s-A1-04",
@@ -10523,7 +11081,13 @@
   "figure": "",
   "explanation": "CPI＝1秒間のクロック数÷1秒間の命令数＝12.5億÷10億＝1.25。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 8
+   }
+  ]
  },
  {
   "id": "2023s-A1-05",
@@ -10542,7 +11106,13 @@
   "figure": "",
   "explanation": "スケールイン＝台数を減らす、スケールアウト＝台数を増やす（ウ）。1台の性能を下げるのはスケールダウン（ア）、上げるのはスケールアップ（エ）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 13
+   }
+  ]
  },
  {
   "id": "2023s-A1-06",
@@ -10561,7 +11131,13 @@
   "figure": "2023s-A1-06.png",
   "explanation": "ハッシュ値が衝突しなければ、キーから格納位置を計算して1回で見つかる。データ数が増えても1個当たりの探索時間は一定なので、横一直線のエ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 19
+   }
+  ]
  },
  {
   "id": "2023s-A1-07",
@@ -10580,7 +11156,13 @@
   "figure": "2023s-A1-07.png",
   "explanation": "入力を両方つないだNANDはNOTになるので、1段目の出力は￣Xと￣Y。2段目はNAND(￣X,￣Y)＝￣(￣X・￣Y)＝X＋Y（ド・モルガンの法則）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 21
+   }
+  ]
  },
  {
   "id": "2023s-A1-08",
@@ -10599,7 +11181,13 @@
   "figure": "",
   "explanation": "ラジオシティ法は面どうしの光の照り返し（相互反射）を計算する手法。アは隠面消去（Zバッファ法など）、エはテクスチャマッピングの説明。メタボールは球の集まりで曲面を表す手法。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 25
+   }
+  ]
  },
  {
   "id": "2023s-A1-09",
@@ -10618,7 +11206,13 @@
   "figure": "2023s-A1-09.png",
   "explanation": "部門には1人以上が所属するので、1つの部門に対応する所属履歴は1件以上（a＝1..＊）。社員は必ずどこかの部門に所属するので、1人の社員の所属履歴も1件以上（b＝1..＊）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 29
+   }
+  ]
  },
  {
   "id": "2023s-A1-10",
@@ -10637,7 +11231,13 @@
   "figure": "",
   "explanation": "フレームは外側のヘッダから送られる。イーサネットヘッダ（MAC）→IPヘッダ（IPアドレス）→TCPヘッダ（ポート番号）の順。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 33
+   }
+  ]
  },
  {
   "id": "2023s-A1-11",
@@ -10656,7 +11256,13 @@
   "figure": "",
   "explanation": "ハンドオーバーは通信を切らずに基地局を切り替えること。ローミングは契約外の事業者の網を使うこと、テザリングはスマホを親機にして他の機器をつなぐこと。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 35
+   }
+  ]
  },
  {
   "id": "2023s-A1-12",
@@ -10675,7 +11281,13 @@
   "figure": "",
   "explanation": "C&C（Command and Control）サーバは、感染したボットに命令を出し、盗んだ情報を受け取る司令塔。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 36
+   }
+  ]
  },
  {
   "id": "2023s-A1-13",
@@ -10694,7 +11306,13 @@
   "figure": "",
   "explanation": "フォレンジックスは事件のあとに証拠を集めて調べること。削除されたログの復元はその典型。アはSIEMによる検知、ウは暗号化、エはマルウェア対策で、どれも事前・リアルタイムの対策。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 42
+   }
+  ]
  },
  {
   "id": "2023s-A1-14",
@@ -10713,7 +11331,13 @@
   "figure": "",
   "explanation": "サブミッションポート587番では、メールを送る人をSMTP-AUTH（ID・パスワード）で認証してから受け付ける。25番の不正利用（OP25B）とセットで使われる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 44
+   }
+  ]
  },
  {
   "id": "2023s-A1-15",
@@ -10732,7 +11356,13 @@
   "figure": "",
   "explanation": "フリーアドレスなのでポートごとにVLANを固定するスタティックVLANは使えない。認証VLANなら、利用者を認証した結果に応じてVLAN（＝IPセグメント）を動的に割り当てられる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 45
+   }
+  ]
  },
  {
   "id": "2023s-A1-16",
@@ -10751,7 +11381,13 @@
   "figure": "",
   "explanation": "必要なデータ項目だけを引数で渡すのはデータ結合で、最も結合度が低い。イは制御結合、エは外部結合、アは共通結合で、どれも結合度が高い。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 46
+   }
+  ]
  },
  {
   "id": "2023s-A1-17",
@@ -10770,7 +11406,13 @@
   "figure": "",
   "explanation": "プロビジョニングツール（Ansibleなど）は、あるべき構成を設定ファイルに書いておき、その通りにサーバを自動で組み立てる道具。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 50
+   }
+  ]
  },
  {
   "id": "2023s-A1-18",
@@ -10789,7 +11431,13 @@
   "figure": "",
   "explanation": "プロジェクト憲章はプロジェクトを正式に始めるための文書で、PMとその権限もここで決まる。アはプロジェクトマネジメント計画書、イはスコープ記述書、ウはWBS。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 51
+   }
+  ]
  },
  {
   "id": "2023s-A1-19",
@@ -10808,7 +11456,13 @@
   "figure": "2023s-A1-19.png",
   "explanation": "期間比で考える。要件定義〜内部設計は0.25＋0.21＋0.11＝0.57で228日なので、全体は400日。プログラム開発（0.11＝44日）の残り半分が22日、結合とテスト（0.11＋0.21＝0.32）が128日。合計150日。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 53
+   }
+  ]
  },
  {
   "id": "2023s-A1-20",
@@ -10827,7 +11481,13 @@
   "figure": "",
   "explanation": "JIS Q 20000-1では、サービスレベル目標に対するパフォーマンスのレビューは「あらかじめ定めた間隔で」行うと定めている。ISOのマネジメントシステム規格によく出る言い回し。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 56
+   }
+  ]
  },
  {
   "id": "2023s-A1-21",
@@ -10846,7 +11506,13 @@
   "figure": "",
   "explanation": "予備調査は本調査の前に、資料やマニュアルで監査対象の概要をつかむ段階。現地に行くとは限らず（ア）、対象部門以外も調べることがある（エ）。ウは本調査の内容。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 58
+   }
+  ]
  },
  {
   "id": "2023s-A1-22",
@@ -10865,7 +11531,13 @@
   "figure": "",
   "explanation": "インタビュー法の説明として正しいのはア。現地調査は業務時間中に行うのが普通、CAATは汎用ソフトも使える、チェックリストは監査人が作って対象部門に回答してもらう。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 59
+   }
+  ]
  },
  {
   "id": "2023s-A1-23",
@@ -10884,7 +11556,13 @@
   "figure": "",
   "explanation": "ROI（投資利益率）＝利益÷投資額。ウはNPV（正味現在価値）、イはベンチマーキングの考え方。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 61
+   }
+  ]
  },
  {
   "id": "2023s-A1-24",
@@ -10903,7 +11581,13 @@
   "figure": "",
   "explanation": "トレーサビリティ（追跡可能性）は、要求とそれを実現した成果物のつながりをたどれること。つながりが文書化されていれば、仕様変更がどの要求に影響するかを確かめられる。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 64
+   }
+  ]
  },
  {
   "id": "2023s-A1-25",
@@ -10922,7 +11606,13 @@
   "figure": "",
   "explanation": "RFI（Request For Information）は情報提供の依頼で、調達の最初に行う。提案書を求めるイはRFP（Request For Proposal）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 65
+   }
+  ]
  },
  {
   "id": "2023s-A1-26",
@@ -10941,7 +11631,13 @@
   "figure": "",
   "explanation": "バランススコアカードの4つの視点（財務・顧客・内部ビジネスプロセス・学習と成長）で、目標どうしの因果関係を矢印で示した図が戦略マップ。アはポジショニングマップ、ウはPPMなどのマトリクス。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 68
+   }
+  ]
  },
  {
   "id": "2023s-A1-27",
@@ -10960,7 +11656,13 @@
   "figure": "",
   "explanation": "ハーベスティング＝収穫。身の回りの振動・熱・光などのわずかなエネルギーを集めて電気にする技術。ウはPoE（Power over Ethernet）。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 71
+   }
+  ]
  },
  {
   "id": "2023s-A1-28",
@@ -10979,7 +11681,13 @@
   "figure": "",
   "explanation": "アグリゲーション＝集約。複数の銀行口座をまとめて見られる家計簿アプリのように、ばらばらのサービスを一か所で使えるようにする。アはオムニチャネル、イはエスクロー、エはフランチャイズ。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 72
+   }
+  ]
  },
  {
   "id": "2023s-A1-29",
@@ -10998,7 +11706,13 @@
   "figure": "",
   "explanation": "製造原価は製品を作るためにかかった費用。生産設備の修繕費は製造経費になる。災害の損失（イ）は特別損失、賃貸用倉庫（ウ）は製造と無関係、支払利息（エ）は営業外費用。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 76
+   }
+  ]
  },
  {
   "id": "2023s-A1-30",
@@ -11017,7 +11731,13 @@
   "figure": "",
   "explanation": "派遣元（派遣会社）は自社の雇用者である派遣労働者の教育訓練や福祉に責任を持つ。ア・イ・ウは派遣先（働く現場の会社）が行うこと。",
   "explanationSource": "AI",
-  "answerVerified": true
+  "answerVerified": true,
+  "ap": [
+   {
+    "exam": "応用情報 2023年度春期",
+    "number": 79
+   }
+  ]
  },
  {
   "id": "2023s-A2-01",
@@ -15010,21 +15730,21 @@
   "answerVerified": true
  },
  {
-  "id": "ap2023s-A1-56",
+  "id": "ap2023s-A1-55",
   "exam": "応用情報 2023年度春期",
   "section": "A-1",
-  "number": 56,
+  "number": 55,
   "field": "マネジメント",
-  "question": "JIS Q 20000-1:2020（サービスマネジメントシステム要求事項）によれば，組織は，サービスレベル目標に照らしたパフォーマンスを監視し，レビューし，顧客に報告しなければならない。レビューをいつ行うかについて，この規格はどのように規定しているか。",
+  "question": "JIS Q 20000-1:2020（サービスマネジメントシステム要求事項）によれば，サービスマネジメントシステム（SMS）における継続的改善の説明はどれか。",
   "choices": [
-   "SLAに大きな変更があったときに実施する。",
-   "あらかじめ定めた間隔で実施する。",
-   "間隔を定めず，必要に応じて実施する。",
-   "サービス目標の未達成が続いたときに実施する。"
+   "意図した結果を得るためにインプットを使用する，相互に関連する又は相互に作用する一連の活動",
+   "価値を提供するため，サービスの計画立案，設計，移行，提供及び改善のための組織の活動及び資源を，指揮し，管理する，一連の能力及びプロセス",
+   "サービスを中断なしに，又は合意した可用性を一貫して提供する能力",
+   "パフォーマンスを向上するために繰り返し行われる活動"
   ],
-  "answer": "イ",
+  "answer": "エ",
   "figure": "",
-  "explanation": "JIS Q 20000-1では、サービスレベル目標に対するパフォーマンスを「あらかじめ定めた間隔で」監視・レビューし、報告することを求めている。",
+  "explanation": "継続的改善＝パフォーマンスを向上するために繰り返し行われる活動。アはプロセス、イはサービスマネジメント、ウはサービス継続（可用性）の説明。",
   "explanationSource": "AI",
   "answerVerified": true
  },

@@ -64,6 +64,24 @@ def main():
         status = "IPA解答例と照合済み" if key_answers is not None else "解答例と未照合"
         print(f"{f.name}: {len(doc['questions'])}問（{status}）")
 
+    # 応用情報の午前で、支援士の午前Ⅰと同じ問題（重複）に「応用情報では何問目か」を付ける（問題一覧の応用情報タブ用）
+    by_id = {q["id"]: q for q in out}
+    for f in files:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        dups = doc.get("duplicatesOfSC")
+        if not dups:
+            continue
+        key = doc["examKey"]
+        ans_file = ROOT / "data" / "answers" / f"{key}-{doc['section']}.json"
+        ap_ans = json.loads(ans_file.read_text(encoding="utf-8")) if ans_file.exists() else {}
+        for ap_n, sc_n in dups.items():
+            sq = by_id.get(f"{key[2:]}-A1-{int(sc_n):02d}")
+            if not sq:
+                fail(f"{f.name}: 重複先 支援士 問{sc_n} が見つかりません")
+            if ap_ans and ap_ans.get(str(ap_n)) != sq["answer"]:
+                fail(f"{f.name}: 応用情報 問{ap_n} と支援士 問{sc_n} の正解が違います")
+            sq.setdefault("ap", []).append({"exam": doc["exam"], "number": int(ap_n)})
+
     if not out:
         out = json.loads((ROOT / "data" / "sample.json").read_text(encoding="utf-8"))
         print("過去問がまだないのでサンプル問題を使います")

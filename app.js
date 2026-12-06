@@ -646,8 +646,17 @@ function renderList() {
     for (const c of playableCases()) for (const q of caseQuestions(c)) {
       items.push({ id: q.id, title: `${c.seminar ? 'セミナー' : `${c.exam} ${c.part || '午後'}問${c.number}`} ${q.label}`, sub: q.prompt, caseId: c.id, st: qStats(q.id) });
     }
+  } else if (sec === 'AP') {
+    // 応用情報の午前：その回の80問を、応用情報の問番号で並べる（支援士の午前Ⅰと同じ問題も含める）
+    const rows = [];
+    for (const q of S.questions) {
+      if (q.exam.startsWith('応用情報')) rows.push({ q, exam: q.exam, n: q.number, dup: '' });
+      for (const a of q.ap || []) rows.push({ q, exam: a.exam, n: a.number, dup: `支援士 ${q.exam} 午前Ⅰ 問${q.number}と同じ` });
+    }
+    rows.sort((a, b) => b.exam.localeCompare(a.exam) || a.n - b.n);
+    for (const r of rows) items.push({ id: r.q.id, title: `${r.exam} 問${r.n}`, sub: `${r.q.field || ''}　${r.dup ? `［${r.dup}］` : ''}${r.q.question.slice(0, 40)}…`, st: qStats(r.q.id) });
   } else {
-    for (const q of S.questions.filter(x => x.section === sec).sort((a, b) => a.exam.localeCompare(b.exam) || a.number - b.number)) {
+    for (const q of S.questions.filter(x => x.section === sec && !x.exam.startsWith('応用情報')).sort((a, b) => a.exam.localeCompare(b.exam) || a.number - b.number)) {
       items.push({ id: q.id, title: `${q.exam} 問${q.number}`, sub: `${q.field || ''}　${q.question.slice(0, 40)}…`, st: qStats(q.id) });
     }
   }
@@ -659,7 +668,7 @@ function renderList() {
       <div class="title">問題一覧</div>
       <span style="width:48px"></span>
     </div>
-    <div class="meal-tabs">${tab('A-1', '午前Ⅰ', sec, 'data-list-sec')}${tab('A-2', '午前Ⅱ', sec, 'data-list-sec')}${tab('B', '午後', sec, 'data-list-sec')}</div>
+    <div class="meal-tabs">${tab('A-1', '午前Ⅰ', sec, 'data-list-sec')}${tab('A-2', '午前Ⅱ', sec, 'data-list-sec')}${tab('B', '午後', sec, 'data-list-sec')}${tab('AP', '応用情報', sec, 'data-list-sec')}</div>
     <div class="meal-tabs" style="margin-bottom:10px">${tab('all', `すべて`, state, 'data-list-state')}${tab('new', '未挑戦', state, 'data-list-state')}${tab('wrong', '前回×', state, 'data-list-state')}</div>
     <p class="small muted">${shown.length}問 ／ ${sec === 'B' ? '事件ファイルの設問。タップで内容を見る' : 'タップで問題と解説を見る・1問だけ解ける'}</p>
     <div class="card">
