@@ -463,6 +463,7 @@ function newPlayer() {
     flagged: [],
     missionLog: [],
     mockLog: [],
+    bonusLog: [],
     lastExport: null,
     items: { book: 0, forensic: 0 },
     owned: { lab: false, conf: false },
@@ -499,7 +500,7 @@ function normalizePlayer(p) {
   out.savings = Number(out.savings) || 0;
   out.items = { ...base.items, ...(out.items || {}) };
   out.owned = { ...base.owned, ...(out.owned || {}) };
-  for (const k of ['history', 'flagged', 'missionLog', 'mockLog', 'seminars', 'purchases']) {
+  for (const k of ['history', 'flagged', 'missionLog', 'mockLog', 'bonusLog', 'seminars', 'purchases']) {
     if (!Array.isArray(out[k])) out[k] = [];
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.startDate)) out.startDate = base.startDate;
@@ -682,7 +683,8 @@ function advanceGameTime(player, modeKey) {
       const amount = btax.net;
       player.savings += amount;
       review = holdReview(player, cal, hist);
-      bonus = { label: `${cal.month === 6 ? '6月30日' : '12月31日'}、賞与`, amount, gross, tax: btax, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
+      bonus = { label: `${cal.month === 6 ? '6月30日' : '12月31日'}、賞与`, amount, gross, tax: btax, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月`, byMode: modeRates(hist) };
+      player.bonusLog = [...(player.bonusLog || []), { year: cal.calYear, month: cal.month, label: `入社${cal.year}年目・${cal.month === 6 ? '夏' : '冬'}の賞与（${gameAge(d)}歳）`, period: bonus.period, rate, answered: hist.length, months: row.months, gross, net: amount, role: roleOf(player.role).name, byMode: bonus.byMode }];
     }
   }
   player.savings = Math.round(player.savings * 100) / 100;
@@ -725,6 +727,22 @@ function nextReviewDays(player) {
     if (c.day === 30 && RULES.bonusMonths.includes(c.month)) return { days: d - player.gameDays, label: c.month === 6 ? '6月30日' : '12月31日' };
   }
   return null;
+}
+
+// 任務の種類ごとの正答率（賞与の評価期間など）
+function modeRates(hist) {
+  const st = {};
+  for (const h of hist) {
+    const k = h.mode || 'other';
+    st[k] = st[k] || { n: 0, ok: 0 };
+    st[k].n++; if (h.correct) st[k].ok++;
+  }
+  return Object.entries(st).map(([mode, v]) => ({ mode, name: MODES[mode]?.name || (mode === 'case' ? '事件ファイル' : 'その他'), n: v.n, ok: v.ok, rate: Math.round(v.ok / v.n * 100) }))
+    .sort((a, b) => b.n - a.n);
+}
+function modeRatesHtml(rows) {
+  if (!rows || !rows.length) return '';
+  return `<table class="kv small">${rows.map(r => `<tr><td>${esc(r.name)}</td><td><b class="${r.rate >= 60 ? 'ok' : 'ng'}">${r.rate}%</b>（${r.ok}/${r.n}問）</td></tr>`).join('')}</table>`;
 }
 
 function holdReview(player, cal, hist) {
@@ -971,6 +989,19 @@ function renderStats() {
       <button class="btn ghost" data-go="home">← 戻る</button>
       <div class="title">成績</div>
       <span style="width:48px"></span>
+    </div>
+    <div class="card">
+      <h3>任務ごとの正答率（これまで全部）</h3>
+      ${modeRatesHtml(modeRates(p.history)) || '<p class="small muted">まだ記録がありません</p>'}
+    </div>
+    <div class="card">
+      <h3>賞与の記録</h3>
+      ${(p.bonusLog || []).length ? p.bonusLog.slice().reverse().map(b => `
+        <details class="mock-ans">
+          <summary><b>${esc(b.label)}</b>　手取り ${man(b.net)}（月給の${b.months}か月分）　正答率 ${Math.round(b.rate * 100)}%</summary>
+          <p class="small muted">評価期間 ${esc(b.period)}・${b.answered}問・${esc(b.role)}・額面 ${man(b.gross)}</p>
+          ${modeRatesHtml(b.byMode)}
+        </details>`).join('') : '<p class="small muted">まだ賞与をもらっていません（6月末・12月末に出ます）</p>'}
     </div>
     <div class="card">
       <h3>分野ごとの正答率</h3>
@@ -1633,7 +1664,7 @@ function renderResult() {
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ 手取り <b>+${man(x.amount)}</b>${x.tax ? `<br><span class="small muted">額面 ${man(x.gross)} − 社会保険 ${man(x.tax.social)} − 所得税 ${man(x.tax.income)}${x.tax.resident ? ` − 住民税 ${man(x.tax.resident)}` : ''}</span>` : ''}<br><span class="small muted">${x.food ? `食費 −${man(x.food)}` : ''}${x.living ? `・生活費 −${man(x.living)}` : ''}</span></div>`).join('')}
       ${(r.time.rents || []).map(x => `<div class="payday">🏠 ${esc(x.label)}、${esc(x.home)}の家賃 <b>−${man(x.rent)}</b><br><span class="small muted">新しい月、なんとなく気分が下がった（幸福度 −${RULES.happyMonthlyDecay}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
-      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分${r.time.bonus.tax ? `<br>額面 ${man(r.time.bonus.gross)} − 社会保険 ${man(r.time.bonus.tax.social)} − 所得税 ${man(r.time.bonus.tax.income)}` : ''}</span></div>` : ''}
+      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分${r.time.bonus.byMode ? `<br>任務ごとの正答率：${modeRatesHtml(r.time.bonus.byMode)}` : ''}${r.time.bonus.tax ? `<br>額面 ${man(r.time.bonus.gross)} − 社会保険 ${man(r.time.bonus.tax.social)} − 所得税 ${man(r.time.bonus.tax.income)}` : ''}</span></div>` : ''}
     </div>` : ''}
 
     ${mealHtml(r)}
