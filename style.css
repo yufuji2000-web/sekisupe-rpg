@@ -242,3 +242,4 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .mock-gridlabel{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:4px}
 .mock-pages summary{cursor:pointer;color:var(--accent);font-size:14px;margin:6px 0}
 .scene-tag{margin-top:6px;font-size:12px;color:var(--muted)}
+.theme-btn{text-align:left;line-height:1.4;margin-top:6px}

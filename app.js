@@ -346,6 +346,71 @@ const SCENES = [
   'CSIRTの連絡先が古いままで、夜間の第一報が誰にも届かなかった。｜CSIRTの体制・エスカレーション',
 ];
 
+// 分野別の任務（12/6 悠斗さん：朝のアラートはジャンルがばらばらで頭に入らない）。10問・7日・場面も分野に合わせる
+const THEMES = [
+  { key: 'th_strategy', icon: '🏢', name: '経営企画からの相談', area: 'ストラテジ・法規', fields: ['ストラテジ', '法規'],
+    scenes: [
+      '社長から「新規事業の戦略を、フレームワークで整理してほしい」と頼まれた。｜経営戦略（SWOT・PPM・バランススコアカード）',
+      '経理部長が「この投資、何年で回収できる？」と相談に来た。｜投資評価（回収期間法・NPV）',
+      '来期の売上計画で、損益分岐点を計算することになった。｜損益分岐点・財務',
+      '契約書のレビューで「請負」と「準委任」の違いを聞かれた。｜契約形態・労働者派遣法',
+      '自社サイトに他社の写真を無断で使っていたと指摘された。｜著作権法',
+      '新システムの企画書に、業務フローの図を入れることになった。｜システム企画・業務モデリング',
+      '販売部門から「在庫を減らしたい」と相談された。｜生産・在庫管理（JIT・EOQ）',
+      '品質のばらつきをグラフで説明してほしいと頼まれた。｜QC七つ道具',
+    ] },
+  { key: 'th_mgmt', icon: '📋', name: 'プロジェクト炎上', area: 'マネジメント・監査', fields: ['マネジメント', 'システム監査'],
+    scenes: [
+      'システム更改プロジェクトが、予定より2週間遅れている。｜進捗管理（EVM・クリティカルパス）',
+      'PMから「この作業、何人日かかる？」と見積りを頼まれた。｜見積り手法（ファンクションポイント法）',
+      'サービスデスクに、同じ障害の問い合わせが何十件も来ている。｜インシデント管理・問題管理（ITIL）',
+      'SLAで約束した稼働率を、先月下回ってしまった。｜サービスレベル管理',
+      '内部監査で、変更作業の承認記録がないと指摘された。｜システム監査・変更管理',
+      '監査人から「この証拠で十分と言える？」と問われた。｜監査証拠・監査調書',
+      '本番リリースの手順書に、切り戻し手順が書かれていなかった。｜リリース管理',
+      'プロジェクトのリスク一覧を作ることになった。｜リスクマネジメント',
+    ] },
+  { key: 'th_security', icon: '🛡', name: '攻撃者との攻防', area: 'セキュリティ全般（暗号・認証・攻撃・Web）', fields: ['セキュリティ', '暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理'],
+    scenes: SCENES },
+  { key: 'th_network', icon: '🌐', name: 'ネットワーク障害', area: 'ネットワーク', fields: ['ネットワーク'],
+    scenes: [
+      '本社と支店の間の通信が、ときどき途切れる。｜ルーティング・冗長化',
+      '新しいフロアのPCだけ、IPアドレスが取れない。｜DHCP・サブネット',
+      'Webサイトの名前が引けず、IPアドレスなら開ける。｜DNS',
+      '社内の無線LANが遅いと苦情が出ている。｜無線LAN（IEEE 802.11）',
+      'VLANを分けたら、プリンタが見えなくなった。｜VLAN・L2/L3スイッチ',
+      'ファイアウォールで、どのポートを開けるべきか聞かれた。｜TCP/UDPとポート番号',
+      'メールが一部の宛先にだけ届かない。｜SMTP・メールの仕組み',
+      'IPv6を導入するか検討することになった。｜IPv6',
+    ] },
+  { key: 'th_infra', icon: '🖥', name: 'サーバ室トラブル', area: 'コンピュータシステム・基礎理論', fields: ['コンピュータシステム', '基礎理論'],
+    scenes: [
+      'サーバの処理が遅く、CPU使用率が張り付いている。｜CPU性能・キャッシュ',
+      'ディスクが1本壊れたが、システムは動き続けている。｜RAID',
+      '「このシステムの稼働率は？」と経営層に聞かれた。｜稼働率・MTBF/MTTR',
+      '仮想サーバを増やしすぎて、物理サーバが苦しそうだ。｜仮想化',
+      'バッチ処理が夜のうちに終わらない。｜性能評価・待ち行列',
+      'ログの集計プログラムが、データが増えるほど遅くなる。｜アルゴリズムと計算量',
+      'センサーから届くデータの誤りを見つけたい。｜誤り検出（パリティ・CRC）',
+      'システムを二重化して、止まらないようにしたい。｜フォールトトレランス・デュアルシステム',
+    ] },
+  { key: 'th_dev', icon: '🧑‍💻', name: '開発部からの相談', area: '開発技術・データベース', fields: ['開発技術', '開発・運用', 'データベース'],
+    scenes: [
+      '新しいアプリの設計レビューに呼ばれた。｜設計・UML',
+      'テストケースをどう作ればよいか相談された。｜テスト技法（同値分割・境界値）',
+      'アジャイル開発に切り替えたいと開発チームが言っている。｜アジャイル（スクラム）',
+      '顧客テーブルに同じ情報がいくつも重複している。｜正規化',
+      '同時に更新したら、データの整合性がくずれた。｜排他制御・トランザクション',
+      'データベースが障害で止まり、復旧手順を確認している。｜障害回復（ロールバック・ロールフォワード）',
+      'SQLの集計結果が、思っていた件数と違う。｜SQL（JOIN・GROUP BY）',
+      'ソースコードのどこを変えたか、追えなくなっている。｜構成管理・バージョン管理',
+    ] },
+];
+for (const t of THEMES) {
+  MODES[t.key] = { key: t.key, name: `${t.icon} ${t.name}`, sub: `分野別・${t.area}・10問`, count: 10, seconds: 60, successPt: 30, failPt: -50, demoteOnFail: false, theme: t };
+}
+
+
 /* ---------------- 保存 ---------------- */
 
 function todayStr(d = new Date()) {
@@ -984,6 +1049,13 @@ function renderSelect() {
     </div>
 
     <div class="card mode-card">
+      <h2>🎯 分野別の任務</h2>
+      <p class="muted">1つの分野にしぼった10問。場面もその分野に合わせます。1問60秒、7日進みます。<br>成功 +30pt ／ 失敗 −50pt</p>
+      ${THEMES.map(t => { const n = S.questions.filter(q => t.fields.includes(q.field)).length; return `
+        <button class="btn secondary theme-btn" data-start="${t.key}" ${n >= 10 ? '' : 'disabled'}>${t.icon} ${esc(t.name)}<br><span class="small muted">${esc(t.area)}（${n}問から）</span></button>`; }).join('')}
+    </div>
+
+    <div class="card mode-card">
       <h2>🚨 ${MODES.long.name}</h2>
       <p class="muted">${MODES.long.sub}。1問${MODES.long.seconds}秒。<br>成功 +${MODES.long.successPt}pt ／ 失敗 ${MODES.long.failPt}pt、<b style="color:var(--bad)">さらに即1段階降格</b></p>
       ${exams.length ? `
@@ -1029,6 +1101,8 @@ function startBattle(modeKey, onlyId) {
     qs = shuffle(S.questions).slice(0, mode.count);
   } else if (modeKey === 'lab') {
     qs = labQuestions(mode.count);
+  } else if (mode.theme) {
+    qs = shuffle(S.questions.filter(q => mode.theme.fields.includes(q.field))).slice(0, mode.count);
   } else {
     const exam = document.getElementById('exam')?.value;
     qs = S.questions
@@ -1052,7 +1126,7 @@ function startBattle(modeKey, onlyId) {
     removed: null,
     deadline: 0,
     startedAt: 0,
-    scene: SCENES[Math.floor(Math.random() * SCENES.length)],
+    scene: (mode.theme ? mode.theme.scenes : SCENES)[Math.floor(Math.random() * (mode.theme ? mode.theme.scenes : SCENES).length)],
     failedEarly: false,
   };
   go('battle');
@@ -1068,7 +1142,8 @@ function beginQuestion() {
   b.qstat = qStats(b.questions[b.index].id);
   b.startedAt = Date.now();
   b.deadline = b.startedAt + b.mode.seconds * 1000;
-  b.scene = SCENES[(SCENES.indexOf(b.scene) + 1 + Math.floor(Math.random() * (SCENES.length - 1))) % SCENES.length];
+  const sc = b.mode.theme ? b.mode.theme.scenes : SCENES;
+  b.scene = sc[(sc.indexOf(b.scene) + 1 + Math.floor(Math.random() * (sc.length - 1))) % sc.length];
   render();
   startTimer();
 }
