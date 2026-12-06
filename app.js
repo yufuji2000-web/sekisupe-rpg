@@ -804,7 +804,7 @@ function renderHome() {
     ${p.spouse
       ? `<button class="btn secondary" data-go="life">💑 家族（${esc(p.spouse.name)}さん）</button>`
       : `<button class="btn secondary" data-go="life">💍 結婚${marriageCheck(p).every(c => c.ok) ? '（プロポーズできます！）' : 'の条件を見る'}</button>`}
-    <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
+    <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・A-2・応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
@@ -1938,6 +1938,18 @@ const MOCKS = {
       { name: 'ストラテジ', n: 8, fields: ['ストラテジ', '法規'] },
     ],
   },
+  // 支援士の午前Ⅱ（科目A-2）：25問・40分。2018〜2023年度の過去問から（ふだんの任務でも出る問題）
+  a2: {
+    type: 'a2', name: '支援士 科目A-2', count: 25, minutes: 40, passRate: 0.6, times: [40, 30, 20, 0],
+    src: 'A-2', from: '支援士 2018〜2023年度の午前Ⅱ',
+    fields: ['暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理', '法規', 'ネットワーク', 'データベース', '開発・運用', 'システム監査'],
+    groups: [
+      { name: 'セキュリティ', n: 15, fields: ['暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理', '法規'] },
+      { name: 'ネットワーク', n: 6, fields: ['ネットワーク'] },
+      { name: '開発・DB', n: 3, fields: ['開発・運用', 'データベース'] },
+      { name: 'システム監査', n: 1, fields: ['システム監査'] },
+    ],
+  },
   // 応用情報の午前（科目A）：80問・150分、テクノロジ50・マネジメント10・ストラテジ20
   ap: {
     type: 'ap', name: '応用情報 午前', count: 80, minutes: 150, passRate: 0.6, times: [150, 120, 90, 0],
@@ -1948,10 +1960,22 @@ const MOCKS = {
     ],
   },
 };
+function mockSource(D) {
+  return D.src ? (S.questions || []).filter(q => q.section === D.src) : (S.mockQuestions || []);
+}
+function mockById() { return new Map([...(S.questions || []), ...(S.mockQuestions || [])].map(q => [q.id, q])); }
+function mockFieldList(D) { return D.fields || MOCK_FIELDS; }
 function mockDef(x) { return MOCKS[(x && x.type) || x || 'sc'] || MOCKS.sc; }
 const MOCK_RUN_KEY = 'sekisupe-rpg-mock-run';
 const MOCK_FIELDS = ['基礎理論', 'コンピュータシステム', '開発技術', 'ネットワーク', 'データベース', 'セキュリティ', 'マネジメント', 'ストラテジ', '法規'];
 const MOCK_TIPS = {
+  '暗号': '共通鍵（AES）と公開鍵（RSA・楕円曲線）の違い、鍵交換、ハッシュの性質、利用モード。',
+  '認証・PKI': 'デジタル署名・証明書の検証の流れ、OCSP/CRL、SAML・OAuth・OpenID Connect、多要素認証。',
+  '攻撃手法': '攻撃名と手口の対応（XSS以外の各種攻撃、DNSキャッシュポイズニング、サイドチャネル等）を一問一答で。',
+  'Webの脆弱性': 'XSS・CSRF・SQLインジェクション・ディレクトリトラバーサルの仕組みと対策、Cookie属性。',
+  'セキュリティ管理': 'ISMS（JIS Q 27001/27002）、リスク対応の4分類、CSIRT・各種ガイドラインの用語。',
+  'システム監査': '監査の独立性、監査証拠と監査調書、内部統制の用語。',
+  '開発・運用': 'セキュアプログラミング、テスト技法、構成管理・変更管理。',
   '基礎理論': '2進数・論理演算・確率・データ構造（スタック、キュー、木、ハッシュ）を、計算問題で手を動かして復習。',
   'コンピュータシステム': 'CPU性能（MIPS・CPI）、キャッシュ、稼働率、RAID、仮想化。稼働率と性能の計算は毎回出るので公式を固める。',
   '開発技術': 'UML図の読み方、テスト技法（境界値・同値分割）、アジャイル用語、レビュー手法。',
@@ -1963,15 +1987,15 @@ const MOCK_TIPS = {
   '法規': '著作権・個人情報保護法・不正アクセス禁止法・労働者派遣と請負の違い。似た法律の区別を整理。',
 };
 
-function mockPools() {
+function mockPools(D) {
   const m = new Map();
-  for (const q of S.mockQuestions || []) m.set(q.exam, (m.get(q.exam) || 0) + 1);
+  for (const q of mockSource(D)) m.set(q.exam, (m.get(q.exam) || 0) + 1);
   return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([exam, n]) => ({ exam, n }));
 }
 function mockGroupOf(q, D) { return D.groups.find(g => g.fields.includes(q.field)) || D.groups[0]; }
 
 function mockPick(pool, order, D) {
-  const src = (S.mockQuestions || []).filter(q => pool === 'all' || q.exam === pool);
+  const src = mockSource(D).filter(q => pool === 'all' || q.exam === pool);
   // 1回分まるごと（応用情報80問）なら本番そのままの問題・順番で出す
   if (pool !== 'all' && src.length <= D.count) {
     const all = [...src].sort((a, b) => a.number - b.number);
@@ -2002,7 +2026,7 @@ function mockLoad() {
     const raw = localStorage.getItem(MOCK_RUN_KEY);
     if (!raw) return null;
     const r = JSON.parse(raw);
-    const byId = new Map((S.mockQuestions || []).map(q => [q.id, q]));
+    const byId = mockById();
     const qs = r.qs.map(id => byId.get(id)).filter(Boolean);
     if (qs.length !== r.qs.length) return null;
     return { ...r, qs };
@@ -2060,7 +2084,7 @@ function mockSubmit(timeUp) {
     const its = items.filter((x, i) => mockGroupOf(m.qs[i], D) === g);
     return { name: g.name, ok: its.filter(x => x.ok).length, n: its.length };
   });
-  const fields = MOCK_FIELDS.map(name => {
+  const fields = mockFieldList(D).map(name => {
     const its = items.filter((x, i) => m.qs[i].field === name);
     return { name, ok: its.filter(x => x.ok).length, n: its.length };
   }).filter(f => f.n);
@@ -2081,7 +2105,8 @@ function mockSubmit(timeUp) {
 }
 
 function renderMockMenu() {
-  const pools = mockPools();
+  const D0 = mockDef(S.mockType);
+  const pools = mockPools(D0);
   const run = S.mock || mockLoad();
   const log = S.player.mockLog;
   const D = mockDef(S.mockType);
@@ -2106,18 +2131,18 @@ function renderMockMenu() {
       </div>
       <div class="card mode-card">
         <h2>📝 ${esc(D.name)}</h2>
-        <p class="muted">本番と同じ${D.count}問・${D.minutes}分（時間は変えられます）。応用情報 2024・2025年度の午前から、本番の配分（${g}）で出題します。${D.type === 'ap' ? '1回分を選ぶと、その回の80問を本番そのままで解けます。' : ''}<br>
+        <p class="muted">本番と同じ${D.count}問・${D.minutes}分（時間は変えられます）。${esc(D.from || '応用情報 2024・2025年度の午前')}から、本番の配分（${g}）で出題します。${D.src ? 'ふだんの任務でも出る問題なので、見たことのある問題が混ざります。' : ''}${D.type === 'ap' ? '1回分を選ぶと、その回の80問を本番そのままで解けます。' : ''}<br>
         解いている間は正解を表示しません。前の問題に戻って答えを変えられます。最後に提出すると、まとめて採点します。<br>
         合格ラインは${Math.round(D.passRate * 100)}%（${Math.ceil(D.count * D.passRate)}問）。結果では分野ごとの点数と、次に対策すべき分野を出します。評価pt・日付・お金は動きません。</p>
         ${pools.length ? `
           <label class="small muted" for="mockPool">出題範囲</label>
           <select id="mockPool">
-            <option value="all">2024・2025年度の全部から${D.count}問</option>
+            <option value="all">${D.src ? '2018〜2023年度' : '2024・2025年度'}の全部から${D.count}問</option>
             ${pools.map(p => `<option value="${esc(p.exam)}">${esc(p.exam)}${p.n <= D.count ? '（その回をまるごと）' : `から${D.count}問`}</option>`).join('')}
           </select>
           <label class="small muted" for="mockOrder">問題の並び</label>
           <select id="mockOrder">
-            <option value="field">本番どおり（テクノロジ→マネジメント→ストラテジ）</option>
+            <option value="field">本番どおり（${D.groups.map(x => x.name).join("→")}）</option>
             <option value="random">ランダム（分野がバラバラに出る）</option>
           </select>
           <label class="small muted" for="mockTime">時間制限</label>
@@ -2137,7 +2162,7 @@ function renderMockMenu() {
             ${e.pass ? '<b class="ok">合格ライン到達</b>' : '<b class="ng">不合格</b>'} ›
           </button>`).join('')}
       </div>` : ''}
-    <p class="muted small">支援士の科目A-2・科目Bの模試は、支援士2024・25年度の問題を取り込んでから作れます。</p>
+    <p class="muted small">科目B（午後）の模試は、まだありません。</p>
   `;
 }
 
@@ -2178,7 +2203,7 @@ function renderMock() {
 
 function mockFieldsOf(e, byId) {
   if (e.fields) return e.fields;
-  return MOCK_FIELDS.map(name => {
+  return mockFieldList(mockDef(e)).map(name => {
     const its = e.items.filter(x => byId.get(x.id)?.field === name);
     return { name, ok: its.filter(x => x.ok).length, n: its.length };
   }).filter(f => f.n);
@@ -2218,7 +2243,7 @@ function renderMockResult() {
   const e = S.player.mockLog[S.mockResult];
   if (!e) return renderMockMenu();
   const D = mockDef(e);
-  const byId = new Map((S.mockQuestions || []).map(q => [q.id, q]));
+  const byId = mockById();
   const f = S.mockFilter || 'all';
   const pct = Math.round(e.correct / e.total * 100);
   const rows = e.items.map((it, i) => ({ it, i, q: byId.get(it.id) })).filter(r => r.q && (f === 'all' || !r.it.ok));
