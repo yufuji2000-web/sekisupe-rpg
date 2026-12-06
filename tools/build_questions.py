@@ -59,6 +59,7 @@ def main():
                 "explanation": q.get("explanation", ""),
                 "explanationSource": "AI",
                 "answerVerified": key_answers is not None,
+                **({"mock": True} if doc.get("mock") else {}),
             })
         status = "IPA解答例と照合済み" if key_answers is not None else "解答例と未照合"
         print(f"{f.name}: {len(doc['questions'])}問（{status}）")

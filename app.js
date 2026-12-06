@@ -2038,7 +2038,10 @@ async function init() {
   } catch (e) { console.error(e); }
 
   try {
-    S.questions = await loadQuestions();
+    const all = await loadQuestions();
+    // 模試用（応用情報2024・25）は通常の出題に出さない
+    S.mockQuestions = all.filter(q => q.mock);
+    S.questions = all.filter(q => !q.mock);
   } catch (e) {
     console.error(e);
     S.questions = [];
