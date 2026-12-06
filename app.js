@@ -747,15 +747,13 @@ function modeRatesHtml(rows) {
 
 function holdReview(player, cal, hist) {
   const before = player.role;
-  // 昇進・降格は1回の面談で1段階まで。昇進には、この半年の正答率が「今の役職の成功ライン」に届いていることも必要（12/7 すぐ昇格しすぎないように）
+  // 昇進・降格は1回の面談で1段階まで。昇進の条件は累計ptのみ（正答率の条件は12/7に廃止）
   const target = roleForPoints(player.points);
   const halfRate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
   let after = before;
   let held = false;
-  if (target > before) {
-    if (halfRate >= promoteRateOf(before) - 1e-9) after = before + 1;
-    else held = true;
-  } else if (target < before) after = before - 1;
+  if (target > before) after = before + 1;  // 12/7 悠斗さん：正答率の条件は廃止し、ptだけで決める
+  else if (target < before) after = before - 1;
   player.role = after;
   const byId = new Map(S.questions.map(q => [q.id, q.field || 'その他']));
   const caseIds = new Set(S.cases.flatMap(c => caseQuestions(c).map(q => q.id)));
@@ -1168,7 +1166,7 @@ function renderHome() {
         const hr = hh.length ? hh.filter(h => h.correct).length / hh.length : 0;
         const need = p.role < 7 ? promoteRateOf(p.role) : 1;
         const look = exp > p.role
-          ? (hr >= need ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(p.role + 1).name)}）</b>` : `ptは足りている。半年の正答率 ${Math.round(hr * 100)}%を${Math.round(need * 100)}%以上にすれば昇進`)
+          ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(p.role + 1).name)}）</b>`
           : exp < p.role ? `<b style="color:var(--bad)">このままだと降格（${esc(roleOf(p.role - 1).name)}）</b>` : '現状維持';
         return `<div class="muted small" style="margin-top:6px">次の面談 ${nr ? `${nr.label}（あと${nr.days}日）` : ''}・見込み：${look}</div>`;
       })()}
