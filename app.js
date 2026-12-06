@@ -747,13 +747,13 @@ function modeRatesHtml(rows) {
 
 function holdReview(player, cal, hist) {
   const before = player.role;
-  // 昇進・降格は1回の面談で1段階まで。昇進には、この半年の正答率が「上の役職の成功ライン」に届いていることも必要（12/7 すぐ昇格しすぎないように）
+  // 昇進・降格は1回の面談で1段階まで。昇進には、この半年の正答率が「今の役職の成功ライン」に届いていることも必要（12/7 すぐ昇格しすぎないように）
   const target = roleForPoints(player.points);
   const halfRate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
   let after = before;
   let held = false;
   if (target > before) {
-    if (halfRate >= passRateOf(before + 1) - 1e-9) after = before + 1;
+    if (halfRate >= promoteRateOf(before) - 1e-9) after = before + 1;
     else held = true;
   } else if (target < before) after = before - 1;
   player.role = after;
@@ -774,7 +774,7 @@ function holdReview(player, cal, hist) {
   if (!hist.length) comment = 'この半年、ほとんど任務に出ていなかったね。まずは朝のアラートから毎日やってみよう。';
   else if (after > before) comment = `よく頑張った。${roleOf(after).name}に昇進だ。この調子で頼むよ。`;
   else if (after < before) comment = `厳しいことを言うが、評価が下がっている。${roleOf(after).name}からやり直そう。`;
-  else if (held) comment = `ptは足りているが、この半年の正答率が${Math.round(halfRate * 100)}%で、${roleOf(before + 1).name}に必要な${Math.round(passRateOf(before + 1) * 100)}%に届いていない。今回は見送りだ。`;
+  else if (held) comment = `ptは足りているが、この半年の正答率が${Math.round(halfRate * 100)}%で、${roleOf(before + 1).name}に必要な${Math.round(promoteRateOf(before) * 100)}%に届いていない。今回は見送りだ。`;
   else comment = '役職はこのまま。次の面談までにもう一段上を目指そう。';
   if (weak.length) comment += `\n${weak.map(w => `「${w.field}」`).join('と')}が苦手みたいだね（正答率 ${weak.map(w => w.rate + '%').join('・')}）。検証ラボや成績画面で重点的に復習しておこう。`;
   if (strong) comment += `\n「${strong.field}」は${strong.rate}%、よくできている。`;
@@ -1166,7 +1166,7 @@ function renderHome() {
         const half = cal.month <= 6 ? [1, 6] : [7, 12];
         const hh = p.history.filter(h => { const c = gameCalendar(Number(h.g) || 0); return c.calYear === cal.calYear && c.month >= half[0] && c.month <= half[1]; });
         const hr = hh.length ? hh.filter(h => h.correct).length / hh.length : 0;
-        const need = p.role < 7 ? passRateOf(p.role + 1) : 1;
+        const need = p.role < 7 ? promoteRateOf(p.role) : 1;
         const look = exp > p.role
           ? (hr >= need ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(p.role + 1).name)}）</b>` : `ptは足りている。半年の正答率 ${Math.round(hr * 100)}%を${Math.round(need * 100)}%以上にすれば昇進`)
           : exp < p.role ? `<b style="color:var(--bad)">このままだと降格（${esc(roleOf(p.role - 1).name)}）</b>` : '現状維持';
@@ -2327,6 +2327,8 @@ function renderLife() {
 
 /* ---------------- コインゲーム ---------------- */
 
+// 昇進に必要な半年の正答率：今の役職の成功ラインと同じ（12/7 悠斗さん：少しゆるめに。新人→SOCは60%）
+function promoteRateOf(role) { return passRateOf(role); }
 function passRateOf(role) { return Math.min(RULES.passRateMax, RULES.passRate + RULES.passRateStep * ((role || 1) - 1)); }
 function spinsLeft() {
   const p = S.player;
