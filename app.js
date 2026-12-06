@@ -747,13 +747,16 @@ function modeRatesHtml(rows) {
 
 function holdReview(player, cal, hist) {
   const before = player.role;
-  // 昇進・降格は1回の面談で1段階まで。昇進の条件は累計ptのみ（正答率の条件は12/7に廃止）
+  // 昇進・降格は1回の面談で1段階まで。昇進には累計ptに加え、半年の正答率（科目A・科目Bは別々）の条件がある
   const target = roleForPoints(player.points);
-  const halfRate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
+  const hr = halfRates(hist);
   let after = before;
-  let held = false;
-  if (target > before) after = before + 1;  // 12/7 悠斗さん：正答率の条件は廃止し、ptだけで決める
-  else if (target < before) after = before - 1;
+  let blockers = [];
+  if (target > before) {
+    blockers = promoteBlockers(before + 1, hr);
+    if (!blockers.length) after = before + 1;
+  } else if (target < before) after = before - 1;
+  const held = blockers.length > 0;
   player.role = after;
   const byId = new Map(S.questions.map(q => [q.id, q.field || 'その他']));
   const caseIds = new Set(S.cases.flatMap(c => caseQuestions(c).map(q => q.id)));
@@ -772,7 +775,7 @@ function holdReview(player, cal, hist) {
   if (!hist.length) comment = 'この半年、ほとんど任務に出ていなかったね。まずは朝のアラートから毎日やってみよう。';
   else if (after > before) comment = `よく頑張った。${roleOf(after).name}に昇進だ。この調子で頼むよ。`;
   else if (after < before) comment = `厳しいことを言うが、評価が下がっている。${roleOf(after).name}からやり直そう。`;
-  else if (held) comment = `ptは足りているが、この半年の正答率が${Math.round(halfRate * 100)}%で、${roleOf(before + 1).name}に必要な${Math.round(promoteRateOf(before) * 100)}%に届いていない。今回は見送りだ。`;
+  else if (held) comment = `ptは足りているが、${roleOf(before + 1).name}に上がるには${blockers.join('、')}。今回は見送りだ。`;
   else comment = '役職はこのまま。次の面談までにもう一段上を目指そう。';
   if (weak.length) comment += `\n${weak.map(w => `「${w.field}」`).join('と')}が苦手みたいだね（正答率 ${weak.map(w => w.rate + '%').join('・')}）。検証ラボや成績画面で重点的に復習しておこう。`;
   if (strong) comment += `\n「${strong.field}」は${strong.rate}%、よくできている。`;
@@ -1160,13 +1163,10 @@ function renderHome() {
       ${(() => {
         const nr = nextReviewDays(p);
         const exp = roleForPoints(p.points);
-        const cal = gameCalendar(p.gameDays);
-        const half = cal.month <= 6 ? [1, 6] : [7, 12];
-        const hh = p.history.filter(h => { const c = gameCalendar(Number(h.g) || 0); return c.calYear === cal.calYear && c.month >= half[0] && c.month <= half[1]; });
-        const hr = hh.length ? hh.filter(h => h.correct).length / hh.length : 0;
-        const need = p.role < 7 ? promoteRateOf(p.role) : 1;
+        const hr = halfRates(halfHistory(p, p.gameDays));
+        const bl = p.role < 7 ? promoteBlockers(p.role + 1, hr) : [];
         const look = exp > p.role
-          ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(p.role + 1).name)}）</b>`
+          ? (bl.length ? `ptは足りている。残りの条件：${esc(bl.join('、'))}` : `<b style="color:var(--good)">昇進圏内（${esc(roleOf(p.role + 1).name)}）</b>`)
           : exp < p.role ? `<b style="color:var(--bad)">このままだと降格（${esc(roleOf(p.role - 1).name)}）</b>` : '現状維持';
         return `<div class="muted small" style="margin-top:6px">次の面談 ${nr ? `${nr.label}（あと${nr.days}日）` : ''}・見込み：${look}</div>`;
       })()}
@@ -2327,6 +2327,28 @@ function renderLife() {
 
 // 昇進に必要な半年の正答率：今の役職の成功ラインと同じ（12/7 悠斗さん：少しゆるめに。新人→SOCは60%）
 function promoteRateOf(role) { return passRateOf(role); }
+// 昇進の条件（12/7 悠斗さん）：その役職に上がるのに必要な、面談までの半年の正答率。科目A（午前の任務）と科目B（事件ファイル）は別々
+// index＝上がる先の役職（2=SOC … 7=CISO）。科目Bはチームリーダー以上で6割
+const PROMOTE_A = { 2: 0.5, 3: 0.6, 4: 0.7, 5: 0.8, 6: 0.9, 7: 0.95 };
+const PROMOTE_B = { 5: 0.6, 6: 0.6, 7: 0.6 };
+function halfRates(hist) {
+  const a = hist.filter(h => h.mode !== 'case'), b = hist.filter(h => h.mode === 'case');
+  const r = x => x.length ? x.filter(h => h.correct).length / x.length : null;
+  return { a: r(a), b: r(b), na: a.length, nb: b.length };
+}
+// 上がれない理由（なければ空）
+function promoteBlockers(to, hr) {
+  const out = [];
+  const needA = PROMOTE_A[to], needB = PROMOTE_B[to];
+  if (needA && (hr.a === null || hr.a < needA - 1e-9)) out.push(`科目Aの正答率 ${hr.a === null ? '記録なし' : Math.round(hr.a * 100) + '%'}（${Math.round(needA * 100)}%以上が必要）`);
+  if (needB && (hr.b === null || hr.b < needB - 1e-9)) out.push(`科目B（事件ファイル）の正答率 ${hr.b === null ? '記録なし' : Math.round(hr.b * 100) + '%'}（${Math.round(needB * 100)}%以上が必要）`);
+  return out;
+}
+function halfHistory(p, days) {
+  const cal = gameCalendar(days);
+  const half = cal.month <= 6 ? [1, 6] : [7, 12];
+  return p.history.filter(h => { const c = gameCalendar(Number(h.g) || 0); return c.calYear === cal.calYear && c.month >= half[0] && c.month <= half[1]; });
+}
 function passRateOf(role) { return Math.min(RULES.passRateMax, RULES.passRate + RULES.passRateStep * ((role || 1) - 1)); }
 function spinsLeft() {
   const p = S.player;
