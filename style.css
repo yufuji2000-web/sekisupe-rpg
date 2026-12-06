@@ -250,3 +250,6 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .kw-check{margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 .kw{display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border-radius:99px;background:#3a1515;color:#ffb3b3}
 .kw.hit{background:#12321f;color:#9ff0c4}
+.flash{min-height:160px}
+.flash-front{font-size:20px;font-weight:700;margin-bottom:8px;white-space:pre-wrap}
+.flash-back{font-size:16px;line-height:1.6}

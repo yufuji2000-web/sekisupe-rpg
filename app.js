@@ -1076,6 +1076,61 @@ function planHtml(p) {
     </div>`;
 }
 
+/* ---------------- 用語カード（すきま時間用。評価・時間・お金は動かない） ---------------- */
+function cardDeck(deck) {
+  if (deck === 'wrong') {
+    const last = new Map();
+    for (const h of S.player.history) last.set(h.id, !!h.correct);
+    const byId = new Map(S.questions.map(q => [q.id, q]));
+    return [...last].filter(([id, ok]) => !ok && byId.has(id)).map(([id]) => {
+      const q = byId.get(id);
+      return { key: 'q:' + id, front: q.question, choices: q.choices, back: `正解：${q.answer}　${q.choices[KANA.indexOf(q.answer)] || ''}`, note: q.explanation || '', meta: `${q.exam} ${q.section} 問${q.number}・${q.field || ''}` };
+    });
+  }
+  return (S.terms || []).filter(t => deck === 'all' || t.g === deck).map(t => ({ key: 't:' + t.t, front: t.t, back: t.d, meta: t.g }));
+}
+function cardsStart(deck) {
+  const known = S.player.cardKnown || {};
+  const cards = cardDeck(deck);
+  // まだ覚えていないカードを先に、その中はランダム
+  const order = shuffle(cards).sort((a, b) => (known[a.key] || 0) - (known[b.key] || 0));
+  S.cards = { deck, list: order, i: 0, show: false, ok: 0, ng: 0 };
+  render();
+}
+function cardMark(ok) {
+  const c = S.cards;
+  const card = c.list[c.i];
+  const known = S.player.cardKnown = S.player.cardKnown || {};
+  known[card.key] = ok ? (known[card.key] || 0) + 1 : 0;
+  if (ok) c.ok++; else { c.ng++; c.list.push(card); }  // 「まだ」はもう一度うしろに回す
+  savePlayer();
+  c.i++; c.show = false;
+  render();
+}
+function renderCards() {
+  const c = S.cards;
+  const decks = [['all', 'ぜんぶ'], ['攻撃', '攻撃'], ['Web', 'Web'], ['暗号・認証', '暗号・認証'], ['管理', '管理'], ['ネットワーク', 'ネットワーク'], ['システム', 'システム'], ['開発・DB', '開発・DB'], ['マネジメント', 'マネジメント'], ['ストラテジ', 'ストラテジ'], ['法規', '法規'], ['wrong', '❌ 前回まちがえた問題']];
+  const known = S.player.cardKnown || {};
+  const top = `<div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">用語カード</div><span style="width:48px"></span></div>`;
+  if (!c || c.i >= c.list.length) {
+    return `${top}
+      ${c && c.list.length ? `<div class="card"><b>おつかれさま！</b><p class="small">覚えた ${c.ok}枚・まだ ${c.ng}回</p></div>` : ''}
+      <div class="card"><p class="small muted">表を見て意味を思い出し、裏をめくって確認します。「まだ」にしたカードは、もう一度出てきます。評価pt・日付・お金は動きません。</p></div>
+      ${decks.map(([k, name]) => { const list = cardDeck(k); const kn = list.filter(x => (known[x.key] || 0) > 0).length; return `<button class="btn secondary theme-btn" data-cards="${esc(k)}" ${list.length ? '' : 'disabled'}>${esc(name)}<br><span class="small muted">${list.length}枚・覚えた ${kn}枚</span></button>`; }).join('')}`;
+  }
+  const card = c.list[c.i];
+  return `${top}
+    <div class="small muted">${c.i + 1} / ${c.list.length}枚　${esc(card.meta || '')}</div>
+    <div class="card flash ${c.show ? 'back' : ''}">
+      <div class="flash-front">${esc(card.front)}</div>
+      ${card.choices ? card.choices.map((x, i) => `<div class="small">${KANA[i]} ${esc(x)}</div>`).join('') : ''}
+      ${c.show ? `<hr><div class="flash-back">${esc(card.back)}</div>${card.note ? `<p class="small muted" style="white-space:pre-wrap">${esc(card.note)}</p>` : ''}` : ''}
+    </div>
+    ${c.show ? `<div class="mock-nav"><button class="btn secondary" data-card-ng>🤔 まだ</button><button class="btn" data-card-ok>👍 覚えた</button></div>`
+      : `<button class="btn" data-card-flip>裏をめくる</button>`}
+    <button class="btn ghost" data-card-quit>やめる</button>`;
+}
+
 function renderHome() {
   const p = S.player;
   const r = roleOf(p.role);
@@ -1143,6 +1198,7 @@ function renderHome() {
       : `<button class="btn secondary" data-go="life">💍 結婚${marriageCheck(p).every(c => c.ok) ? '（プロポーズできます！）' : 'の条件を見る'}</button>`}
     <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・A-2・B／応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
+    <button class="btn secondary" data-go="cards">🃏 用語カード（すきま時間に）</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット</button>
 
@@ -2989,6 +3045,7 @@ function render() {
     house: renderHouse,
     life: renderLife,
     eat: renderEat,
+    cards: renderCards,
     mockmenu: renderMockMenu,
     mock: renderMock,
     mockresult: renderMockResult,
@@ -3007,6 +3064,11 @@ document.addEventListener('click', (e) => {
   const d = t.dataset;
   if (d.go) return go(d.go);
   if (Object.keys(d).some(k => k.startsWith('mock'))) return mockClick(d);
+  if (d.cards) return cardsStart(d.cards);
+  if ('cardFlip' in d) { S.cards.show = true; return render(); }
+  if ('cardOk' in d) return cardMark(true);
+  if ('cardNg' in d) return cardMark(false);
+  if ('cardQuit' in d) { S.cards = null; return render(); }
   if (d.start) return startBattle(d.start);
   if (d.practice) return startBattle('practice', d.practice);
   if (d.qview) { S.qview = d.qview; S.qviewShow = false; return go('qview'); }
@@ -3091,6 +3153,11 @@ async function init() {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 何もしない */ }
   S.player = loadPlayer() || newPlayer();
   savePlayer();
+
+  try {
+    const res = await fetch('data/terms.json', { cache: 'no-cache' });
+    if (res.ok) S.terms = await res.json();
+  } catch (e) { console.error(e); }
 
   try {
     const res = await fetch('data/cases.json', { cache: 'no-cache' });
