@@ -237,3 +237,7 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .mock-field .ok{color:var(--good)} .mock-field .ng{color:var(--bad)}
 .mock-advice{border-top:1px solid rgba(255,255,255,.1);padding:8px 0}
 .mock-advice .ng{color:var(--bad)}
+.mock-bpick{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.mock-bpick.on{border-color:var(--accent);background:#16284a}
+.mock-gridlabel{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:4px}
+.mock-pages summary{cursor:pointer;color:var(--accent);font-size:14px;margin:6px 0}
