@@ -31,11 +31,34 @@ const LIFE_FUN = [
 const LIFE_BAD = [
   { icon: '👛', what: '財布を落とした…',             yen: [10000, 20000], joy: -10 },
   { icon: '📱', what: 'スマホの画面が割れた…',       yen: 20000, joy: -8 },
-  { icon: '🤧', what: '風邪をひいて病院へ',           yen: 3000,  joy: -5 },
   { icon: '🚲', what: '自転車がパンクした',           yen: 2000,  joy: -3 },
   { icon: '☔', what: '傘を電車に忘れて買い直した',   yen: 1000,  joy: -2 },
   { icon: '🚨', what: '駐輪違反で自転車を撤去された', yen: 5000,  joy: -6 },
 ];
+// 健康度：ご飯の内容で上下し、低いと病気になりやすい（12/6 悠斗さん案）
+const HEALTH = {
+  start: 70,
+  // ご飯ごとの健康度の増減（バランスのよい食事は＋、ジャンクは−）
+  meal: { home: 4, teishoku: 3, kaiseki: 3, soba: 1, tonkatsu: 1, gyoza: 1, buffet: 1, sushi: 2, unagi: 1,
+    curry: 0, pasta: 0, tempura: 0, french: 0, bento: -1, gyudon: -1, yakiniku: -1, steak: -1,
+    ramen: -2, izakaya: -2, onigiri: -3, pan: -3, burger: -3, cupmen: -4, pizza: -4 },
+  repeatPenalty: 2,   // 直近3食に同じご飯が2回以上あると、さらに−2（偏った食事）
+  weeklyRecover: 1,   // 1週間ごとに少しだけ自然に回復
+  drink: -1,          // 飲み会1回ごと
+  // 1週間ごとの病気の確率（健康度が低いほど高い）
+  sickChance: [[20, 0.3], [40, 0.15], [60, 0.05], [101, 0.01]],
+  low: 40,            // これ未満は「不健康」
+  sickRate: 0.9,      // 病気になったあとの次の任務は獲得pt×0.9
+};
+const SICK = [
+  { icon: '🤧', what: '風邪をひいて通院',           yen: 3000,  joy: -5, heal: 10 },
+  { icon: '🤢', what: '胃腸炎で通院',               yen: 5000,  joy: -6, heal: 12 },
+  { icon: '🤕', what: '頭痛がひどくて通院',         yen: 2000,  joy: -3, heal: 6 },
+  { icon: '🦷', what: '歯が痛くなって歯医者へ',     yen: 4000,  joy: -4, heal: 5 },
+];
+const SICK_BAD = { icon: '🏥', what: 'インフルエンザで寝込み、点滴を受けた', yen: 15000, joy: -12, heal: 25 };
+function healthLabel(h) { return h < 20 ? 'ボロボロ（とても病気になりやすい）' : h < HEALTH.low ? '不健康（病気になりやすい）' : h >= 80 ? '元気いっぱい' : 'ふつう'; }
+
 const LIFE_LUCKY = [
   { icon: '🎫', what: '宝くじが当たった！',     yen: -3000, joy: 5 },
   { icon: '💰', what: '道で拾った財布を届けたらお礼をもらった', yen: -5000, joy: 6 },
@@ -349,6 +372,9 @@ function newPlayer() {
     spouse: null,
     hunger: RULES.hungerStart,
     happy: RULES.happyStart,
+    health: HEALTH.start,
+    mealLog: [],
+    sick: false,
     history: [],
     flagged: [],
     missionLog: [],
@@ -400,6 +426,9 @@ function normalizePlayer(p) {
   if (!HOMES.some(h => h.key === out.home)) out.home = 'dorm';
   if (out.spouse && typeof out.spouse !== 'object') out.spouse = null;
   out.happy = Math.min(100, Math.max(0, Number.isFinite(Number(out.happy)) ? Number(out.happy) : RULES.happyStart));
+  out.health = Math.min(100, Math.max(0, Number.isFinite(Number(out.health)) ? Number(out.health) : HEALTH.start));
+  if (!Array.isArray(out.mealLog)) out.mealLog = [];
+  out.sick = !!out.sick;
   out.hunger = Math.min(100, Math.max(-300, Number.isFinite(Number(out.hunger)) ? Number(out.hunger) : RULES.hungerStart));
   out.savings = Math.round(out.savings * 100) / 100;
   out.bonusFrom = Math.max(0, Number(out.bonusFrom) || 0);
@@ -484,6 +513,7 @@ function advanceGameTime(player, modeKey) {
       const what = fixed ? fixed[2] : DRINK_NAMES[Math.floor(Math.random() * DRINK_NAMES.length)];
       player.savings -= yenCost / 10000;
       player.hunger = Math.min(100, player.hunger + RULES.drinkFill);
+      player.health = Math.max(0, player.health + HEALTH.drink);
       const up = Math.random() < RULES.drinkJoyUpChance;
       const joy = (up ? 1 : -1) * (3 + Math.floor(Math.random() * 6));
       changeHappy(player, joy);
@@ -491,6 +521,19 @@ function advanceGameTime(player, modeKey) {
         mood: up ? DRINK_GOOD[Math.floor(Math.random() * DRINK_GOOD.length)] : DRINK_BAD[Math.floor(Math.random() * DRINK_BAD.length)] });
     }
     const pick = a => a[Math.floor(Math.random() * a.length)];
+    if (d % 7 === 5) {
+      const chance = HEALTH.sickChance.find(([max]) => player.health < max)[1];
+      if (Math.random() < chance) {
+        const sk = player.health < 20 && Math.random() < 0.5 ? SICK_BAD : pick(SICK);
+        player.savings = Math.round((player.savings - sk.yen / 10000) * 100) / 100;
+        changeHappy(player, sk.joy);
+        player.health = Math.min(100, player.health + sk.heal);
+        player.sick = true;
+        life.push({ label: `${cal.month}月${cal.day}日`, icon: sk.icon, what: `${sk.what}（健康度 +${sk.heal}・次の任務は体調不良）`, yen: sk.yen, joy: sk.joy });
+      } else {
+        player.health = Math.min(100, player.health + HEALTH.weeklyRecover);
+      }
+    }
     const lifeFixed = LIFE_FIXED.find(e => e.month === cal.month && e.day === cal.day);
     const weekly = d % 7 === 3;
     let ev = null;
@@ -874,6 +917,7 @@ function renderHome() {
         <div class="stat"><div class="label">住まい</div><div class="value">${homeOf(p).icon} ${esc(homeOf(p).name)}</div></div>
         <div class="stat"><div class="label">幸福度</div><div class="value">${p.happy >= RULES.happyHigh ? '😄' : p.happy < RULES.happyLow ? '😞' : '🙂'} ${p.happy}<span class="small muted">/100</span></div><div class="small muted">${happyLabel(p.happy)}</div></div>
         <div class="stat"><div class="label">満腹度</div><div class="value">${p.hunger}<span class="small muted">/100</span></div><div class="small muted">${hungerLabel(p.hunger)}</div></div>
+        <div class="stat"><div class="label">健康度</div><div class="value">${p.health < HEALTH.low ? '🤒' : '💪'} ${p.health}<span class="small muted">/100</span></div><div class="small muted">${healthLabel(p.health)}${p.sick ? '・体調不良（次の任務pt×0.9）' : ''}</div></div>
         <div class="stat"><div class="label">${p.savings < 0 ? '借金' : '貯金'}</div><div class="value" ${p.savings < 0 ? 'style="color:var(--bad)"' : ''}>${man(p.savings)}</div>${p.savings < 0 ? '<div class="small" style="color:var(--bad)">利息 月2%・ぜいたく禁止</div>' : ''}</div>
         <div class="stat"><div class="label">ゲーム内の日付</div><div class="value">${gameDateLabel(p.gameDays)}</div></div>
         <div class="stat"><div class="label">次の給料日（25日）</div><div class="value">あと${daysToPayday(p)}日</div></div>
@@ -1099,9 +1143,12 @@ function finishBattle(retreated) {
   const rate = b.correct / b.questions.length;
   const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= RULES.passRate;
 
-  const hRate = Math.round(hungerRate(p.hunger) * (p.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * 100) / 100;
+  const hRate = Math.round(hungerRate(p.hunger) * (p.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * (p.sick ? HEALTH.sickRate : 1) * 100) / 100;
+  const wasSick = p.sick;
+  p.sick = false;
   const res = applyMission(p, b.mode, success, Math.round(b.answerPt * hRate));
   res.hungerRate = hRate;
+  res.sick = wasSick;
   const time = advanceGameTime(p, b.mode.key);
   if (!retreated && b.correct === b.questions.length) time.perfect = givePerfect(p, b.mode.key);
   if (success) p.coins += COIN.perSuccess * (p.happy >= RULES.happyHigh ? 2 : 1);
@@ -1282,9 +1329,12 @@ function finishCase(retreated) {
   const rate = total ? correct / total : 0;
   const success = !retreated && r.damage < RULES.damageMax && rate >= RULES.passRate;
   const answerPt = r.results.reduce((sum, x) => sum + (x.correct ? (x.aided ? Math.floor(MODES.case.correctPt * AID_RATE) : MODES.case.correctPt) : 0), 0);
-  const hRate = Math.round(hungerRate(S.player.hunger) * (S.player.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * 100) / 100;
+  const hRate = Math.round(hungerRate(S.player.hunger) * (S.player.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * (S.player.sick ? HEALTH.sickRate : 1) * 100) / 100;
+  const wasSick = S.player.sick;
+  S.player.sick = false;
   const res = applyMission(S.player, MODES.case, success, Math.round(answerPt * hRate));
   res.hungerRate = hRate;
+  res.sick = wasSick;
   const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
   if (!retreated && total && correct === total) time.perfect = givePerfect(S.player, r.c.seminar ? 'seminar' : 'case');
   if (success) S.player.coins += COIN.perSuccess * (S.player.happy >= RULES.happyHigh ? 2 : 1);
@@ -1475,7 +1525,7 @@ function renderResult() {
              <tr><td>的確な判断で獲得</td><td>+${r.res.answerPt}pt</td></tr>`
           : `<tr><td>最終の被害ゲージ</td><td>${r.damage}</td></tr>
              <tr><td>正解・連続正解で獲得</td><td>+${r.res.answerPt}pt</td></tr>`}
-        ${r.res.hungerRate && r.res.hungerRate !== 1 ? `<tr><td>${r.res.hungerRate < 1 ? '空腹・気分で集中できず' : '満腹で絶好調'}</td><td>獲得pt×${r.res.hungerRate}</td></tr>` : ''}
+        ${r.res.hungerRate && r.res.hungerRate !== 1 ? `<tr><td>${r.res.hungerRate < 1 ? (r.res.sick ? '体調不良・空腹・気分で集中できず' : '空腹・気分で集中できず') : '満腹で絶好調'}</td><td>獲得pt×${r.res.hungerRate}</td></tr>` : ''}
         <tr><td>任務${r.success ? '成功' : '失敗'}${r.res.rookie ? '<br><span class="small muted">新人なので減点なし</span>' : ''}</td><td>${r.res.missionPt >= 0 ? '+' : ''}${r.res.missionPt}pt</td></tr>
         <tr><td>評価ptの増減</td><td>${r.delta >= 0 ? '+' : ''}${r.delta}pt</td></tr>
         <tr><td>現在の評価pt</td><td>${S.player.points.toLocaleString()}pt</td></tr>
@@ -1768,7 +1818,7 @@ function mealHtml(r) {
   const t = r.time;
   return `
     <div class="card meal">
-      <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 <b class="${p.hunger < 0 ? 'ng' : ''}">${p.hunger}</b>・幸福度 ${p.happy}・貯金 ${man(p.savings)}</span>
+      <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 <b class="${p.hunger < 0 ? 'ng' : ''}">${p.hunger}</b>・幸福度 ${p.happy}・健康度 ${p.health}・貯金 ${man(p.savings)}</span>
       ${t && t.hungerUsed ? `<p class="small muted">${t.days}日たって満腹度 −${t.hungerUsed}${t.drinks && t.drinks.length ? `（飲み会で+${t.drinks.length * RULES.drinkFill}）` : ''}：${t.hungerBefore} → ${t.hungerAfter}</p>` : ''}
       ${p.hunger < 0 ? `<p class="small" style="color:var(--bad)">満腹度がマイナスです。0以上になるまでご飯を選んでください（あと🍚${-p.hunger}）。同じご飯を何回でも選べます。</p>` : ''}
       ${eaten.length ? `<p class="small">食べたもの：${Object.entries(counts).map(([k, n]) => { const m = MEALS.find(x => x.key === k); return `${m.icon}${esc(m.name)}${n > 1 ? `×${n}` : ''}`; }).join('、')}</p>` : ''}
@@ -1778,9 +1828,9 @@ function mealHtml(r) {
       <div class="meal-grid">
         ${mealLineup(r).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) || p.hunger >= 100 ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
+          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}${HEALTH.meal[m.key] ? ` 🩺${HEALTH.meal[m.key] > 0 ? '+' : ''}${HEALTH.meal[m.key]}` : ''}</span></button>`).join('')}
       </div>
-      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。</p>
+      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。🩺は健康度の増減で、同じものばかり食べると下がります。健康度が低いと病気になりやすくなります。</p>
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
     </div>`;
@@ -1798,9 +1848,13 @@ function eat(key) {
   p.savings = Math.round((p.savings - mealYen(m) / 10000) * 100) / 100;
   p.hunger = Math.min(100, p.hunger + m.fill);
   changeHappy(p, m.joy || 0);
+  const repeat = p.mealLog.slice(-3).filter(k => k === key).length >= 2;
+  const dh = (HEALTH.meal[key] || 0) - (repeat ? HEALTH.repeatPenalty : 0);
+  p.health = Math.min(100, Math.max(0, p.health + dh));
+  p.mealLog = [...p.mealLog, key].slice(-10);
   r.eaten = [...(r.eaten || []), key];
   savePlayer();
-  toast(`${m.icon} ${m.name}（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}）`);
+  toast(`${m.icon} ${m.name}（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}${dh ? `・健康度 ${dh > 0 ? '+' : ''}${dh}` : ''}${repeat ? '　同じものばかり…' : ''}）`);
   render();
 }
 
