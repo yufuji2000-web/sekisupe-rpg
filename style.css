@@ -253,3 +253,12 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .flash{min-height:160px}
 .flash-front{font-size:20px;font-weight:700;margin-bottom:8px;white-space:pre-wrap}
 .flash-back{font-size:16px;line-height:1.6}
+
+/* 12/7 コンディション・連続記録・家計簿 */
+.cond-card b span { font-size: 1.15em; }
+.cond-card .btn { margin-top: 8px; }
+.streak-card { line-height: 1.6; }
+.budget-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.budget-nav .btn { width: auto; padding: 4px 14px; margin: 0; }
+.ok { color: var(--good); }
+.ng { color: var(--bad); }
