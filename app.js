@@ -1229,7 +1229,7 @@ function renderSelect() {
       <span style="width:48px"></span>
     </div>
 
-    <div class="card small">今の役職（${esc(roleOf(S.player.role).name)}）の成功ライン：<b>正答率${Math.round(passRateOf(S.player.role) * 100)}%以上</b><br><span class="muted">役職が上がるたびに5%ずつ厳しくなります（最大90%）</span></div>
+    <div class="card small">今の役職（${esc(roleOf(S.player.role).name)}）の成功ライン：<b>正答率${Math.round(passRateOf(S.player.role) * 100)}%以上</b><br><span class="muted">役職が上がるたびに厳しくなります（新人40%〜CISO70%）</span></div>
     <div class="card mode-card">
       <h2>🌅 ${MODES.short.name}</h2>
       <p class="muted">${MODES.short.sub}。1問${MODES.short.seconds}秒。<br>成功 +${MODES.short.successPt}pt ／ 失敗 ${MODES.short.failPt}pt</p>
@@ -2328,9 +2328,9 @@ function renderLife() {
 // 昇進に必要な半年の正答率：今の役職の成功ラインと同じ（12/7 悠斗さん：少しゆるめに。新人→SOCは60%）
 function promoteRateOf(role) { return passRateOf(role); }
 // 昇進の条件（12/7 悠斗さん）：その役職に上がるのに必要な、面談までの半年の正答率。科目A（午前の任務）と科目B（事件ファイル）は別々
-// index＝上がる先の役職（2=SOC … 7=CISO）。科目Bはチームリーダー以上で6割
+// index＝上がる先の役職（2=SOC … 7=CISO）。科目Bはチームリーダー60%・部長75%・CISO90%
 const PROMOTE_A = { 2: 0.5, 3: 0.6, 4: 0.7, 5: 0.8, 6: 0.9, 7: 0.95 };
-const PROMOTE_B = { 5: 0.6, 6: 0.6, 7: 0.6 };
+const PROMOTE_B = { 5: 0.6, 6: 0.75, 7: 0.9 };
 function halfRates(hist) {
   const a = hist.filter(h => h.mode !== 'case'), b = hist.filter(h => h.mode === 'case');
   const r = x => x.length ? x.filter(h => h.correct).length / x.length : null;
@@ -2349,7 +2349,9 @@ function halfHistory(p, days) {
   const half = cal.month <= 6 ? [1, 6] : [7, 12];
   return p.history.filter(h => { const c = gameCalendar(Number(h.g) || 0); return c.calYear === cal.calYear && c.month >= half[0] && c.month <= half[1]; });
 }
-function passRateOf(role) { return Math.min(RULES.passRateMax, RULES.passRate + RULES.passRateStep * ((role || 1) - 1)); }
+// 任務の成功ライン（12/7）：新人40%から役職ごとに+5%（CISO 70%）。昇進条件より低めにして、任務は成功しやすく
+const PASS_LINE = [0, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.7];
+function passRateOf(role) { return PASS_LINE[role || 1] ?? RULES.passRate; }
 function spinsLeft() {
   const p = S.player;
   if (p.slotDay !== todayStr()) return COIN.spinsPerDay;
