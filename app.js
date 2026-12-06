@@ -1159,13 +1159,25 @@ function renderSelect() {
 /* ---------------- バトル ---------------- */
 
 // 一度出した問題は、そのあと最低30問は出さない（12/6 悠斗さん）。足りないときだけ古いものから戻す
+// 間違えた問題は早めに復習できるよう10問あければ出す（12/6 悠斗さん）
 const REPEAT_GAP = 30;
+const REPEAT_GAP_WRONG = 10;
+function blockedIds() {
+  const h = S.player.history;
+  const last = new Map();  // id → { idx, correct }（最後に解いたとき）
+  for (let i = Math.max(0, h.length - REPEAT_GAP); i < h.length; i++) last.set(h[i].id, { idx: i, correct: !!h[i].correct });
+  const out = new Map();
+  for (const [id, v] of last) {
+    const gap = h.length - 1 - v.idx;
+    if (gap < (v.correct ? REPEAT_GAP : REPEAT_GAP_WRONG)) out.set(id, v.idx);
+  }
+  return out;
+}
 function spaced(pool, count) {
-  const recent = S.player.history.slice(-REPEAT_GAP).map(h => h.id);
-  const rs = new Set(recent);
-  const ok = pool.filter(q => !rs.has(q.id));
+  const bl = blockedIds();
+  const ok = pool.filter(q => !bl.has(q.id));
   if (ok.length >= count) return ok;
-  const older = pool.filter(q => rs.has(q.id)).sort((a, b) => recent.lastIndexOf(a.id) - recent.lastIndexOf(b.id));
+  const older = pool.filter(q => bl.has(q.id)).sort((a, b) => bl.get(a.id) - bl.get(b.id));
   return ok.concat(older.slice(0, count - ok.length));
 }
 
@@ -1850,7 +1862,7 @@ function labQuestions(count) {
   const last = new Map();
   for (const h of S.player.history) last.set(h.id, h.correct);
   const byId = new Map(S.questions.map(q => [q.id, q]));
-  const rs = new Set(S.player.history.slice(-REPEAT_GAP).map(h => h.id));
+  const rs = blockedIds();
   const wrong = shuffle([...last].filter(([id, ok]) => !ok && byId.has(id) && !rs.has(id)).map(([id]) => byId.get(id)));
   const picked = wrong.slice(0, count);
   if (picked.length < count) {
