@@ -1,0 +1,313 @@
+{
+ "id": "2019s-PM1-1",
+ "exam": "2019年度春期",
+ "part": "午後Ⅰ",
+ "number": 1,
+ "title": "会員情報をサイト間で渡せ",
+ "theme": "Same-OriginポリシとJSONPの危険性、CORSのプリフライトリクエストとCookie送信、Access-Control-Allow-Originの設定、複数オリジンを許可するコーディング規約",
+ "aim": "Webサイトから読み込まれたスクリプトが異なるオリジンのWeb APIにアクセスする場合，Same-Originポリシによって制限される。CORSを利用すれば制限を回避できるが，セキュリティを考慮して実装する必要がある。本問では，小売業が運営しているWebサイトでの情報連携を題材に，Web APIを設計する能力を問う。（IPA 出題趣旨を要約）",
+ "source": "IPA 平成31年度春期 情報処理安全確保支援士試験 午後Ⅰ 問1",
+ "cast": {
+  "hero": "あなた（M社 開発部・Cさんの役）",
+  "n": "開発部のD課長",
+  "y": "Webサイトの会員",
+  "boss": "開発部のD課長",
+  "exec": "M社の役員"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "会員情報のWeb APIはCORSで、許可したオリジンからだけ呼べるようになった。脆弱性診断でも問題は出ず、5つのブランドサイトすべてに広げられた。\nD課長は「仕組みを理解して規約にしたのが効いたね」と言った。",
+  "mid": "CORSにはしたが、許可するオリジンのチェックが甘く、脆弱性診断で指摘を受けてリリースが延びた。\nD課長から「Originは毎回照合しよう」と言われた。",
+  "bad": "JSONPのまま公開した結果、攻撃者のページを踏んだ会員の情報が抜き取られた。\nあなたは役員に呼ばれた。"
+ },
+ "scenes": [
+  {
+   "title": "JSONPで済ませたい",
+   "bg": "office",
+   "pages": [
+    "2019s-PM1-02.png",
+    "2019s-PM1-03.png"
+   ],
+   "story": "小売業のM社は、コーポレートサイトA（site-a）にブランドサイトB（site-b）の売れ筋商品と会員情報を連携することになった。会員情報は会員のブラウザ経由で取得する。Cさん（あなた）は、ブラウザの制限を回避するためにJSONPを使おうとした。",
+   "dialogue": [
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "スクリプトZからAPI-Yを呼ぶと、ブラウザの制限で止められてしまうんです。JSONPならいけます。"
+    },
+    {
+     "who": "boss",
+     "face": "worried",
+     "text": "JSONPにはアクセス先を制限する機能がない。攻撃者のページからでも呼べてしまうぞ。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019s-P1-1-1",
+     "label": "設問1(1)(2)",
+     "prompt": "スクリプトZは a ポリシによって、 b ・ c ・ d のいずれかが異なるリソースへのアクセスが制限される。a〜dは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a：Same-Origin　b〜d：FQDN・スキーム・ポート番号",
+       "correct": true,
+       "result": "「オリジンはスキーム・ホスト名（FQDN）・ポート番号の組。どれか一つでも違えば別オリジン」。"
+      },
+      {
+       "text": "a：Same-Origin　b〜d：Cookie・FQDN・ポート番号",
+       "correct": false,
+       "result": "Cookieはオリジンを決める要素ではない。"
+      },
+      {
+       "text": "a：Same-Origin　b〜d：FQDN・Refererヘッダフィールド・ポート番号",
+       "correct": false,
+       "result": "Refererはリクエストの付加情報で、オリジンの要素ではない。"
+      },
+      {
+       "text": "a：Cross-Origin　b〜d：FQDN・スキーム・ポート番号",
+       "correct": false,
+       "result": "制限するのはSame-Originポリシ。CORSはそれを緩める仕組み。"
+      }
+     ],
+     "answer": "a：Same-Origin　b：FQDN　c：スキーム　d：ポート番号（順不同）",
+     "explanation": "Same-Originポリシは、スクリプトが読み込まれたページと同じオリジン（スキーム＋FQDN＋ポート番号）のリソースにしかアクセスさせない。site-aとsite-bはFQDNが違うので、制限される。講評では正答率が低かった。",
+     "hint": "https://site-a.m-sha.co.jp:443 の、どの部分が違えば「別のオリジン」？"
+    },
+    {
+     "id": "2019s-P1-1-2",
+     "label": "設問1(3)",
+     "prompt": "下線①。攻撃者は、被害者に「特定の操作」をさせてから罠のページにアクセスさせると、会員情報を盗める。その操作とは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "WebサイトBへのログイン",
+       "correct": true,
+       "result": "「API-YはログインしたCookieで会員を判断する。被害者がログイン中なら、罠ページのスクリプトからでも会員情報が返る」。"
+      },
+      {
+       "text": "WebサイトAでの配信申込み",
+       "correct": false,
+       "result": "申込みをしていなくても、API-Yは呼べてしまう。"
+      },
+      {
+       "text": "ブラウザのCookieの削除",
+       "correct": false,
+       "result": "Cookieを消すとログイン状態が失われ、情報は取れない。"
+      },
+      {
+       "text": "攻撃者のサイトへの会員登録",
+       "correct": false,
+       "result": "会員情報を持っているのはWebサイトB。"
+      }
+     ],
+     "answer": "WebサイトBへのログイン",
+     "explanation": "図1の注2のとおり、会員はWebサイトBにログインした状態でアクセスする。JSONPは呼び出し元を制限しないので、被害者がサイトBにログインしたまま攻撃者のページを開くと、そのページのスクリプトがサイトBのCookie付きでAPI-Yを呼び出し、会員情報を受け取れてしまう。講評では正答率が低かった。",
+     "hint": "API-Yは、誰の会員情報を返すかを何で判断している？"
+    }
+   ]
+  },
+  {
+   "title": "CORSの仕組み",
+   "bg": "office",
+   "pages": [
+    "2019s-PM1-04.png",
+    "2019s-PM1-05.png"
+   ],
+   "story": "D課長は、JSONPの代わりにCORSを使うよう指示した。Cさん（あなた）は、プリフライトリクエストからメインリクエストまでの流れ（図3〜図7）を確認した。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "CORSなら、サーバ側が「このオリジンからなら許す」と返せる。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図2〜図7を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019s-P1-1-3",
+     "label": "設問2",
+     "prompt": "withCredentialsがtrueの場合、図3では e の動作の際に、test2.example.comから発行されたCookieが送られる。eは（iii）〜（vi）のどれ？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "（v）メインリクエスト",
+       "correct": true,
+       "result": "「プリフライトは許可の確認だけ。Cookieが付くのは実際のリクエスト」。"
+      },
+      {
+       "text": "（iii）プリフライトリクエスト",
+       "correct": false,
+       "result": "プリフライトリクエストには資格情報（Cookie）は付けない。"
+      },
+      {
+       "text": "（iv）レスポンス",
+       "correct": false,
+       "result": "Cookieを送るのはブラウザからのリクエスト。"
+      },
+      {
+       "text": "（vi）レスポンス",
+       "correct": false,
+       "result": "レスポンスはサーバから返るもの。"
+      }
+     ],
+     "answer": "（v）",
+     "explanation": "プリフライトリクエスト（OPTIONS）は、メインリクエストを送ってよいかの確認でCookieを含まない。withCredentials=trueなら、実際のメインリクエストにtest2.example.comのCookieが付く。",
+     "hint": "ブラウザからtest2に送られるのは（iii）と（v）。Cookieが必要なのは本番のどちら？"
+    }
+   ]
+  },
+  {
+   "title": "CORSで実装する",
+   "bg": "meeting",
+   "pages": [
+    "2019s-PM1-06.png",
+    "2019s-PM1-07.png"
+   ],
+   "story": "Cさん（あなた）はスクリプトZにCORSを使った流れを表1にまとめ、D課長に確認してもらった。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "今後、複数のオリジンを許可することもある。No.4のままでは足りないな。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表1と会話を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019s-P1-1-4",
+     "label": "設問3(1)",
+     "prompt": "表1 No.4。API-Yが返すAccess-Control-Allow-Originの値 f は？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "https://site-a.m-sha.co.jp",
+       "correct": true,
+       "result": "「許可するのはサイトAのオリジン。スキームとFQDNで、パスは付けない」。"
+      },
+      {
+       "text": "https://site-b.m-sha.co.jp",
+       "correct": false,
+       "result": "site-bはAPI-Y自身。許可するのは呼び出し元のサイトA。"
+      },
+      {
+       "text": "*",
+       "correct": false,
+       "result": "全てのオリジンを許可すると、攻撃者のページからも呼べてしまう。資格情報付きでは使えない。"
+      },
+      {
+       "text": "https://site-a.m-sha.co.jp/",
+       "correct": false,
+       "result": "オリジンはスキーム・ホスト・ポートだけで、末尾のパスは含めない。"
+      }
+     ],
+     "answer": "https://site-a.m-sha.co.jp",
+     "explanation": "スクリプトZを読み込んだページはWebサイトAのものなので、そのオリジン https://site-a.m-sha.co.jp を許可する。オリジンにはパスを含めない。講評ではCORSの仕組みを理解していない解答が散見された。",
+     "hint": "許可したい呼び出し元はどこ？　オリジンにパスは含む？"
+    },
+    {
+     "id": "2019s-P1-1-5",
+     "label": "設問3(2)",
+     "prompt": "表1 No.5。「ブラウザは、 g とAccess-Control-Allow-Originの値を照合し、許可を確認する」。gは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "売れ筋商品情報配信の申込ページのオリジン",
+       "correct": true,
+       "result": "「ブラウザは、スクリプトを読み込んだページのオリジンが許可リストに入っているかを確かめる」。"
+      },
+      {
+       "text": "WebサイトBのオリジン",
+       "correct": false,
+       "result": "照合するのは呼び出し元（スクリプトを読み込んだページ）のオリジン。"
+      },
+      {
+       "text": "API-YのURL",
+       "correct": false,
+       "result": "URLではなく、ページのオリジン。"
+      },
+      {
+       "text": "会員のIPアドレス",
+       "correct": false,
+       "result": "CORSはIPアドレスでは判断しない。"
+      }
+     ],
+     "answer": "売れ筋商品情報配信の申込ページのオリジン",
+     "explanation": "ブラウザは、スクリプトZを含むページ（WebサイトAの申込ページ）のオリジンと、レスポンスのAccess-Control-Allow-Originの値を比べ、一致すれば許可されたとしてメインリクエストを送る。",
+     "hint": "Originヘッダに入れたのは、どのページのオリジン？"
+    },
+    {
+     "id": "2019s-P1-1-6",
+     "label": "設問3(3)",
+     "prompt": "複数のオリジンを許可する場合。「リクエスト中の h を、 i と突合し、 j した値があればそれをAccess-Control-Allow-Originに設定する」。h・i・jは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "h：Originヘッダフィールドの値　i：許可するオリジンのリスト　j：一致",
+       "correct": true,
+       "result": "「ヘッダには1つしか書けない。届いたOriginがリストにあれば、その値をそのまま返す」。"
+      },
+      {
+       "text": "h：Refererヘッダフィールドの値　i：許可するオリジンのリスト　j：一致",
+       "correct": false,
+       "result": "照合に使うのは、ブラウザが付けるOriginヘッダ。"
+      },
+      {
+       "text": "h：Originヘッダフィールドの値　i：会員情報　j：一致",
+       "correct": false,
+       "result": "照合する相手は、許可するオリジンのリスト。"
+      },
+      {
+       "text": "h：Cookieの値　i：許可するオリジンのリスト　j：不一致",
+       "correct": false,
+       "result": "Cookieはオリジンを表さない。一致したときだけ許可する。"
+      }
+     ],
+     "answer": "h：Originヘッダフィールドの値　i：許可するオリジンのリスト　j：一致",
+     "explanation": "Access-Control-Allow-Originに書けるオリジンは一つだけ。そこでAPI側に許可するオリジンのリストを持ち、リクエストのOriginヘッダの値と突合して、一致したときだけその値を返す。講評では正答率が高かった。",
+     "hint": "リクエストに付いてくるオリジンの情報はどこ？"
+    }
+   ]
+  }
+ ]
+}
