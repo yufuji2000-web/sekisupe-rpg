@@ -65,15 +65,15 @@ const LIFE_LUCKY = [
   { icon: '💰', what: '道で拾った財布を届けたらお礼をもらった', yen: -5000, joy: 6 },
 ];
 
-// 年収（annual）は賞与を含まない＝月給×12。賞与は6月・12月に別で出る（12/6 悠斗さん：新人は300万円＋賞与）
+// min＝昇進に必要な累計pt（12/7 試験日ごろにCISOに届くくらいに引き上げ）。年収（annual）は賞与を含まない＝月給×12。賞与は6月・12月に別で出る（12/6 悠斗さん：新人は300万円＋賞与）
 const ROLES = [
   { step: 1, name: '新人アナリスト',           min: 0,    annual: 300,  monthly: 25,  home: '社員寮' },
-  { step: 2, name: 'SOCアナリスト',            min: 300,  annual: 360,  monthly: 30,  home: '1Kアパート' },
-  { step: 3, name: 'インシデントレスポンダー', min: 800,  annual: 432,  monthly: 36,  home: '1DKマンション' },
-  { step: 4, name: 'セキュリティエンジニア',   min: 1500, annual: 516,  monthly: 43,  home: '1LDKマンション' },
-  { step: 5, name: 'チームリーダー',           min: 2500, annual: 648,  monthly: 54,  home: '2LDKマンション' },
-  { step: 6, name: 'セキュリティ部長',         min: 4000, annual: 816,  monthly: 68,  home: '分譲マンション' },
-  { step: 7, name: 'CISO',                     min: 6000, annual: 1032, monthly: 86, home: 'タワーマンション' },
+  { step: 2, name: 'SOCアナリスト',            min: 1000, annual: 360,  monthly: 30,  home: '1Kアパート' },
+  { step: 3, name: 'インシデントレスポンダー', min: 3000, annual: 432,  monthly: 36,  home: '1DKマンション' },
+  { step: 4, name: 'セキュリティエンジニア',   min: 6000, annual: 516,  monthly: 43,  home: '1LDKマンション' },
+  { step: 5, name: 'チームリーダー',           min: 10000, annual: 648,  monthly: 54,  home: '2LDKマンション' },
+  { step: 6, name: 'セキュリティ部長',         min: 18000, annual: 816,  monthly: 68,  home: '分譲マンション' },
+  { step: 7, name: 'CISO',                     min: 30000, annual: 1032, monthly: 86, home: 'タワーマンション' },
 ];
 
 // 給料・賞与から引かれるもの（実際の会社員に近い、ざっくりの率）
