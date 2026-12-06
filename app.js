@@ -150,8 +150,8 @@ const RULES = {
 
 const MODES = {
   short: {
-    key: 'short', name: '朝のアラート', sub: '短時間モード・5問・約5分',
-    count: 5, seconds: 60, successPt: 30, failPt: -50, demoteOnFail: false,
+    key: 'short', name: '朝のアラート', sub: '短時間モード・10問・約10分',
+    count: 10, seconds: 60, successPt: 30, failPt: -50, demoteOnFail: false,
   },
   long: {
     key: 'long', name: '大規模インシデント', sub: '長時間モード・科目A-2の1回分25問',
