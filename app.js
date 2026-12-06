@@ -747,7 +747,15 @@ function modeRatesHtml(rows) {
 
 function holdReview(player, cal, hist) {
   const before = player.role;
-  const after = roleForPoints(player.points);
+  // 昇進・降格は1回の面談で1段階まで。昇進には、この半年の正答率が「上の役職の成功ライン」に届いていることも必要（12/7 すぐ昇格しすぎないように）
+  const target = roleForPoints(player.points);
+  const halfRate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
+  let after = before;
+  let held = false;
+  if (target > before) {
+    if (halfRate >= passRateOf(before + 1) - 1e-9) after = before + 1;
+    else held = true;
+  } else if (target < before) after = before - 1;
   player.role = after;
   const byId = new Map(S.questions.map(q => [q.id, q.field || 'その他']));
   const caseIds = new Set(S.cases.flatMap(c => caseQuestions(c).map(q => q.id)));
@@ -766,6 +774,7 @@ function holdReview(player, cal, hist) {
   if (!hist.length) comment = 'この半年、ほとんど任務に出ていなかったね。まずは朝のアラートから毎日やってみよう。';
   else if (after > before) comment = `よく頑張った。${roleOf(after).name}に昇進だ。この調子で頼むよ。`;
   else if (after < before) comment = `厳しいことを言うが、評価が下がっている。${roleOf(after).name}からやり直そう。`;
+  else if (held) comment = `ptは足りているが、この半年の正答率が${Math.round(halfRate * 100)}%で、${roleOf(before + 1).name}に必要な${Math.round(passRateOf(before + 1) * 100)}%に届いていない。今回は見送りだ。`;
   else comment = '役職はこのまま。次の面談までにもう一段上を目指そう。';
   if (weak.length) comment += `\n${weak.map(w => `「${w.field}」`).join('と')}が苦手みたいだね（正答率 ${weak.map(w => w.rate + '%').join('・')}）。検証ラボや成績画面で重点的に復習しておこう。`;
   if (strong) comment += `\n「${strong.field}」は${strong.rate}%、よくできている。`;
@@ -1028,13 +1037,18 @@ function renderHome() {
   const answered = p.history.length;
   const correct = p.history.filter(h => h.correct).length;
   const rate = answered ? Math.round((correct / answered) * 100) : 0;
-  const needBackup = !p.lastExport || addDays(p.lastExport.slice(0, 10), 7) <= todayStr();
+  const needBackup = p.history.length > 0 && (!p.lastExport || addDays(p.lastExport.slice(0, 10), 7) <= todayStr());
+  const sinceBackup = p.lastExport ? Math.round((new Date(todayStr()) - new Date(p.lastExport.slice(0, 10))) / 86400000) : null;
+  // ホーム画面から開いていない（Safariのまま）だと、しばらく開かないと記録が消えることがある
+  const standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 
   return `
     <div class="topbar">
       <div class="title">インシデントRPG</div>
       <button class="btn ghost" data-go="backup">バックアップ</button>
     </div>
+    ${!standalone ? `<div class="card warn-card"><b>📲 ホーム画面に追加して使ってください</b><p class="small">Safariで開いたままだと、しばらく開かない日が続いたときにiPhoneが記録を消すことがあります。共有ボタン →「ホーム画面に追加」から開くと安全です。</p></div>` : ''}
+    ${needBackup ? `<div class="card warn-card"><b>💾 ${sinceBackup === null ? 'まだ一度もバックアップしていません' : `最後のバックアップから${sinceBackup}日たっています`}</b><p class="small">記録が消えたときのために、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
 
     <div class="card">
       <div class="role-step">段階 ${r.step} / 7</div>
@@ -1046,7 +1060,14 @@ function renderHome() {
       ${(() => {
         const nr = nextReviewDays(p);
         const exp = roleForPoints(p.points);
-        const look = exp > p.role ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(exp).name)}）</b>` : exp < p.role ? `<b style="color:var(--bad)">このままだと降格（${esc(roleOf(exp).name)}）</b>` : '現状維持';
+        const cal = gameCalendar(p.gameDays);
+        const half = cal.month <= 6 ? [1, 6] : [7, 12];
+        const hh = p.history.filter(h => { const c = gameCalendar(Number(h.g) || 0); return c.calYear === cal.calYear && c.month >= half[0] && c.month <= half[1]; });
+        const hr = hh.length ? hh.filter(h => h.correct).length / hh.length : 0;
+        const need = p.role < 7 ? passRateOf(p.role + 1) : 1;
+        const look = exp > p.role
+          ? (hr >= need ? `<b style="color:var(--good)">昇進圏内（${esc(roleOf(p.role + 1).name)}）</b>` : `ptは足りている。半年の正答率 ${Math.round(hr * 100)}%を${Math.round(need * 100)}%以上にすれば昇進`)
+          : exp < p.role ? `<b style="color:var(--bad)">このままだと降格（${esc(roleOf(p.role - 1).name)}）</b>` : '現状維持';
         return `<div class="muted small" style="margin-top:6px">次の面談 ${nr ? `${nr.label}（あと${nr.days}日）` : ''}・見込み：${look}</div>`;
       })()}
     </div>
@@ -1077,7 +1098,7 @@ function renderHome() {
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット</button>
 
-    ${needBackup ? `<div class="card"><p class="small">しばらくバックアップしていません。記録が消えないように、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
+
 
     ${p.missionLog.length ? `
       <div class="card">
@@ -2990,6 +3011,8 @@ async function loadQuestions() {
 }
 
 async function init() {
+  // ブラウザに「この記録は消さないで」と頼む（対応していれば）
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 何もしない */ }
   S.player = loadPlayer() || newPlayer();
   savePlayer();
 
