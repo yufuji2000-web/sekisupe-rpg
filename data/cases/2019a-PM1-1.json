@@ -1,0 +1,410 @@
+{
+ "id": "2019a-PM1-1",
+ "exam": "2019年度秋期",
+ "part": "午後Ⅰ",
+ "number": 1,
+ "title": "なりすましメールを見分けろ",
+ "theme": "送信ドメイン認証（SPF・DKIM・DMARC）の仕組みと設定、SPFが転送で失敗する理由、外部配信サービスのサブドメイン設定、似たドメインによるなりすまし",
+ "aim": "昨今，なりすましメールによって企業機密や金銭をだまし取られるなどの被害が発生しており，その対策として，送信ドメイン認証技術を普及させようという働きかけがある。本問では，送信ドメイン認証技術の基礎知識を含め，実際の業務において与えられた環境に送信ドメイン認証技術を適切に適用する能力を問う。（IPA 出題趣旨を要約）",
+ "source": "IPA 令和元年度秋期 情報処理安全確保支援士試験 午後Ⅰ 問1",
+ "cast": {
+  "hero": "あなた（N社 情報システム部・U主任の役）",
+  "n": "業界団体のセキュリティ担当",
+  "y": "営業部の担当者",
+  "boss": "情報システム部のQ部長",
+  "exec": "N社の役員"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "SPF・DKIM・DMARCがそろい、ニュースレターもX社経由で正しく認証されるようになった。似たドメインへの注意喚起も全社に流した。\nQ部長は「仕組みの限界まで説明できたのが大きい」と言った。",
+  "mid": "送信ドメイン認証は導入できたが、ニュースレターがDMARCで隔離されてしまい、取引先に届かない騒ぎになった。\nQ部長から「サブドメインのレコードまで確認しよう」と言われた。",
+  "bad": "「SPFを入れたから安心」と全社に伝えた直後、取引先に似せたドメインからの請求書メールで送金してしまう被害が出た。\nあなたは役員に呼ばれた。"
+ },
+ "scenes": [
+  {
+   "title": "送信ドメイン認証を検討する",
+   "bg": "office",
+   "pages": [
+    "2019a-PM1-02.png",
+    "2019a-PM1-03.png",
+    "2019a-PM1-04.png"
+   ],
+   "story": "情報サービス業のN社。業界団体の会員企業でなりすましメールの被害が出て、送信ドメイン認証技術（SPF・DKIM・DMARC）を広めるよう働きかけがあった。Q部長は、図3の2つの攻撃に効くかを表1にまとめるよう指示した。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "攻撃1は取引先になりすましてうちに送る。攻撃2はうちになりすまして取引先に送る。SPFでどこまで防げるか整理してくれ。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "送る側のDNSの設定と、受け取る側のサーバのチェック、両方そろって初めて判断できるはずです。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1〜図4・表1を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019a-P1-1-1",
+     "label": "設問1",
+     "prompt": "送信者メールアドレスには、SMTPの a コマンドで指定されるエンベロープの送信者（Envelope-FROM）と、メールヘッダの送信者（Header-FROM）がある。aは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "MAIL FROM",
+       "correct": true,
+       "result": "「SMTPで最初に送信者を伝えるのがMAIL FROMコマンド。SPFが調べるのはこのドメインです」。"
+      },
+      {
+       "text": "RCPT TO",
+       "correct": false,
+       "result": "RCPT TOは宛先を指定するコマンド。"
+      },
+      {
+       "text": "HELO",
+       "correct": false,
+       "result": "HELOは接続するサーバ自身のホスト名を名乗るコマンド。"
+      },
+      {
+       "text": "DATA",
+       "correct": false,
+       "result": "DATAの後に送るのがメールヘッダと本文。Header-FROMはこちら。"
+      }
+     ],
+     "answer": "MAIL FROM",
+     "explanation": "SMTPでは MAIL FROM コマンドで送信者（エンベロープ）、RCPT TO で宛先を伝え、DATA の後にヘッダと本文を送る。配送エラーの通知はEnvelope-FROMに届く。SPFはこのMAIL FROMのドメインを認証する。講評では正答率が低かった。",
+     "hint": "SMTPのやり取りで、送信者を伝えるコマンドは？"
+    },
+    {
+     "id": "2019a-P1-1-2",
+     "label": "設問2(1)",
+     "prompt": "表1のb〜i（項番4・6・7・13の攻撃1と攻撃2への効果）。○（判断可）になるのはどれ？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "gだけ○（項番7の攻撃2）。ほかは全部×",
+       "correct": true,
+       "result": "「攻撃2はうち（N社）のDNSの設定＋取引先サーバのチェックが必要。項番7だけがそろっている」。"
+      },
+      {
+       "text": "bとgが○",
+       "correct": false,
+       "result": "項番4の攻撃1は取引先になりすますメール。取引先のDNSが未設定なので判断できない。"
+      },
+      {
+       "text": "dとgが○",
+       "correct": false,
+       "result": "項番6ではN社のメールサーバがチェックしないので、攻撃1は判断できない。"
+      },
+      {
+       "text": "gとiが○",
+       "correct": false,
+       "result": "項番13はN社のDNSが未設定。攻撃2（N社になりすまし）は判断できない。"
+      }
+     ],
+     "answer": "b× c× d× e× f× g○ h× i×",
+     "explanation": "SPFが効くには「なりすまされる側のDNSにSPFレコード」と「受け取る側のメールサーバでのチェック」の両方が要る。攻撃1（取引先を詐称してN社へ）は取引先DNS設定済み＋N社サーバ実施、攻撃2（N社を詐称して取引先へ）はN社DNS設定済み＋取引先サーバ実施が条件。これを満たすのは項番7の攻撃2（g）だけ。",
+     "hint": "攻撃1は「誰のDNS」と「誰のサーバ」がそろえばいい？"
+    },
+    {
+     "id": "2019a-P1-1-3",
+     "label": "設問2(2)",
+     "prompt": "図4のTXTレコード「n-sha.co.jp. IN TXT \"v=spf1 +ip4: j -all\"」。jは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "x1.y1.z1.1",
+       "correct": true,
+       "result": "「メールを送るのは外部メールサーバ mail.n-sha.co.jp。そのIPアドレスを登録します」。"
+      },
+      {
+       "text": "x1.y1.z1.2",
+       "correct": false,
+       "result": "x1.y1.z1.2は外部DNSサーバのアドレス。メールは送らない。"
+      },
+      {
+       "text": "mail.n-sha.co.jp",
+       "correct": false,
+       "result": "ip4: の後にはIPアドレスを書く。"
+      },
+      {
+       "text": "内部メールサーバのプライベートIPアドレス",
+       "correct": false,
+       "result": "受信側から見える送信元は外部メールサーバのグローバルIPアドレス。"
+      }
+     ],
+     "answer": "x1.y1.z1.1",
+     "explanation": "SPFレコードには、そのドメインのメールを送ってよいサーバのIPアドレスを書く。図2から外部メールサーバ mail.n-sha.co.jp のアドレスは x1.y1.z1.1。-all はそれ以外からの送信は認めないという意味。",
+     "hint": "図2。インターネットにメールを送り出すサーバのIPアドレスは？"
+    }
+   ]
+  },
+  {
+   "title": "SPFの弱点とDKIM",
+   "bg": "office",
+   "pages": [
+    "2019a-PM1-04.png",
+    "2019a-PM1-05.png",
+    "2019a-PM1-06.png"
+   ],
+   "story": "U主任（あなた）は、SPFには「転送されると失敗する」制約があると説明した。続けてDKIMの仕組みを図5・図6で示した。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "worried",
+     "text": "転送されたら失敗するって、どういうことだ？"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図5・図6・表2を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019a-P1-1-4",
+     "label": "設問2(3)",
+     "prompt": "下線①。別のメールサーバがEnvelope-FROMを変えずに転送すると、受信側でSPF認証が失敗する。なぜ？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "送信側のDNSサーバに設定されたIPアドレスと、SMTP接続元のIPアドレスが一致しないから",
+       "correct": true,
+       "result": "「受信側はEnvelope-FROMのドメインのSPFレコードと、実際につないできたサーバのIPを比べる。転送サーバのIPは登録されていない」。"
+      },
+      {
+       "text": "転送の途中でメール本文が書き換わり、ハッシュ値が一致しないから",
+       "correct": false,
+       "result": "本文のハッシュで検証するのはDKIM。SPFはIPアドレスで判断する。"
+      },
+      {
+       "text": "転送サーバがSPFに対応していないから",
+       "correct": false,
+       "result": "問題文では転送サーバもSPFに対応している前提。"
+      },
+      {
+       "text": "Header-FROMとEnvelope-FROMのドメインが一致しないから",
+       "correct": false,
+       "result": "Envelope-FROMは変わっていない。問題は接続元のIPアドレス。"
+      }
+     ],
+     "answer": "送信側のDNSサーバに設定されたIPアドレスとSMTP接続元のIPアドレスが一致しないから",
+     "explanation": "SPFは、Envelope-FROMのドメインのDNSに登録されたIPアドレスと、実際にSMTPで接続してきたサーバのIPアドレスを照合する。転送サーバから届くと接続元は転送サーバのIPになり、元の送信ドメインのSPFレコードに載っていないので失敗する。講評では正答率が低く、SPFの仕組みを理解していない解答が散見された。",
+     "hint": "SPFは何と何を比べて判断している？"
+    },
+    {
+     "id": "2019a-P1-1-5",
+     "label": "設問2(4)",
+     "prompt": "図6の下線②。DKIMの署名検証で、メールの送信元が正しいこと以外に確認できることは？（20字以内）",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "メール本文及びメールヘッダの改ざんの有無",
+       "correct": true,
+       "result": "「本文とヘッダのハッシュ値に署名しているから、途中で書き換えられていないかも分かります」。"
+      },
+      {
+       "text": "メールが暗号化されていること",
+       "correct": false,
+       "result": "DKIMは署名で、暗号化はしない。"
+      },
+      {
+       "text": "受信者が本人であること",
+       "correct": false,
+       "result": "受信者を確認する仕組みではない。"
+      },
+      {
+       "text": "送信元IPアドレスが正しいこと",
+       "correct": false,
+       "result": "IPアドレスで確認するのはSPF。"
+      }
+     ],
+     "answer": "メール本文及びメールヘッダの改ざんの有無",
+     "explanation": "DKIMはメール本文とヘッダから作ったハッシュ値にデジタル署名を付ける。公開鍵で検証できれば、正しいドメインから送られたことに加えて、途中で改ざんされていないことも分かる。",
+     "hint": "デジタル署名は「誰が」に加えて何を保証する？"
+    }
+   ]
+  },
+  {
+   "title": "ニュースレターを配信する",
+   "bg": "meeting",
+   "pages": [
+    "2019a-PM1-06.png",
+    "2019a-PM1-07.png"
+   ],
+   "story": "営業部が、X社のクラウド型メール配信サービスでニュースレターを送ることになった。Header-FROMはletter@n-sha.co.jp、Envelope-FROMはサブドメインのletter@a-sub.n-sha.co.jpにする。X社のメールサーバは mail.x-sha.co.jp（x2.y2.z2.1）。",
+   "dialogue": [
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "取引先に届かないと困るんです。認証もちゃんと通るようにしてください。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "サブドメイン用のMXとSPFのレコードを追加します。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図7・表3を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019a-P1-1-6",
+     "label": "設問3 k・l",
+     "prompt": "図7「a-sub.n-sha.co.jp. IN MX 10 k」「a-sub.n-sha.co.jp. IN TXT \"v=spf1 +ip4: l -all\"」。k・lは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "k：mail.x-sha.co.jp.　l：x2.y2.z2.1",
+       "correct": true,
+       "result": "「配送エラーの通知はX社のサーバで受けるからMXはX社。送信もX社のサーバからなのでSPFもX社のIPアドレス」。"
+      },
+      {
+       "text": "k：mail.n-sha.co.jp.　l：x1.y1.z1.1",
+       "correct": false,
+       "result": "ニュースレターはX社のサーバから送られ、エラー通知もX社に届く設定。"
+      },
+      {
+       "text": "k：mail.x-sha.co.jp.　l：x2.y2.z2.2",
+       "correct": false,
+       "result": "x2.y2.z2.2はX社のDNSサーバ。メールを送るのはx2.y2.z2.1。"
+      },
+      {
+       "text": "k：mail.n-sha.co.jp.　l：x2.y2.z2.1",
+       "correct": false,
+       "result": "エラー通知メールはX社のメールサーバに届くようにする、とある。MXはX社。"
+      }
+     ],
+     "answer": "k：mail.x-sha.co.jp.　l：x2.y2.z2.1",
+     "explanation": "Envelope-FROMのドメイン a-sub.n-sha.co.jp 宛てに配送エラー通知が届くので、そのMXはX社のメールサーバ mail.x-sha.co.jp. にする。SPFには実際に送信するX社メールサーバのIPアドレス x2.y2.z2.1 を書く。",
+     "hint": "ニュースレターを送るサーバと、エラー通知を受けるサーバはどこ？"
+    },
+    {
+     "id": "2019a-P1-1-7",
+     "label": "設問3 m・n",
+     "prompt": "表3。検証に失敗したメールは隔離するポリシーにする。DMARCの p（m）と aspf（n）は？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "m：quarantine　n：r",
+       "correct": true,
+       "result": "「隔離はquarantine。Header-FROMはn-sha.co.jp、Envelope-FROMはa-sub.n-sha.co.jp。完全一致はしないが組織ドメインは同じなのでr」。"
+      },
+      {
+       "text": "m：quarantine　n：s",
+       "correct": false,
+       "result": "sは完全修飾ドメイン名の一致が必要。n-sha.co.jpとa-sub.n-sha.co.jpは一致しないので認証に失敗する。"
+      },
+      {
+       "text": "m：reject　n：r",
+       "correct": false,
+       "result": "rejectは拒否。今回のポリシーは「隔離」。"
+      },
+      {
+       "text": "m：none　n：r",
+       "correct": false,
+       "result": "noneは何もしない。隔離するにはquarantine。"
+      }
+     ],
+     "answer": "m：quarantine　n：r",
+     "explanation": "pタグの quarantine は検証失敗メールを隔離する。aspf=s（strict）だとHeader-FROMとEnvelope-FROMの完全修飾ドメイン名が一致しなければならず、n-sha.co.jp と a-sub.n-sha.co.jp では失敗する。r（relaxed）なら組織ドメイン n-sha.co.jp が同じなので成功する。",
+     "hint": "2つのFROMのドメインは完全に同じ？　組織ドメインは？"
+    }
+   ]
+  },
+  {
+   "title": "それでも残る穴",
+   "bg": "meeting",
+   "pages": [
+    "2019a-PM1-07.png"
+   ],
+   "story": "N社と主要な取引先で送信ドメイン認証の導入が終わった。Q部長は役員に「これで安心」と報告しようとしている。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "SPFもDKIMもDMARCも入れた。もう取引先になりすましたメールは来ないよな？"
+    },
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "いえ、送信ドメイン認証では防げない方法があります。"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2019a-P1-1-8",
+     "label": "設問4",
+     "prompt": "攻撃者がどのようにN社の取引先になりすましてN社にメールを送ると、SPF・DKIM・DMARCでは防げないか？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "N社の取引先と似たメールアドレスから、送信ドメイン認証技術を利用してメールを送信する",
+       "correct": true,
+       "result": "「攻撃者が自分で取った似たドメインにSPFやDKIMを設定すれば、認証は正しく成功してしまう」。"
+      },
+      {
+       "text": "取引先のメールサーバのIPアドレスを詐称してメールを送信する",
+       "correct": false,
+       "result": "IPアドレスを詐称してTCPのSMTP接続を確立するのは現実的でない。"
+      },
+      {
+       "text": "DKIM署名を外したメールを送信する",
+       "correct": false,
+       "result": "DMARCで検証に失敗し、隔離される。"
+      },
+      {
+       "text": "N社のメールアドレスを送信者にしたメールを送信する",
+       "correct": false,
+       "result": "取引先になりすます方法ではない。"
+      }
+     ],
+     "answer": "N社の取引先と似たメールアドレスから送信ドメイン認証技術を利用してメールを送信する。",
+     "explanation": "送信ドメイン認証は「そのドメインから正しく送られたか」を確かめるだけ。攻撃者が取引先に似せたドメイン（例：n-sha.co.jp に対して n-sya.co.jp など）を自分で取得し、SPF・DKIMを設定して送れば認証は成功する。講評では、具体的な方法を説明できていない解答が散見された。",
+     "hint": "認証は「ドメインの持ち主が送ったか」しか確かめない。攻撃者が自分でドメインを持っていたら？"
+    }
+   ]
+  }
+ ]
+}
