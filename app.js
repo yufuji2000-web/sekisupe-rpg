@@ -100,7 +100,9 @@ const RULES = {
   damageTimeout: 15,
   damageCorrect: -10,
   damageMax: 100,
-  passRate: 0.6,
+  passRate: 0.6,          // 新人の成功ライン。役職が1つ上がるごとに+5%（最大90%）
+  passRateStep: 0.05,
+  passRateMax: 0.9,
   // ゲーム内の時間：任務を1つ終えるごとに進む（30日で1か月、月が変わると給料日）
   daysPerMission: { practice: 0, short: 7, lab: 7, seminar: 7, long: 30, case: 30 },
   startMonth: 4,          // 入社1年目の4月から始まる
@@ -974,6 +976,7 @@ function renderSelect() {
       <span style="width:48px"></span>
     </div>
 
+    <div class="card small">今の役職（${esc(roleOf(S.player.role).name)}）の成功ライン：<b>正答率${Math.round(passRateOf(S.player.role) * 100)}%以上</b><br><span class="muted">役職が上がるたびに5%ずつ厳しくなります（最大90%）</span></div>
     <div class="card mode-card">
       <h2>🌅 ${MODES.short.name}</h2>
       <p class="muted">${MODES.short.sub}。1問${MODES.short.seconds}秒。<br>成功 +${MODES.short.successPt}pt ／ 失敗 ${MODES.short.failPt}pt</p>
@@ -1149,13 +1152,15 @@ function finishBattle(retreated) {
   const p = S.player;
   const answeredCount = retreated ? b.index + (b.answered ? 1 : 0) : (b.failedEarly ? b.index + 1 : b.questions.length);
   const rate = b.correct / b.questions.length;
-  const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= RULES.passRate;
+  const needRate = passRateOf(p.role);
+  const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= needRate - 1e-9;
 
   const hRate = Math.round(hungerRate(p.hunger) * (p.happy < RULES.happyLow ? RULES.lowHappyRate : p.happy >= RULES.happyHigh ? RULES.highHappyRate : 1) * (p.sick ? HEALTH.sickRate : 1) * 100) / 100;
   const wasSick = p.sick;
   p.sick = false;
   const res = applyMission(p, b.mode, success, Math.round(b.answerPt * hRate));
   res.hungerRate = hRate;
+  res.needRate = needRate;
   res.sick = wasSick;
   const time = advanceGameTime(p, b.mode.key);
   if (!retreated && b.correct === b.questions.length) time.perfect = givePerfect(p, b.mode.key);
@@ -1333,13 +1338,15 @@ function finishCase(retreated) {
   const total = caseQuestions(r.c).length;
   const correct = r.results.filter(x => x.correct).length;
   const rate = total ? correct / total : 0;
-  const success = !retreated && r.damage < RULES.damageMax && rate >= RULES.passRate;
+  const needRate = passRateOf(S.player.role);
+  const success = !retreated && r.damage < RULES.damageMax && rate >= needRate - 1e-9;
   const answerPt = r.results.reduce((sum, x) => sum + (x.correct ? (x.aided ? Math.floor(MODES.case.correctPt * AID_RATE) : MODES.case.correctPt) : 0), 0);
   const hRate = Math.round(hungerRate(S.player.hunger) * (S.player.happy < RULES.happyLow ? RULES.lowHappyRate : S.player.happy >= RULES.happyHigh ? RULES.highHappyRate : 1) * (S.player.sick ? HEALTH.sickRate : 1) * 100) / 100;
   const wasSick = S.player.sick;
   S.player.sick = false;
   const res = applyMission(S.player, MODES.case, success, Math.round(answerPt * hRate));
   res.hungerRate = hRate;
+  res.needRate = needRate;
   res.sick = wasSick;
   const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
   if (!retreated && total && correct === total) time.perfect = givePerfect(S.player, r.c.seminar ? 'seminar' : 'case');
@@ -1494,7 +1501,7 @@ function renderResult() {
     if (r.retreated) failReason = '途中で撤退した';
     else if (r.failedEarly) failReason = '被害ゲージが100に達した';
     else if (r.mode === 'case' && r.damage >= RULES.damageMax) failReason = '被害ゲージが100に達した';
-    else failReason = `正答率が${Math.round(RULES.passRate * 100)}%に届かなかった`;
+    else failReason = `正答率が${Math.round((r.res?.needRate ?? RULES.passRate) * 100)}%（今の役職の成功ライン）に届かなかった`;
   }
 
   return `
@@ -1986,6 +1993,7 @@ function renderLife() {
 
 /* ---------------- コインゲーム ---------------- */
 
+function passRateOf(role) { return Math.min(RULES.passRateMax, RULES.passRate + RULES.passRateStep * ((role || 1) - 1)); }
 function spinsLeft() {
   const p = S.player;
   if (p.slotDay !== todayStr()) return COIN.spinsPerDay;
@@ -2010,7 +2018,6 @@ function spin(bet) {
   const p = S.player;
   if (p.savings < 0) return toast('借金中はスロット禁止！まずは返済を');
   if (S.slot?.spinning) return;
-  if (!spinsLeft()) return toast('今日はもう回せません。また明日！');
   if (p.savings < bet / 10000) return toast('貯金が足りません');
   if (p.slotDay !== todayStr()) { p.slotDay = todayStr(); p.slotSpins = 0; }
   p.slotSpins++;
@@ -2038,7 +2045,6 @@ function spin(bet) {
 function renderSlot() {
   const p = S.player;
   const st = S.slot;
-  const left = spinsLeft();
   let msg = 'かける金額を選んでスタート';
   if (st && !st.spinning) {
     const o = st.out;
@@ -2056,21 +2062,20 @@ function renderSlot() {
     <div class="card slot-card">
       <div class="stat-grid">
         <div class="stat"><div class="label">貯金</div><div class="value">${man(p.savings)}</div></div>
-        <div class="stat"><div class="label">今日あと</div><div class="value">${left}回</div></div>
       </div>
       <div class="reels ${st && !st.spinning && st.out.kind === 'three' ? 'win' : ''}">
         ${shown.map(x => `<div class="reel">${x}</div>`).join('')}
       </div>
       <p class="slot-msg">${msg}</p>
       <div class="bet-row">
-        ${COIN.bets.map(b => `<button class="btn" data-spin="${b}" ${(st && st.spinning) || !left || p.savings < b / 10000 ? 'disabled' : ''}>💴${yen(b)}</button>`).join('')}
+        ${COIN.bets.map(b => `<button class="btn" data-spin="${b}" ${(st && st.spinning) || p.savings < b / 10000 ? 'disabled' : ''}>💴${yen(b)}</button>`).join('')}
       </div>
     </div>
     <div class="card small">
       <b>配当（3つそろい・かけた金額×）</b>
       <table class="kv">${REEL.slice().reverse().map(r => `<tr><td>${r.s}${r.s}${r.s}</td><td>×${r.pay}${r.prize === 'forensic' ? '＋🔍フォレンジック' : r.prize === 'book' ? '＋📘専門書' : r.prize === 'both' ? '＋🔍📘両方' : ''}</td></tr>`).join('')}
       <tr><td>2つそろい</td><td>かけた金額が戻る</td></tr></table>
-      <p class="muted">貯金から払います。1日${COIN.spinsPerDay}回まで。借金中は回せません。長く続けると、だいたい負けるようにできています。</p>
+      <p class="muted">貯金から払います。回数の制限はありません。借金中は回せません。長く続けると、だいたい負けるようにできています。</p>
     </div>
   `;
 }
