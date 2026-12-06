@@ -38,11 +38,9 @@ const LIFE_BAD = [
 // 健康度：ご飯の内容で上下し、低いと病気になりやすい（12/6 悠斗さん案）
 const HEALTH = {
   start: 70,
-  // ご飯ごとの健康度の増減（バランスのよい食事は＋、ジャンクは−）
-  meal: { home: 4, teishoku: 3, kaiseki: 3, soba: 1, tonkatsu: 1, gyoza: 1, buffet: 1, sushi: 2, unagi: 1,
-    curry: 0, pasta: 0, tempura: 0, french: 0, bento: -1, gyudon: -1, yakiniku: -1, steak: -1,
-    ramen: -2, izakaya: -2, onigiri: -3, pan: -3, burger: -3, cupmen: -4, pizza: -4 },
-  repeatPenalty: 2,   // 直近3食に同じご飯が2回以上あると、さらに−2（偏った食事）
+  // ご飯の値段帯ごとの健康度の増減（12/6 悠斗さん：安いご飯はマイナス）。家の手料理は安くても体にいい
+  tier: { cheap: -3, mid: 1, high: 2, lux: 3 },
+  meal: { home: 3 },
   weeklyRecover: 1,   // 1週間ごとに少しだけ自然に回復
   drink: -1,          // 飲み会1回ごと
   // 1週間ごとの病気の確率（健康度が低いほど高い）
@@ -57,6 +55,7 @@ const SICK = [
   { icon: '🦷', what: '歯が痛くなって歯医者へ',     yen: 4000,  joy: -4, heal: 5 },
 ];
 const SICK_BAD = { icon: '🏥', what: 'インフルエンザで寝込み、点滴を受けた', yen: 15000, joy: -12, heal: 25 };
+function mealHealth(m) { return HEALTH.meal[m.key] ?? HEALTH.tier[mealTier(m)] ?? 0; }
 function healthLabel(h) { return h < 20 ? 'ボロボロ（とても病気になりやすい）' : h < HEALTH.low ? '不健康（病気になりやすい）' : h >= 80 ? '元気いっぱい' : 'ふつう'; }
 
 const LIFE_LUCKY = [
@@ -1828,9 +1827,9 @@ function mealHtml(r) {
       <div class="meal-grid">
         ${mealLineup(r).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) || p.hunger >= 100 ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}${HEALTH.meal[m.key] ? ` 🩺${HEALTH.meal[m.key] > 0 ? '+' : ''}${HEALTH.meal[m.key]}` : ''}</span></button>`).join('')}
+          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}${mealHealth(m) ? ` 🩺${mealHealth(m) > 0 ? '+' : ''}${mealHealth(m)}` : ''}</span></button>`).join('')}
       </div>
-      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。🩺は健康度の増減で、同じものばかり食べると下がります。健康度が低いと病気になりやすくなります。</p>
+      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。🩺は健康度の増減で、安いご飯ばかりだと下がります。健康度が低いと病気になりやすくなります。</p>
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
     </div>`;
@@ -1848,13 +1847,12 @@ function eat(key) {
   p.savings = Math.round((p.savings - mealYen(m) / 10000) * 100) / 100;
   p.hunger = Math.min(100, p.hunger + m.fill);
   changeHappy(p, m.joy || 0);
-  const repeat = p.mealLog.slice(-3).filter(k => k === key).length >= 2;
-  const dh = (HEALTH.meal[key] || 0) - (repeat ? HEALTH.repeatPenalty : 0);
+  const dh = mealHealth(m);
   p.health = Math.min(100, Math.max(0, p.health + dh));
   p.mealLog = [...p.mealLog, key].slice(-10);
   r.eaten = [...(r.eaten || []), key];
   savePlayer();
-  toast(`${m.icon} ${m.name}（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}${dh ? `・健康度 ${dh > 0 ? '+' : ''}${dh}` : ''}${repeat ? '　同じものばかり…' : ''}）`);
+  toast(`${m.icon} ${m.name}（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}${dh ? `・健康度 ${dh > 0 ? '+' : ''}${dh}` : ''}）`);
   render();
 }
 
