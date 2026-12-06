@@ -245,3 +245,5 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .theme-btn{text-align:left;line-height:1.4;margin-top:6px}
 .warn-card{border-color:var(--warn);background:#2a2110}
 .warn-card b{color:var(--warn)}
+.plan-card .plan-count{font-size:15px;margin-bottom:6px}
+.plan-card .plan-count b{font-size:20px;color:var(--warn)}

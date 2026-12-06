@@ -1029,6 +1029,53 @@ function renderStats() {
 
 /* ---------------- 画面: ホーム ---------------- */
 
+/* ---------------- 勉強計画（本物の日付で動く） ---------------- */
+// 令和8年度後期（CBT）：科目A 2027/2/20〜3/2、科目B 2027/3/16〜3/28（12/6 相談スレッドで決めた計画）
+const PLAN = {
+  examA: '2027-02-20', examB: '2027-03-16',
+  weekdayMin: 60, weekendMin: 120,
+  phases: [
+    { until: '2027-01-11', name: '午前Ⅱを1周＋土曜に午後1問',
+      weekday: '午前Ⅱ（セキュリティ・ネットワーク）を中心に。「大規模インシデント」で1回分ずつ、または分野別の「🛡攻撃者との攻防」「🌐ネットワーク障害」', saturday: '事件ファイルを1問' },
+    { until: '2027-02-19', name: '午前Ⅰ＋午前Ⅱの間違い直し',
+      weekday: '「朝のアラート」と分野別の任務で午前Ⅰの範囲を。間違えた問題は「検証ラボ」で', saturday: '2月13日ごろに模試（科目A-1・A-2）', mockFrom: '2027-02-13' },
+    { until: '2027-03-15', name: '午後に集中（週2問）＋模試',
+      weekday: '事件ファイルを週2問。合間に検証ラボで午前の復習', saturday: '模試（科目B）' },
+    { until: '2027-03-28', name: '科目B本番期間', weekday: '新しいことはせず、間違えた問題の見直しだけ', saturday: '体調を整える' },
+  ],
+};
+function daysUntil(dateStr) {
+  return Math.ceil((new Date(dateStr + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 86400000);
+}
+function todayStudyMin(p) {
+  const t = todayStr();
+  let sec = 0;
+  for (const h of p.history) {
+    if (!h.at || todayStr(new Date(h.at)) !== t) continue;
+    sec += h.mode === 'case' ? 180 : Math.min(Number(h.sec) || 0, 300);  // 事件ファイルの設問は1問3分とみなす
+  }
+  for (const m of p.mockLog || []) if (m.at && todayStr(new Date(m.at)) === t) sec += m.sec || 0;
+  return Math.round(sec / 60);
+}
+function planHtml(p) {
+  const today = todayStr();
+  const phase = PLAN.phases.find(x => today <= x.until);
+  if (!phase) return '';
+  const dow = new Date().getDay();
+  const weekend = dow === 0 || dow === 6;
+  const goal = weekend ? PLAN.weekendMin : PLAN.weekdayMin;
+  const done = todayStudyMin(p);
+  const a = daysUntil(PLAN.examA), b = daysUntil(PLAN.examB);
+  return `
+    <div class="card plan-card">
+      <div class="plan-count">${a > 0 ? `科目Aまで <b>${a}</b>日` : '科目A 受験期間'}　／　${b > 0 ? `科目Bまで <b>${b}</b>日` : '科目B 受験期間'}</div>
+      <div class="small">今日のノルマ（${weekend ? '休日' : '平日'}）：<b>${done}</b> / ${goal}分 ${done >= goal ? '✅ 達成！' : ''}</div>
+      <div class="bar"><span style="width:${Math.min(100, done / goal * 100)}%"></span></div>
+      <div class="small" style="margin-top:6px">📅 今の時期：<b>${esc(phase.name)}</b>（〜${esc(phase.until.slice(5).replace('-', '/'))}）</div>
+      <div class="small muted">今日やること：${esc(dow === 6 ? phase.saturday : phase.weekday)}</div>
+    </div>`;
+}
+
 function renderHome() {
   const p = S.player;
   const r = roleOf(p.role);
@@ -1087,6 +1134,7 @@ function renderHome() {
       </div>
     </div>
 
+    ${planHtml(p)}
     <button class="btn" data-go="select">任務を受ける</button>
     <button class="btn secondary" data-go="shop">🛒 ショップ（貯金 ${man(p.savings)}）</button>
     <button class="btn secondary" data-go="house">🏠 住まいを選ぶ（家賃 ${man(homeOf(p).rent)}/月）</button>
