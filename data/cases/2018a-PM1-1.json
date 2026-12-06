@@ -1,0 +1,356 @@
+{
+ "id": "2018a-PM1-1",
+ "exam": "2018年度秋期",
+ "part": "午後Ⅰ",
+ "number": 1,
+ "title": "IoT機器のメモリ破壊",
+ "theme": "スタックバッファオーバフローの仕組み（リターンアドレスの書換え、DEP、Return-to-libc）、SSPのcanary、ASLR・PIE、Automatic Fortificationの限界、コンパイラ依存の対策",
+ "aim": "多くのアプリケーションで脆弱性情報が報告されるが，開発者だけでなくユーザ企業のセキュリティ担当者もそのリスクの程度を推定できることが必要である。本問では，バッファオーバフロー脆弱性（メモリ破壊脆弱性）の仕組みと対策について知っておくべき内容を問う。（IPA 出題趣旨を要約）",
+ "source": "IPA 平成30年度秋期 情報処理安全確保支援士試験 午後Ⅰ 問1",
+ "cast": {
+  "hero": "あなた（U社 開発部・X主任の役）",
+  "n": "開発部のL部長",
+  "boss": "開発部のL部長",
+  "exec": "U社の経営層"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "U社はSSP・ASLR・PIE・DEP・Automatic Fortificationを全て採用し、ポインタでの直接操作を禁じるコーディングスタンダードも作った。\nL部長は「仕組みが分かっているから、穴も見えたね」と言った。",
+  "mid": "対策技術は入れたが、SSPを使えないコンパイラで作った製品が混ざっていた。その機種だけ攻撃が成立すると報告された。\nL部長から「開発環境もそろえないとね」と言われた。",
+  "bad": "「DEPがあるから大丈夫」と他の対策を見送った。発売後、Return-to-libc攻撃で機器が乗っ取られた。\nあなたは経営層に呼ばれた。"
+ },
+ "scenes": [
+  {
+   "title": "スタックを書き換える",
+   "bg": "office",
+   "pages": [
+    "2018a-PM1-02.png",
+    "2018a-PM1-03.png"
+   ],
+   "story": "IoT機器メーカのU社。オリンピックに向けてIoT機器のリスクが高まると見て、開発部のL部長とX主任（あなた）がセキュリティ対策技術を調べることになった。まずは学習用のプログラムVulnで、スタックバッファオーバフローの仕組みを確認する。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "strcpyでd[100]にbをコピーしている。bが長すぎたらどうなる？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "d[100]の先まで上書きされて、リターンアドレスまで届きます。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1・図2を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018a-P1-1-1",
+     "label": "設問1(1)",
+     "prompt": "空欄a〜d。不正なデータで[a]が書き換えられると、foo終了時にshellコードへ処理が移る。DEP回避のため[b]中のコードや[c]領域のVulnの断片コードを使う。[a]を[b]関数の先頭アドレスに書き換える[d]攻撃もある。",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a リターンアドレスX／b ライブラリ／c テキスト／d Return-to-libc",
+       "correct": true,
+       "result": "「関数が終わると戻り先のアドレスへ跳ぶ。そこをライブラリ関数（systemなど）に向ければ、DEPがあっても実行できる。それがReturn-to-libc」。"
+      },
+      {
+       "text": "a ベースポインタレジスタ保存値／b ライブラリ／c ヒープ／d ROP",
+       "correct": false,
+       "result": "処理の移り先を決めるのはリターンアドレス。ヒープは実行可能なコードの置き場所ではない。"
+      },
+      {
+       "text": "a リターンアドレスX／b テキスト／c ライブラリ／d ROP",
+       "correct": false,
+       "result": "bとcが逆。「関数の先頭アドレス」で関数を呼び出すのはライブラリ関数で、それがReturn-to-libc。"
+      },
+      {
+       "text": "a リターンアドレスX／b ヒープ／c データ／d Return-to-libc",
+       "correct": false,
+       "result": "ヒープやデータ領域はDEPで実行禁止になる。"
+      }
+     ],
+     "answer": "a キ（リターンアドレスX）　b カ（ライブラリ）　c ウ（テキスト）　d ア（Return-to-libc）",
+     "explanation": "スタックバッファオーバフローではリターンアドレスを書き換えて処理を乗っ取る。DEPでスタック上のコードが実行できなくても、既にある実行可能なコード（ライブラリやテキスト領域）を使えば攻撃できる。ライブラリ関数を呼ぶのがReturn-to-libc、断片コードをつなぐのがROP。",
+     "hint": "関数が終わったとき、次にどこへ跳ぶかを決めている値は？"
+    },
+    {
+     "id": "2018a-P1-1-2",
+     "label": "設問1(2)",
+     "prompt": "空欄あ。リターンアドレスXが[あ]に書き換えられると、shellコードへ処理が移る。図2のアドレス㋐〜㋔のどれ？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "㋒ bffff29d",
+       "correct": true,
+       "result": "「shellコードはスタックのbffff29dから始まっている。戻り先をそこにすれば、shellコードが動く」。"
+      },
+      {
+       "text": "㋑ bffff2bc",
+       "correct": false,
+       "result": "これはshellコードの領域の上端付近。先頭のアドレスに跳ばないとshellコードは正しく動かない。"
+      },
+      {
+       "text": "㋓ bffdf000",
+       "correct": false,
+       "result": "これはスタック領域の下端で、shellコードの位置ではない。"
+      },
+      {
+       "text": "㋔ 08048350",
+       "correct": false,
+       "result": "これはテキスト領域のVulnの位置。"
+      }
+     ],
+     "answer": "㋒（bffff29d）",
+     "explanation": "図2で、shellコードはスタック領域の㋒（bffff29d）から入っている。リターンアドレスをこのアドレスに書き換えれば、fooの終了時にshellコードへ処理が移る。講評では(2)・(3)の正答率が低かった。",
+     "hint": "図2で「shellコードが入っている」行の先頭アドレスは？"
+    },
+    {
+     "id": "2018a-P1-1-3",
+     "label": "設問1(3)",
+     "prompt": "下線①。shellコードへの遷移があっても、DEPが機能していると攻撃は成功しない。その理由は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "shellコードがDEPで実行禁止にされているスタック領域にあるから",
+       "correct": true,
+       "result": "「DEPはデータ用の領域（スタックやヒープ）でのコード実行を禁止する。shellコードはスタックの上にあるので実行できない」。"
+      },
+      {
+       "text": "DEPがリターンアドレスの書換えを検知するから",
+       "correct": false,
+       "result": "書換えの検知はSSPの役割。DEPは書き換えられても実行を止める仕組み。"
+      },
+      {
+       "text": "DEPがスタックの位置をランダムにするから",
+       "correct": false,
+       "result": "ランダム化はASLRの役割。"
+      },
+      {
+       "text": "DEPがstrcpyを安全な関数に置き換えるから",
+       "correct": false,
+       "result": "それはAutomatic Fortification。"
+      }
+     ],
+     "answer": "shellコードがDEPで実行禁止にされているスタック領域にあるから",
+     "explanation": "DEP（データ実行防止）は、スタックやヒープなどデータ用の領域を実行不可にする。shellコードがスタック上にある限り、処理を移しても実行されない。だから攻撃者は実行可能な既存のコードを使う手口に移った。",
+     "hint": "DEPは、どの領域での実行を禁止する？"
+    }
+   ]
+  },
+  {
+   "title": "M対策技術を調べる",
+   "bg": "meeting",
+   "pages": [
+    "2018a-PM1-04.png",
+    "2018a-PM1-05.png"
+   ],
+   "story": "X主任（あなた）は、メモリ破壊攻撃への対策技術を表1にまとめた。DEP、SSP、ASLR、PIE、Automatic Fortification。それぞれ得意な攻撃と苦手な攻撃がある。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "SSPは、canaryという値でオーバフローを見つけるんだったね。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "はい。canaryを推測されたら、Return-to-libcは防げません。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表1と〔M対策技術の動作概要〕を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018a-P1-1-4",
+     "label": "設問2(1)",
+     "prompt": "空欄e・f。SSPでは[e]が挿入され、上書きされたら攻撃と判断する。[e]を推測されても、ライブラリ関数のアドレス推定を困難にする[f]が有効。e・fは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "e canary／f ASLR",
+       "correct": true,
+       "result": "「canaryはリターンアドレスの手前に置く見張りの値。ASLRはライブラリなどの配置をランダムにして、関数のアドレスを分からなくする」。"
+      },
+      {
+       "text": "e canary／f PIE",
+       "correct": false,
+       "result": "PIEはテキスト領域もランダムにする技術。ライブラリ関数のアドレス推定を難しくするのはASLR。"
+      },
+      {
+       "text": "e ベースポインタ／f DEP",
+       "correct": false,
+       "result": "SSPが挿入するのはcanary。DEPはアドレス推定とは関係ない。"
+      },
+      {
+       "text": "e リターンアドレス／f ASLR",
+       "correct": false,
+       "result": "リターンアドレスは元からある値で、SSPが挿入するものではない。"
+      }
+     ],
+     "answer": "e canary　f ASLR",
+     "explanation": "SSPは関数呼出し時にcanaryを置き、関数終了時に値が変わっていたら停止する。canaryを推測されて回避されても、ASLRでライブラリの配置がランダムなら、攻撃者は関数のアドレスが分からずReturn-to-libcが難しい。ただしASLRはテキスト領域には効かないので、PIEを併用する。",
+     "hint": "表1で「ライブラリ」をランダムに配置する技術は？"
+    },
+    {
+     "id": "2018a-P1-1-5",
+     "label": "設問2(2)",
+     "prompt": "空欄g。Vulnの場合、Automatic Fortificationによって、ライブラリ関数[g]を安全な関数に置き換えることで、バッファオーバフローの原因を排除できる。gは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "strcpy",
+       "correct": true,
+       "result": "「strcpyはコピー先のサイズを見ずにコピーする。境界チェック付きの関数に置き換えれば、d[100]をはみ出さない」。"
+      },
+      {
+       "text": "fprintf",
+       "correct": false,
+       "result": "17行目のfprintfは書式が固定で、オーバフローの原因ではない。"
+      },
+      {
+       "text": "main",
+       "correct": false,
+       "result": "mainは関数の名前で、ライブラリ関数ではない。"
+      },
+      {
+       "text": "err_out",
+       "correct": false,
+       "result": "err_outはVulnの中で作られた関数。"
+      }
+     ],
+     "answer": "strcpy",
+     "explanation": "7行目のstrcpy(d, b)は、bの長さを確認せずにd[100]へコピーする。Automatic Fortificationはコンパイル時に、こうした脆弱なライブラリ関数を境界チェック付きの関数に置き換える。",
+     "hint": "図1で、コピー先のサイズを確認しないライブラリ関数は？"
+    }
+   ]
+  },
+  {
+   "title": "対策技術の落とし穴",
+   "bg": "meeting",
+   "pages": [
+    "2018a-PM1-04.png",
+    "2018a-PM1-05.png"
+   ],
+   "story": "L部長とX主任（あなた）は、表1の技術の制約を確かめた。Automatic Fortificationでは排除できないケースがあり、SSPも開発環境によっては問題になることが分かった。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "worried",
+     "text": "ライブラリ関数を使わずに、自分でメモリをコピーしていたら？"
+    },
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "置き換える関数がないので、Automatic Fortificationは効きません。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 下線②・③を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018a-P1-1-6",
+     "label": "設問3(1)",
+     "prompt": "下線②。図1のプログラムで、Automatic Fortificationでは排除できないケースに当たる処理の行番号と、排除できない理由は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "16行目／ポインタを使って直接メモリ操作しているから",
+       "correct": true,
+       "result": "「16行目はwhile文でポインタを動かしながら1文字ずつs1にコピーしている。ライブラリ関数を使っていないので、置き換えようがない」。"
+      },
+      {
+       "text": "7行目／strcpyはコンパイラが認識できないから",
+       "correct": false,
+       "result": "7行目のstrcpyはまさに置換えの対象で、排除できる。"
+      },
+      {
+       "text": "17行目／fprintfの書式が可変だから",
+       "correct": false,
+       "result": "書式は固定の\"Error : %s\"で、オーバフローの原因ではない。"
+      },
+      {
+       "text": "9行目／err_outの引数のサイズが分からないから",
+       "correct": false,
+       "result": "9行目は関数を呼んでいるだけ。実際にあふれるのは16行目のコピー処理。"
+      }
+     ],
+     "answer": "行番号：16行目／理由：ポインタを使って直接メモリ操作しているから",
+     "explanation": "16行目は errmsg のポインタを進めながら s1[100] に1文字ずつコピーしており、終端まで長さを確認しない。ライブラリ関数を使っていないので、Automatic Fortificationは置き換えられない。講評では、理由を正しく理解していない解答が多かった。",
+     "hint": "図1で、ライブラリ関数を使わずにバッファへ書き込んでいる行は？"
+    },
+    {
+     "id": "2018a-P1-1-7",
+     "label": "設問3(2)",
+     "prompt": "下線③。SSPを適用してコンパイルしていたソースコードを、別の開発環境でコンパイルすると問題になる場合がある。どんな問題で、どんな開発環境の場合？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "問題：メモリ破壊攻撃を防げないこと／環境：SSPを適用できないコンパイラを利用する開発環境",
+       "correct": true,
+       "result": "「SSPはコンパイラの機能。ソースに脆弱性が残ったまま、SSPのないコンパイラでビルドしたら、守りがなくなる」。"
+      },
+      {
+       "text": "問題：コンパイルエラーになること／環境：C++のコンパイラ",
+       "correct": false,
+       "result": "SSPはコンパイラのオプションで、ソースを変えるものではない。エラーになるわけではない。"
+      },
+      {
+       "text": "問題：実行速度が遅くなること／環境：32ビットOS",
+       "correct": false,
+       "result": "速度は「問題」の本質ではない。脆弱性が防げなくなることが問題。"
+      },
+      {
+       "text": "問題：canaryの値が固定になること／環境：Linux以外のOS",
+       "correct": false,
+       "result": "OSの違いではなく、コンパイラがSSPに対応しているかどうか。"
+      }
+     ],
+     "answer": "問題：メモリ破壊攻撃を防げないこと／開発環境：SSPを適用できないコンパイラを利用する開発環境",
+     "explanation": "SSPはコンパイラが関数にcanaryのチェックを組み込む仕組み。ソースコード自体の脆弱性は残っているので、SSPを適用できないコンパイラでビルドすると攻撃が成立してしまう。U社はLinux以外のOSも使う予定で、開発環境が変わる可能性がある。",
+     "hint": "SSPは、ソースコードとコンパイラのどちらの機能？"
+    }
+   ]
+  }
+ ]
+}
