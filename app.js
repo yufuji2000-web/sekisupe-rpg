@@ -2010,6 +2010,7 @@ function mockLoad() {
 }
 
 function mockStart() {
+  if ((S.mock || localStorage.getItem(MOCK_RUN_KEY)) && !confirm('中断中の模試は破棄されます。新しい模試を始めますか？')) return;
   const pool = document.getElementById('mockPool')?.value || 'all';
   const order = document.getElementById('mockOrder')?.value || 'field';
   const D = mockDef(S.mockType);
@@ -2097,9 +2098,9 @@ function renderMockMenu() {
         <div class="payday">${run.picks.filter(x => x !== null).length}/${run.qs.length}問回答${run.deadline ? '、' + mockClock(mockLeft(run)) : ''}</div>
         <button class="btn" data-mock-resume>続きから解く</button>
         <button class="btn ghost" data-mock-discard>中断中の模試を破棄する</button>
-        <p class="muted small">新しい模試は、続きを解き終えるか破棄すると始められます。</p>
       </div>
-    ` : `
+    ` : ''}
+    ${`
       <div class="meal-tabs">
         ${Object.values(MOCKS).map(x => `<button class="${x.type === D.type ? 'on' : ''}" data-mock-type="${x.type}">${esc(x.name)}</button>`).join('')}
       </div>
