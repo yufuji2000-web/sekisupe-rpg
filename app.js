@@ -1158,8 +1158,20 @@ function renderSelect() {
 
 /* ---------------- バトル ---------------- */
 
+// 一度出した問題は、そのあと最低30問は出さない（12/6 悠斗さん）。足りないときだけ古いものから戻す
+const REPEAT_GAP = 30;
+function spaced(pool, count) {
+  const recent = S.player.history.slice(-REPEAT_GAP).map(h => h.id);
+  const rs = new Set(recent);
+  const ok = pool.filter(q => !rs.has(q.id));
+  if (ok.length >= count) return ok;
+  const older = pool.filter(q => rs.has(q.id)).sort((a, b) => recent.lastIndexOf(a.id) - recent.lastIndexOf(b.id));
+  return ok.concat(older.slice(0, count - ok.length));
+}
+
 // 分野別の任務：まだ解いたことのない問題を優先し、足りなければ正答率の低い問題から（同じ正答率ならランダム）
 function pickPriority(pool, count) {
+  pool = spaced(pool, count);
   const stat = new Map();
   for (const h of S.player.history) {
     const v = stat.get(h.id) || { n: 0, ok: 0 };
@@ -1179,7 +1191,7 @@ function startBattle(modeKey, onlyId) {
   if (modeKey === 'practice') {
     qs = S.questions.filter(q => q.id === onlyId);
   } else if (modeKey === 'short') {
-    qs = shuffle(S.questions).slice(0, mode.count);
+    qs = shuffle(spaced(S.questions, mode.count)).slice(0, mode.count);
   } else if (modeKey === 'lab') {
     qs = labQuestions(mode.count);
   } else if (mode.theme) {
@@ -1838,7 +1850,8 @@ function labQuestions(count) {
   const last = new Map();
   for (const h of S.player.history) last.set(h.id, h.correct);
   const byId = new Map(S.questions.map(q => [q.id, q]));
-  const wrong = shuffle([...last].filter(([id, ok]) => !ok && byId.has(id)).map(([id]) => byId.get(id)));
+  const rs = new Set(S.player.history.slice(-REPEAT_GAP).map(h => h.id));
+  const wrong = shuffle([...last].filter(([id, ok]) => !ok && byId.has(id) && !rs.has(id)).map(([id]) => byId.get(id)));
   const picked = wrong.slice(0, count);
   if (picked.length < count) {
     const stat = {};
@@ -1850,7 +1863,7 @@ function labQuestions(count) {
       stat[f].n++; if (h.correct) stat[f].ok++;
     }
     const rate = f => stat[f] ? stat[f].ok / stat[f].n : 0.5;
-    const rest = shuffle(S.questions.filter(q => !picked.includes(q)))
+    const rest = shuffle(spaced(S.questions.filter(q => !picked.includes(q)), count - picked.length))
       .sort((a, b) => rate(a.field || '不明') - rate(b.field || '不明'));
     picked.push(...rest.slice(0, count - picked.length));
   }
