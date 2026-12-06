@@ -804,7 +804,7 @@ function renderHome() {
     ${p.spouse
       ? `<button class="btn secondary" data-go="life">💑 家族（${esc(p.spouse.name)}さん）</button>`
       : `<button class="btn secondary" data-go="life">💍 結婚${marriageCheck(p).every(c => c.ok) ? '（プロポーズできます！）' : 'の条件を見る'}</button>`}
-    <button class="btn secondary" data-go="mockmenu">📝 模試（科目A-1・本番形式）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
+    <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
@@ -1924,18 +1924,31 @@ function renderSlot() {
 
 /* ---------------- 描画とイベント ---------------- */
 
-/* ---------------- 模試（科目A-1・本番形式） ---------------- */
-// 本番と同じ30問・50分。途中で正誤は出さず、提出後にまとめて採点する。
+/* ---------------- 模試（支援士A-1・応用情報 午前） ---------------- */
+// 本番と同じ問題数・時間。途中で正誤は出さず、提出後にまとめて採点する。
 // 評価pt・ゲーム内の日付・お金は動かさない（成績は mockLog にだけ残す）。
-const MOCK = {
-  key: 'mock', name: '模試（科目A-1）', count: 30, minutes: 50, passRate: 0.6,
-  // 本番の午前Ⅰと同じ配分：テクノロジ17・マネジメント5・ストラテジ8
-  groups: [
-    { name: 'テクノロジ', n: 17, fields: ['基礎理論', 'コンピュータシステム', '開発技術', 'ネットワーク', 'データベース', 'セキュリティ'] },
-    { name: 'マネジメント', n: 5, fields: ['マネジメント'] },
-    { name: 'ストラテジ', n: 8, fields: ['ストラテジ', '法規'] },
-  ],
+const MOCK_TECH = ['基礎理論', 'コンピュータシステム', '開発技術', 'ネットワーク', 'データベース', 'セキュリティ'];
+const MOCKS = {
+  // 支援士の午前Ⅰ（科目A-1）：テクノロジ17・マネジメント5・ストラテジ8
+  sc: {
+    type: 'sc', name: '支援士 科目A-1', count: 30, minutes: 50, passRate: 0.6, times: [50, 40, 30, 0],
+    groups: [
+      { name: 'テクノロジ', n: 17, fields: MOCK_TECH },
+      { name: 'マネジメント', n: 5, fields: ['マネジメント'] },
+      { name: 'ストラテジ', n: 8, fields: ['ストラテジ', '法規'] },
+    ],
+  },
+  // 応用情報の午前（科目A）：80問・150分、テクノロジ50・マネジメント10・ストラテジ20
+  ap: {
+    type: 'ap', name: '応用情報 午前', count: 80, minutes: 150, passRate: 0.6, times: [150, 120, 90, 0],
+    groups: [
+      { name: 'テクノロジ', n: 50, fields: MOCK_TECH },
+      { name: 'マネジメント', n: 10, fields: ['マネジメント'] },
+      { name: 'ストラテジ', n: 20, fields: ['ストラテジ', '法規'] },
+    ],
+  },
 };
+function mockDef(x) { return MOCKS[(x && x.type) || x || 'sc'] || MOCKS.sc; }
 const MOCK_RUN_KEY = 'sekisupe-rpg-mock-run';
 const MOCK_FIELDS = ['基礎理論', 'コンピュータシステム', '開発技術', 'ネットワーク', 'データベース', 'セキュリティ', 'マネジメント', 'ストラテジ', '法規'];
 const MOCK_TIPS = {
@@ -1949,24 +1962,35 @@ const MOCK_TIPS = {
   'ストラテジ': '経営戦略（SWOT・PPM）、財務（損益分岐点）、品質管理の図、システム企画。用語の意味を一問一答で。',
   '法規': '著作権・個人情報保護法・不正アクセス禁止法・労働者派遣と請負の違い。似た法律の区別を整理。',
 };
-const MOCK_TIMES = [50, 40, 30, 0];  // 0 = 時間制限なし
 
 function mockPools() {
   const m = new Map();
   for (const q of S.mockQuestions || []) m.set(q.exam, (m.get(q.exam) || 0) + 1);
   return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([exam, n]) => ({ exam, n }));
 }
-function mockGroupOf(q) { return MOCK.groups.find(g => g.fields.includes(q.field)) || MOCK.groups[0]; }
+function mockGroupOf(q, D) { return D.groups.find(g => g.fields.includes(q.field)) || D.groups[0]; }
 
-function mockPick(pool, order) {
+function mockPick(pool, order, D) {
   const src = (S.mockQuestions || []).filter(q => pool === 'all' || q.exam === pool);
+  // 1回分まるごと（応用情報80問）なら本番そのままの問題・順番で出す
+  if (pool !== 'all' && src.length <= D.count) {
+    const all = [...src].sort((a, b) => a.number - b.number);
+    return order === 'random' ? shuffle(all) : all;
+  }
   let picked = [];
-  for (const g of MOCK.groups) picked = picked.concat(shuffle(src.filter(q => mockGroupOf(q) === g)).slice(0, g.n));
-  if (picked.length < MOCK.count) picked = picked.concat(shuffle(src.filter(q => !picked.includes(q))).slice(0, MOCK.count - picked.length));
-  picked = picked.slice(0, MOCK.count);
+  // 大分類（テクノロジ等）の中も、本番の比率どおり分野ごとに割り振る（セキュリティが偏らないように）
+  for (const g of D.groups) {
+    const inG = src.filter(q => mockGroupOf(q, D) === g);
+    const quota = g.fields.map(f => { const n = inG.filter(q => q.field === f).length; const x = inG.length ? g.n * n / inG.length : 0; return { f, n: Math.floor(x), r: x - Math.floor(x) }; });
+    let rest = Math.min(g.n, inG.length) - quota.reduce((t, x) => t + x.n, 0);
+    for (const x of shuffle([...quota]).sort((a, b) => b.r - a.r)) { if (rest <= 0) break; x.n++; rest--; }
+    for (const x of quota) picked = picked.concat(shuffle(inG.filter(q => q.field === x.f)).slice(0, x.n));
+  }
+  if (picked.length < D.count) picked = picked.concat(shuffle(src.filter(q => !picked.includes(q))).slice(0, D.count - picked.length));
+  picked = picked.slice(0, D.count);
   if (order === 'random') return shuffle(picked);
   // 本番と同じく分野順（テクノロジ→マネジメント→ストラテジ）に並べる
-  return picked.sort((a, b) => MOCK.groups.indexOf(mockGroupOf(a)) - MOCK.groups.indexOf(mockGroupOf(b)));
+  return picked.sort((a, b) => D.groups.indexOf(mockGroupOf(a, D)) - D.groups.indexOf(mockGroupOf(b, D)) || a.exam.localeCompare(b.exam) || a.number - b.number);
 }
 
 function mockSave() {
@@ -1988,11 +2012,12 @@ function mockLoad() {
 function mockStart() {
   const pool = document.getElementById('mockPool')?.value || 'all';
   const order = document.getElementById('mockOrder')?.value || 'field';
-  const minutes = Number(document.getElementById('mockTime')?.value ?? MOCK.minutes);
-  const qs = mockPick(pool, order);
-  if (qs.length < MOCK.count) return toast('模試に使える問題が足りません');
+  const D = mockDef(S.mockType);
+  const minutes = Number(document.getElementById('mockTime')?.value ?? D.minutes);
+  const qs = mockPick(pool, order, D);
+  if (qs.length < D.count) return toast('模試に使える問題が足りません');
   const now = Date.now();
-  S.mock = { pool, order, minutes, qs, picks: qs.map(() => null), marks: qs.map(() => false), index: 0, startedAt: now, deadline: minutes ? now + minutes * 60000 : null };
+  S.mock = { type: D.type, pool, order, minutes, qs, picks: qs.map(() => null), marks: qs.map(() => false), index: 0, startedAt: now, deadline: minutes ? now + minutes * 60000 : null };
   mockSave();
   go('mock');
   mockTimer();
@@ -2027,10 +2052,11 @@ function mockSubmit(timeUp) {
     if (!confirm(blank ? `まだ${blank}問が未回答です。提出しますか？` : '解答を提出して採点しますか？')) return;
   }
   stopTimer();
+  const D = mockDef(m);
   const items = m.qs.map((q, i) => ({ id: q.id, pick: m.picks[i], ok: m.picks[i] !== null && KANA[m.picks[i]] === q.answer }));
   const correct = items.filter(x => x.ok).length;
-  const groups = MOCK.groups.map(g => {
-    const its = items.filter((x, i) => mockGroupOf(m.qs[i]) === g);
+  const groups = D.groups.map(g => {
+    const its = items.filter((x, i) => mockGroupOf(m.qs[i], D) === g);
     return { name: g.name, ok: its.filter(x => x.ok).length, n: its.length };
   });
   const fields = MOCK_FIELDS.map(name => {
@@ -2038,9 +2064,9 @@ function mockSubmit(timeUp) {
     return { name, ok: its.filter(x => x.ok).length, n: its.length };
   }).filter(f => f.n);
   const entry = {
-    at: new Date().toISOString(), pool: m.pool, correct, total: items.length,
-    order: m.order || 'field', minutes: m.minutes ?? MOCK.minutes, fields,
-    pass: correct / items.length >= MOCK.passRate,
+    type: D.type, at: new Date().toISOString(), pool: m.pool, correct, total: items.length,
+    order: m.order || 'field', minutes: m.minutes ?? D.minutes, fields,
+    pass: correct / items.length >= D.passRate,
     sec: Math.round((Math.min(Date.now(), m.deadline || Infinity) - m.startedAt) / 1000),
     groups, items, timeUp: !!timeUp,
   };
@@ -2057,49 +2083,60 @@ function renderMockMenu() {
   const pools = mockPools();
   const run = S.mock || mockLoad();
   const log = S.player.mockLog;
+  const D = mockDef(S.mockType);
+  const g = D.groups.map(x => `${x.name}${x.n}`).join('・');
   return `
     <div class="topbar">
       <button class="btn ghost" data-go="home">← 戻る</button>
       <div class="title">模試</div>
       <span style="width:48px"></span>
     </div>
-    <div class="card mode-card">
-      <h2>📝 ${MOCK.name}</h2>
-      <p class="muted">本番と同じ${MOCK.count}問・${MOCK.minutes}分（時間は変えられます）。応用情報 2024・2025年度の午前から、本番の配分（テクノロジ17・マネジメント5・ストラテジ8）で出題します。<br>
-      解いている間は正解を表示しません。前の問題に戻って答えを変えられます。最後に提出すると、まとめて採点します。<br>
-      合格ラインは${Math.round(MOCK.passRate * 100)}%（${Math.ceil(MOCK.count * MOCK.passRate)}問）。結果では分野ごとの点数と、次に対策すべき分野を出します。評価pt・日付・お金は動きません。</p>
-      ${run ? `
-        <div class="payday">中断中の模試があります（${run.picks.filter(x => x !== null).length}/${run.qs.length}問回答${run.deadline ? '、' + mockClock(mockLeft(run)) : ''}）</div>
+    ${run ? `
+      <div class="card mode-card">
+        <h2>📝 中断中の模試：${esc(mockDef(run).name)}</h2>
+        <div class="payday">${run.picks.filter(x => x !== null).length}/${run.qs.length}問回答${run.deadline ? '、' + mockClock(mockLeft(run)) : ''}</div>
         <button class="btn" data-mock-resume>続きから解く</button>
         <button class="btn ghost" data-mock-discard>中断中の模試を破棄する</button>
-      ` : pools.length ? `
-        <label class="small muted" for="mockPool">出題範囲</label>
-        <select id="mockPool">
-          <option value="all">2024・2025年度の全部から（${pools.reduce((s, p) => s + p.n, 0)}問）</option>
-          ${pools.map(p => `<option value="${esc(p.exam)}">${esc(p.exam)}（${p.n}問）</option>`).join('')}
-        </select>
-        <label class="small muted" for="mockOrder">問題の並び</label>
-        <select id="mockOrder">
-          <option value="field">本番どおり（テクノロジ→マネジメント→ストラテジ）</option>
-          <option value="random">ランダム（分野がバラバラに出る）</option>
-        </select>
-        <label class="small muted" for="mockTime">時間制限</label>
-        <select id="mockTime">
-          ${MOCK_TIMES.map(t => `<option value="${t}">${t ? `${t}分${t === MOCK.minutes ? '（本番と同じ）' : ''}` : '制限なし（経過時間だけ表示）'}</option>`).join('')}
-        </select>
-        <button class="btn danger" data-mock-start>模試を始める</button>
-      ` : '<p class="small">模試用の問題がまだありません。</p>'}
-    </div>
+        <p class="muted small">新しい模試は、続きを解き終えるか破棄すると始められます。</p>
+      </div>
+    ` : `
+      <div class="meal-tabs">
+        ${Object.values(MOCKS).map(x => `<button class="${x.type === D.type ? 'on' : ''}" data-mock-type="${x.type}">${esc(x.name)}</button>`).join('')}
+      </div>
+      <div class="card mode-card">
+        <h2>📝 ${esc(D.name)}</h2>
+        <p class="muted">本番と同じ${D.count}問・${D.minutes}分（時間は変えられます）。応用情報 2024・2025年度の午前から、本番の配分（${g}）で出題します。${D.type === 'ap' ? '1回分を選ぶと、その回の80問を本番そのままで解けます。' : ''}<br>
+        解いている間は正解を表示しません。前の問題に戻って答えを変えられます。最後に提出すると、まとめて採点します。<br>
+        合格ラインは${Math.round(D.passRate * 100)}%（${Math.ceil(D.count * D.passRate)}問）。結果では分野ごとの点数と、次に対策すべき分野を出します。評価pt・日付・お金は動きません。</p>
+        ${pools.length ? `
+          <label class="small muted" for="mockPool">出題範囲</label>
+          <select id="mockPool">
+            <option value="all">2024・2025年度の全部から${D.count}問</option>
+            ${pools.map(p => `<option value="${esc(p.exam)}">${esc(p.exam)}${p.n <= D.count ? '（その回をまるごと）' : `から${D.count}問`}</option>`).join('')}
+          </select>
+          <label class="small muted" for="mockOrder">問題の並び</label>
+          <select id="mockOrder">
+            <option value="field">本番どおり（テクノロジ→マネジメント→ストラテジ）</option>
+            <option value="random">ランダム（分野がバラバラに出る）</option>
+          </select>
+          <label class="small muted" for="mockTime">時間制限</label>
+          <select id="mockTime">
+            ${D.times.map(t => `<option value="${t}">${t ? `${t}分${t === D.minutes ? '（本番と同じ）' : ''}` : '制限なし（経過時間だけ表示）'}</option>`).join('')}
+          </select>
+          <button class="btn danger" data-mock-start>模試を始める</button>
+        ` : '<p class="small">模試用の問題がまだありません。</p>'}
+      </div>
+    `}
     ${log.length ? `
       <div class="card">
         <h3>これまでの模試</h3>
         ${log.map((e, i) => ({ e, i })).reverse().map(({ e, i }) => `
           <button class="log-item mock-log" data-mock-view="${i}">
-            ${esc(e.at.slice(5, 10).replace('-', '/'))}　${e.correct}/${e.total}問（${Math.round(e.correct / e.total * 100)}%）
+            ${esc(e.at.slice(5, 10).replace('-', '/'))}　${esc(mockDef(e).name)}　${e.correct}/${e.total}問（${Math.round(e.correct / e.total * 100)}%）
             ${e.pass ? '<b class="ok">合格ライン到達</b>' : '<b class="ng">不合格</b>'} ›
           </button>`).join('')}
       </div>` : ''}
-    <p class="muted small">科目A-2・科目Bの模試は、支援士2024・25年度の問題を取り込んでから作れます。</p>
+    <p class="muted small">支援士の科目A-2・科目Bの模試は、支援士2024・25年度の問題を取り込んでから作れます。</p>
   `;
 }
 
@@ -2108,13 +2145,14 @@ function renderMock() {
   const q = m.qs[m.index];
   const done = m.picks.filter(x => x !== null).length;
   const left = mockLeft(m);
+  const D = mockDef(m);
   const choices = q.choices.map((c, i) => `
     <button class="choice ${m.picks[m.index] === i ? 'picked' : ''}" data-mock-pick="${i}">
       <span class="kana">${KANA[i]}</span><span>${esc(c)}</span></button>`).join('');
   const grid = m.qs.map((_, i) => `<button class="mock-cell ${m.picks[i] !== null ? 'done' : ''} ${m.marks[i] ? 'mark' : ''} ${i === m.index ? 'cur' : ''}" data-mock-go="${i}">${i + 1}</button>`).join('');
   return `
     <div class="battle-head">
-      <span>${esc(MOCK.name)}　問${m.index + 1} / ${m.qs.length}</span>
+      <span>${esc(D.name)}　問${m.index + 1} / ${m.qs.length}</span>
       <span id="mockTimer" class="timer ${left !== null && left <= 5 * 60000 ? 'low' : ''}">${mockClock(left)}</span>
     </div>
     <div class="card">
@@ -2145,10 +2183,11 @@ function mockFieldsOf(e, byId) {
   }).filter(f => f.n);
 }
 function mockFieldCard(e, byId) {
+  const D = mockDef(e);
   const fs = mockFieldsOf(e, byId);
   const rate = f => f.ok / f.n;
-  const weak = fs.filter(f => f.ok < f.n && rate(f) < MOCK.passRate).sort((a, b) => rate(a) - rate(b) || b.n - a.n);
-  const near = fs.filter(f => f.ok < f.n && rate(f) >= MOCK.passRate).sort((a, b) => rate(a) - rate(b));
+  const weak = fs.filter(f => f.ok < f.n && rate(f) < D.passRate).sort((a, b) => rate(a) - rate(b) || b.n - a.n);
+  const near = fs.filter(f => f.ok < f.n && rate(f) >= D.passRate).sort((a, b) => rate(a) - rate(b));
   const wrongIn = name => e.items.map((it, i) => ({ it, i, q: byId.get(it.id) })).filter(r => r.q && r.q.field === name && !r.it.ok);
   const advice = (f, strong) => `
     <div class="mock-advice">
@@ -2161,7 +2200,7 @@ function mockFieldCard(e, byId) {
       <h3>分野ごとの採点</h3>
       ${fs.map(f => `
         <div class="mock-field">
-          <span>${esc(f.name)}</span><span class="${rate(f) >= MOCK.passRate ? 'ok' : 'ng'}">${f.ok}/${f.n}</span>
+          <span>${esc(f.name)}</span><span class="${rate(f) >= D.passRate ? 'ok' : 'ng'}">${f.ok}/${f.n}</span>
           <div class="bar"><span style="width:${Math.round(rate(f) * 100)}%"></span></div>
         </div>`).join('')}
     </div>
@@ -2177,6 +2216,7 @@ function mockFieldCard(e, byId) {
 function renderMockResult() {
   const e = S.player.mockLog[S.mockResult];
   if (!e) return renderMockMenu();
+  const D = mockDef(e);
   const byId = new Map((S.mockQuestions || []).map(q => [q.id, q]));
   const f = S.mockFilter || 'all';
   const pct = Math.round(e.correct / e.total * 100);
@@ -2191,10 +2231,11 @@ function renderMockResult() {
     <div class="card">
       <table class="kv">
         <tr><td>正解</td><td>${e.correct} / ${e.total}問（${pct}%）</td></tr>
-        <tr><td>合格ライン</td><td>${Math.ceil(e.total * MOCK.passRate)}問（${Math.round(MOCK.passRate * 100)}%）</td></tr>
+        <tr><td>模試</td><td>${esc(D.name)}</td></tr>
+        <tr><td>合格ライン</td><td>${Math.ceil(e.total * D.passRate)}問（${Math.round(D.passRate * 100)}%）</td></tr>
         <tr><td>かかった時間</td><td>${Math.floor(e.sec / 60)}分${e.sec % 60}秒${e.timeUp ? '（時間切れ）' : ''}</td></tr>
         <tr><td>未回答</td><td>${e.items.filter(x => x.pick === null).length}問</td></tr>
-        <tr><td>条件</td><td>${e.order === 'random' ? 'ランダム順' : '本番どおりの順'}・${e.minutes === 0 ? '時間制限なし' : `${e.minutes || MOCK.minutes}分`}</td></tr>
+        <tr><td>条件</td><td>${e.order === 'random' ? 'ランダム順' : '本番どおりの順'}・${e.minutes === 0 ? '時間制限なし' : `${e.minutes || D.minutes}分`}</td></tr>
         ${e.groups.map(g => `<tr><td>${esc(g.name)}</td><td>${g.ok} / ${g.n}問</td></tr>`).join('')}
       </table>
     </div>
@@ -2222,6 +2263,7 @@ function renderMockResult() {
 
 function mockClick(d) {
   if ('mockStart' in d) return mockStart();
+  if (d.mockType) { S.mockType = d.mockType; return render(); }
   if ('mockResume' in d) { S.mock = S.mock || mockLoad(); if (!S.mock) return toast('続きを読み込めませんでした'); go('mock'); return mockTimer(); }
   if ('mockDiscard' in d) { if (confirm('中断中の模試を破棄しますか？')) { S.mock = null; mockSave(); render(); } return; }
   if (d.mockPick !== undefined) { S.mock.picks[S.mock.index] = Number(d.mockPick); mockSave(); return render(); }
