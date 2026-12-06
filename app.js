@@ -126,7 +126,8 @@ const RULES = {
   // 幸福度（0〜100）：いいご飯・昇進・結婚で上がり、飲み会はたまに下がる
   happyStart: 60,
   happyLow: 20,               // これ未満は「どんより」：獲得pt×0.9
-  happyHigh: 80,              // これ以上は「しあわせ」：任務成功のコインが2倍
+  happyHigh: 80,              // これ以上は「しあわせ」：獲得pt×1.1（12/6 コイン廃止にともない変更）
+  highHappyRate: 1.1,
   lowHappyRate: 0.9,
   drinkJoyUpChance: 0.75,     // 飲み会は75%で楽しい（+3〜+8）、25%でいやな思い（−3〜−8）
   payday: 25,             // 毎月25日が給料日
@@ -256,13 +257,11 @@ const MEAL_TIERS = [
 ];
 function mealTier(m) { return MEAL_TIERS.find(t => m.yen < t.max || t.max === Infinity).key; }
 
-// コインゲーム（インシデント・スロット）。コインは勉強でしか増えない
+// インシデント・スロット。貯金をかけて回す（12/6 悠斗さん：コインをやめて貯金で）
 const COIN = {
-  start: 10,
-  perCorrect: 1,          // 正解1問ごと
-  perSuccess: 5,          // 任務成功ごと
+  start: 0,
   spinsPerDay: 10,        // 1日に回せる回数（勉強時間を削らないため）
-  bets: [1, 2, 3],
+  bets: [1000, 5000, 10000],  // かける金額（円）
 };
 const REEL = [
   { s: '🐛', w: 6, pay: 3, name: 'バグ' },
@@ -707,7 +706,7 @@ function changeHappy(player, n) {
   player.happy = Math.min(100, Math.max(0, player.happy + n));
 }
 function happyLabel(h) {
-  return h < RULES.happyLow ? 'どんより（獲得pt×0.9）' : h >= RULES.happyHigh ? 'しあわせ（成功コイン2倍）' : 'ふつう';
+  return h < RULES.happyLow ? 'どんより（獲得pt×0.9）' : h >= RULES.happyHigh ? 'しあわせ（獲得pt×1.1）' : 'ふつう';
 }
 function hungerRate(h) {
   return h < RULES.hungerHungry ? RULES.hungryRate : h >= RULES.hungerFull ? RULES.fullRate : 1;
@@ -945,7 +944,7 @@ function renderHome() {
     <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・A-2・B／応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
-    <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
+    <button class="btn secondary" data-go="slot">🎰 インシデント・スロット</button>
 
     ${needBackup ? `<div class="card"><p class="small">しばらくバックアップしていません。記録が消えないように、週1回は書き出しておきましょう。</p><button class="btn secondary" data-go="backup">バックアップへ</button></div>` : ''}
 
@@ -1105,7 +1104,6 @@ function answer(pickIndex) {
   b.lastTimeout = timeout;
 
   if (isCorrect) {
-    S.player.coins += COIN.perCorrect;
     b.correct++;
     b.streak++;
     const pt = RULES.correctPt + (b.streak >= RULES.streakFrom ? RULES.streakBonusPt : 0);
@@ -1153,7 +1151,7 @@ function finishBattle(retreated) {
   const rate = b.correct / b.questions.length;
   const success = !retreated && !b.failedEarly && b.damage < RULES.damageMax && rate >= RULES.passRate;
 
-  const hRate = Math.round(hungerRate(p.hunger) * (p.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * (p.sick ? HEALTH.sickRate : 1) * 100) / 100;
+  const hRate = Math.round(hungerRate(p.hunger) * (p.happy < RULES.happyLow ? RULES.lowHappyRate : p.happy >= RULES.happyHigh ? RULES.highHappyRate : 1) * (p.sick ? HEALTH.sickRate : 1) * 100) / 100;
   const wasSick = p.sick;
   p.sick = false;
   const res = applyMission(p, b.mode, success, Math.round(b.answerPt * hRate));
@@ -1161,7 +1159,6 @@ function finishBattle(retreated) {
   res.sick = wasSick;
   const time = advanceGameTime(p, b.mode.key);
   if (!retreated && b.correct === b.questions.length) time.perfect = givePerfect(p, b.mode.key);
-  if (success) p.coins += COIN.perSuccess * (p.happy >= RULES.happyHigh ? 2 : 1);
   moodAfterMission(p, res, success, time);
   const entry = {
     at: new Date().toISOString(),
@@ -1319,7 +1316,6 @@ function caseSubmit() {
   r.damage = ch.correct
     ? Math.max(0, r.damage + RULES.damageCorrect)
     : Math.min(RULES.damageMax, r.damage + RULES.damageWrong);
-  if (ch.correct) S.player.coins += COIN.perCorrect;
   r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before, aided: r.hint || r.removed !== null });
   S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined, g: S.player.gameDays });
   savePlayer();
@@ -1339,7 +1335,7 @@ function finishCase(retreated) {
   const rate = total ? correct / total : 0;
   const success = !retreated && r.damage < RULES.damageMax && rate >= RULES.passRate;
   const answerPt = r.results.reduce((sum, x) => sum + (x.correct ? (x.aided ? Math.floor(MODES.case.correctPt * AID_RATE) : MODES.case.correctPt) : 0), 0);
-  const hRate = Math.round(hungerRate(S.player.hunger) * (S.player.happy < RULES.happyLow ? RULES.lowHappyRate : 1) * (S.player.sick ? HEALTH.sickRate : 1) * 100) / 100;
+  const hRate = Math.round(hungerRate(S.player.hunger) * (S.player.happy < RULES.happyLow ? RULES.lowHappyRate : S.player.happy >= RULES.happyHigh ? RULES.highHappyRate : 1) * (S.player.sick ? HEALTH.sickRate : 1) * 100) / 100;
   const wasSick = S.player.sick;
   S.player.sick = false;
   const res = applyMission(S.player, MODES.case, success, Math.round(answerPt * hRate));
@@ -1347,7 +1343,6 @@ function finishCase(retreated) {
   res.sick = wasSick;
   const time = advanceGameTime(S.player, r.c.seminar ? 'seminar' : 'case');
   if (!retreated && total && correct === total) time.perfect = givePerfect(S.player, r.c.seminar ? 'seminar' : 'case');
-  if (success) S.player.coins += COIN.perSuccess * (S.player.happy >= RULES.happyHigh ? 2 : 1);
   moodAfterMission(S.player, res, success, time);
   const ending = retreated ? 'bad' : caseEnding(r.damage);
   const entry = {
@@ -2016,13 +2011,12 @@ function spin(bet) {
   if (p.savings < 0) return toast('借金中はスロット禁止！まずは返済を');
   if (S.slot?.spinning) return;
   if (!spinsLeft()) return toast('今日はもう回せません。また明日！');
-  if (p.coins < bet) return toast('コインが足りません。問題に正解するとたまります');
+  if (p.savings < bet / 10000) return toast('貯金が足りません');
   if (p.slotDay !== todayStr()) { p.slotDay = todayStr(); p.slotSpins = 0; }
   p.slotSpins++;
-  p.coins -= bet;
   const reels = [pickReel(), pickReel(), pickReel()];
   const out = slotOutcome(reels, bet);
-  p.coins += out.coins;
+  p.savings = Math.round((p.savings + (out.coins - bet) / 10000) * 100) / 100;
   const got = [];
   if (out.kind === 'three') changeHappy(p, 3);
   if (out.prize === 'forensic' || out.prize === 'both') { p.items.forensic++; got.push('🔍 フォレンジック1回分'); }
@@ -2045,12 +2039,12 @@ function renderSlot() {
   const p = S.player;
   const st = S.slot;
   const left = spinsLeft();
-  let msg = 'ベットするコインを選んでスタート';
+  let msg = 'かける金額を選んでスタート';
   if (st && !st.spinning) {
     const o = st.out;
-    if (o.kind === 'three') msg = `🎉 ${esc(o.sym.name)}が3つそろった！ +${o.coins}コイン${st.got.length ? `<br>${st.got.join('・')}を手に入れた！` : ''}`;
-    else if (o.kind === 'two') msg = `2つそろった。+${o.coins}コイン（ベット分が戻った）`;
-    else msg = 'はずれ…';
+    if (o.kind === 'three') msg = `🎉 ${esc(o.sym.name)}が3つそろった！ +${yen(o.coins)}${st.got.length ? `<br>${st.got.join('・')}を手に入れた！` : ''}`;
+    else if (o.kind === 'two') msg = `2つそろった。${yen(o.coins)}が戻った`;
+    else msg = `はずれ…（−${yen(st.bet)}）`;
   } else if (st && st.spinning) msg = '…';
   const shown = st ? st.reels.map(r => (st.spinning ? '❔' : r.s)) : ['🛡', '🔑', '🐛'];
   return `
@@ -2061,7 +2055,7 @@ function renderSlot() {
     </div>
     <div class="card slot-card">
       <div class="stat-grid">
-        <div class="stat"><div class="label">コイン</div><div class="value">🪙 ${p.coins}</div></div>
+        <div class="stat"><div class="label">貯金</div><div class="value">${man(p.savings)}</div></div>
         <div class="stat"><div class="label">今日あと</div><div class="value">${left}回</div></div>
       </div>
       <div class="reels ${st && !st.spinning && st.out.kind === 'three' ? 'win' : ''}">
@@ -2069,14 +2063,14 @@ function renderSlot() {
       </div>
       <p class="slot-msg">${msg}</p>
       <div class="bet-row">
-        ${COIN.bets.map(b => `<button class="btn" data-spin="${b}" ${(st && st.spinning) || !left || p.coins < b ? 'disabled' : ''}>🪙${b}枚</button>`).join('')}
+        ${COIN.bets.map(b => `<button class="btn" data-spin="${b}" ${(st && st.spinning) || !left || p.savings < b / 10000 ? 'disabled' : ''}>💴${yen(b)}</button>`).join('')}
       </div>
     </div>
     <div class="card small">
-      <b>配当（3つそろい・かけた枚数×）</b>
+      <b>配当（3つそろい・かけた金額×）</b>
       <table class="kv">${REEL.slice().reverse().map(r => `<tr><td>${r.s}${r.s}${r.s}</td><td>×${r.pay}${r.prize === 'forensic' ? '＋🔍フォレンジック' : r.prize === 'book' ? '＋📘専門書' : r.prize === 'both' ? '＋🔍📘両方' : ''}</td></tr>`).join('')}
-      <tr><td>2つそろい</td><td>かけた枚数が戻る</td></tr></table>
-      <p class="muted">コインは問題に1問正解で+${COIN.perCorrect}、任務成功で+${COIN.perSuccess}。1日${COIN.spinsPerDay}回まで。</p>
+      <tr><td>2つそろい</td><td>かけた金額が戻る</td></tr></table>
+      <p class="muted">貯金から払います。1日${COIN.spinsPerDay}回まで。借金中は回せません。長く続けると、だいたい負けるようにできています。</p>
     </div>
   `;
 }
