@@ -55,6 +55,7 @@ const RULES = {
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
   mealWeeksPerMonth: 4,
+  baseFood: 3,            // 毎月25日に引かれる普段の食費（万円・結婚後は2人分）
   hungerPerMission: { practice: 0, short: 15, lab: 15, seminar: 15, long: 30, case: 30 },
   hungerHungry: 30,       // これ未満は空腹：獲得pt×0.8
   hungerFull: 80,         // これ以上は満腹：獲得pt×1.1
@@ -381,8 +382,9 @@ function advanceGameTime(player, modeKey) {
     if (cal.day === RULES.payday) {
       const rent = 0;
       const living = player.spouse ? MARRIAGE.livingCost : 0;
+      const food = RULES.baseFood * (player.spouse ? MARRIAGE.mealMultiplier : 1);
       const interest = player.savings < 0 ? Math.round(-player.savings * RULES.debtInterest * 100) / 100 : 0;
-      player.savings += monthly - rent - living - interest;
+      player.savings += monthly - rent - living - food - interest;
       if (interest) { debtNotes.push(`💸 借金の利息 −${man(interest)}（幸福度 −5）`); changeHappy(player, -5); }
       if (player.savings < -monthly * RULES.debtEvictMonths) {
         const ok = player.spouse ? HOMES.find(h => MARRIAGE.coupleHomes.includes(h.key)) : HOMES[0];
@@ -391,7 +393,7 @@ function advanceGameTime(player, modeKey) {
           debtNotes.push(`🏚 借金がふくらみ、${ok.name}に引っ越すことになった`);
         }
       }
-      pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, living, home: homeOf(player).name });
+      pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, living, food, home: homeOf(player).name });
     }
     // 賞与は6月・12月の末日。評価期間は6月分が1〜6月、12月分が7〜12月の正答率
     if (cal.day === 30 && RULES.bonusMonths.includes(cal.month)) {
@@ -1307,7 +1309,7 @@ function renderResult() {
       ${(r.time.drinks || []).map(x => `<div class="payday">🍻 ${esc(x.label)}、${esc(x.what)}！ <b>−${yen(x.yen)}</b>${x.mood ? `<br><span class="small ${x.joy < 0 ? 'ng' : ''}">${esc(x.mood)}（幸福度 ${x.joy > 0 ? '+' : ''}${x.joy}）</span>` : ''}</div>`).join('')}
       ${(r.time.moods || []).map(x => `<div class="payday small">😊 ${esc(x)}</div>`).join('')}
       ${(r.time.debtNotes || []).map(x => `<div class="payday debt">${esc(x)}</div>`).join('')}
-      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b> ${x.living ? ` <span class="small muted">（生活費 −${man(x.living)}）</span>` : ''}</div>`).join('')}
+      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b>  <span class="small muted">（${x.food ? `食費 −${man(x.food)}` : ''}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
       ${(r.time.rents || []).map(x => `<div class="payday">🏠 ${esc(x.label)}、${esc(x.home)}の家賃 <b>−${man(x.rent)}</b></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
@@ -1625,6 +1627,7 @@ function mealHtml(r) {
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
           <span class="small muted">${m.yen ? yen(mealCost(m, r)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
       </div>
+      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選ぶのは外食やごほうびご飯です。</p>
       ${mealWeeks(r) > 1 ? `<p class="small muted" style="margin-top:6px">1か月たったので、1か月分（${mealWeeks(r)}週間分）の食費です</p>` : ''}
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
