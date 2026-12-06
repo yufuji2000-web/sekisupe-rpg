@@ -38,7 +38,7 @@ const LIFE_BAD = [
 // 健康度：ご飯の内容で上下し、低いと病気になりやすい（12/6 悠斗さん案）
 const HEALTH = {
   start: 70,
-  // ご飯の値段帯ごとの健康度の増減（12/6 悠斗さん：安いご飯はマイナス）。家の手料理は安くても体にいい
+  // 健康度の増減は MEALS の h で決める（下の tier は h がないときの予備）
   tier: { cheap: -3, mid: 1, high: 2, lux: 3 },
   meal: { home: 3 },
   weeklyRecover: 1,   // 1週間ごとに少しだけ自然に回復
@@ -57,7 +57,7 @@ const SICK = [
   { icon: '🦷', what: '歯が痛くなって歯医者へ',     yen: 4000,  joy: -4, heal: 5 },
 ];
 const SICK_BAD = { icon: '🏥', what: 'インフルエンザで寝込み、点滴を受けた', yen: 15000, joy: -12, heal: 25 };
-function mealHealth(m) { return HEALTH.meal[m.key] ?? HEALTH.tier[mealTier(m)] ?? 0; }
+function mealHealth(m) { return m.h ?? HEALTH.meal[m.key] ?? HEALTH.tier[mealTier(m)] ?? 0; }
 function healthLabel(h) { return h < 20 ? 'ボロボロ（とても病気になりやすい）' : h < HEALTH.low ? '不健康（病気になりやすい）' : h >= 80 ? '元気いっぱい' : 'ふつう'; }
 
 const LIFE_LUCKY = [
@@ -224,31 +224,47 @@ const MARRIAGE = {
 
 // ご飯タイム（値段は円）
 const MEALS = [
-  { key: 'skip',     name: '食べない',             yen: 0,     fill: 0,   icon: '💨', joy: -3, always: true },
-  { key: 'home',     name: '家で手料理',           yen: 800,   fill: 25,  icon: '🍳', joy: 5, married: true, always: true },
-  { key: 'onigiri',  name: 'コンビニおにぎり',     yen: 300,   fill: 10,  icon: '🍙', joy: 0, always: true },
-  { key: 'cupmen',   name: 'カップ麺',             yen: 250,   fill: 10,  icon: '🍜', joy: 0 },
-  { key: 'pan',      name: '菓子パンとコーヒー',   yen: 400,   fill: 10,  icon: '🥐', joy: 1 },
-  { key: 'bento',    name: 'コンビニ弁当',         yen: 600,   fill: 20,  icon: '🍱', joy: 1 },
-  { key: 'gyudon',   name: '牛丼',                 yen: 600,   fill: 20,  icon: '🍚', joy: 1 },
-  { key: 'soba',     name: '立ち食いそば',         yen: 500,   fill: 15,  icon: '🥢', joy: 1 },
-  { key: 'curry',    name: 'カレーライス',         yen: 800,   fill: 25,  icon: '🍛', joy: 2 },
-  { key: 'ramen',    name: 'ラーメン',             yen: 1000,  fill: 25,  icon: '🍜', joy: 3 },
-  { key: 'burger',   name: 'ハンバーガーセット',   yen: 800,   fill: 20,  icon: '🍔', joy: 2 },
-  { key: 'teishoku', name: '定食屋',               yen: 1200,  fill: 30,  icon: '🍱', joy: 3 },
-  { key: 'pasta',    name: 'パスタ',               yen: 1300,  fill: 25,  icon: '🍝', joy: 3 },
-  { key: 'tonkatsu', name: 'とんかつ定食',         yen: 1500,  fill: 35,  icon: '🐷', joy: 4 },
-  { key: 'gyoza',    name: '町中華（餃子セット）', yen: 1100,  fill: 30,  icon: '🥟', joy: 3 },
-  { key: 'pizza',    name: 'ピザのデリバリー',     yen: 3000,  fill: 35,  icon: '🍕', joy: 5 },
-  { key: 'izakaya',  name: 'ひとり居酒屋',         yen: 3000,  fill: 30,  icon: '🏮', joy: 5 },
-  { key: 'unagi',    name: 'うな重',               yen: 4500,  fill: 40,  icon: '🐟', joy: 8 },
-  { key: 'yakiniku', name: '焼肉',                 yen: 5000,  fill: 50,  icon: '🥩', joy: 10 },
-  { key: 'tempura',  name: '天ぷら屋',             yen: 6000,  fill: 40,  icon: '🍤', joy: 10 },
-  { key: 'buffet',   name: 'ホテルのビュッフェ',   yen: 8000,  fill: 60, icon: '🍽', joy: 12 },
-  { key: 'steak',    name: '高級ステーキ',         yen: 12000, fill: 55,  icon: '🥩', joy: 15 },
-  { key: 'sushi',    name: '回らないお寿司',       yen: 20000, fill: 60, icon: '🍣', joy: 20 },
-  { key: 'french',   name: 'フレンチのフルコース', yen: 30000, fill: 55,  icon: '🍷', joy: 25 },
-  { key: 'kaiseki',  name: '料亭の懐石',           yen: 40000, fill: 60, icon: '🎎', joy: 30 },
+  // h=健康度の増減。ガッツリ系は幸福度が高いが健康度−、ヘルシー系は幸福度そのまま〜少し下がるが健康度＋（12/6 悠斗さん）
+  { key: 'skip',     name: '食べない',             yen: 0,     fill: 0,   icon: '💨', joy: -3, h: 0, always: true },
+  { key: 'home',     name: '家で手料理',           yen: 800,   fill: 25,  icon: '🍳', joy: 5, h: 3, married: true, always: true },
+  // 安い
+  { key: 'onigiri',  name: 'コンビニおにぎり',     yen: 300,   fill: 10,  icon: '🍙', joy: 0, h: -2, always: true },
+  { key: 'cupmen',   name: 'カップ麺',             yen: 250,   fill: 10,  icon: '🍜', joy: 1, h: -3 },
+  { key: 'pan',      name: '菓子パンとコーヒー',   yen: 400,   fill: 10,  icon: '🥐', joy: 1, h: -2 },
+  { key: 'bento',    name: 'コンビニ弁当',         yen: 600,   fill: 20,  icon: '🍱', joy: 1, h: -1 },
+  { key: 'gyudon',   name: '牛丼',                 yen: 600,   fill: 20,  icon: '🍚', joy: 2, h: -2 },
+  { key: 'soba',     name: '立ち食いそば',         yen: 500,   fill: 15,  icon: '🥢', joy: 1, h: 0 },
+  { key: 'natto',    name: '納豆ご飯と味噌汁（自炊）', yen: 300, fill: 15, icon: '🍚', joy: -1, h: 2 },
+  { key: 'salad',    name: 'サラダチキンとサラダ', yen: 500,   fill: 10,  icon: '🥗', joy: -1, h: 2 },
+  { key: 'banana',   name: 'バナナとヨーグルト',   yen: 250,   fill: 10,  icon: '🍌', joy: 0, h: 1 },
+  // 普通
+  { key: 'curry',    name: 'カレーライス',         yen: 800,   fill: 25,  icon: '🍛', joy: 3, h: -2 },
+  { key: 'ramen',    name: 'ラーメン',             yen: 1000,  fill: 25,  icon: '🍜', joy: 4, h: -3 },
+  { key: 'burger',   name: 'ハンバーガーセット',   yen: 800,   fill: 20,  icon: '🍔', joy: 3, h: -3 },
+  { key: 'teishoku', name: '定食屋',               yen: 1200,  fill: 30,  icon: '🍱', joy: 2, h: 1 },
+  { key: 'pasta',    name: 'パスタ',               yen: 1300,  fill: 25,  icon: '🍝', joy: 3, h: -1 },
+  { key: 'tonkatsu', name: 'とんかつ定食',         yen: 1500,  fill: 35,  icon: '🐷', joy: 4, h: -2 },
+  { key: 'gyoza',    name: '町中華（餃子セット）', yen: 1100,  fill: 30,  icon: '🥟', joy: 3, h: -2 },
+  { key: 'fish',     name: '焼き魚定食',           yen: 1000,  fill: 25,  icon: '🐟', joy: 0, h: 3 },
+  { key: 'bowl',     name: 'サラダボウル',         yen: 1200,  fill: 20,  icon: '🥗', joy: 0, h: 3 },
+  { key: 'nabe',     name: '野菜たっぷり鍋',       yen: 900,   fill: 25,  icon: '🍲', joy: 1, h: 3 },
+  // 高い
+  { key: 'pizza',    name: 'ピザのデリバリー',     yen: 3000,  fill: 35,  icon: '🍕', joy: 6, h: -3 },
+  { key: 'izakaya',  name: 'ひとり居酒屋',         yen: 3000,  fill: 30,  icon: '🏮', joy: 6, h: -3 },
+  { key: 'unagi',    name: 'うな重',               yen: 4500,  fill: 40,  icon: '🐟', joy: 8, h: 1 },
+  { key: 'yakiniku', name: '焼肉',                 yen: 5000,  fill: 50,  icon: '🥩', joy: 10, h: -3 },
+  { key: 'tempura',  name: '天ぷら屋',             yen: 6000,  fill: 40,  icon: '🍤', joy: 9, h: -2 },
+  { key: 'buffet',   name: 'ホテルのビュッフェ',   yen: 8000,  fill: 60, icon: '🍽', joy: 12, h: -3 },
+  { key: 'gozen',    name: '季節の和食御膳',       yen: 3000,  fill: 35,  icon: '🍱', joy: 1, h: 4 },
+  { key: 'yakuzen',  name: '薬膳料理',             yen: 4000,  fill: 35,  icon: '🌿', joy: 0, h: 5 },
+  { key: 'bistro',   name: '野菜中心のビストロ',   yen: 5000,  fill: 40,  icon: '🥦', joy: 2, h: 4 },
+  // 超高級
+  { key: 'steak',    name: '高級ステーキ',         yen: 12000, fill: 55,  icon: '🥩', joy: 15, h: -3 },
+  { key: 'sushi',    name: '回らないお寿司',       yen: 20000, fill: 60, icon: '🍣', joy: 20, h: 1 },
+  { key: 'french',   name: 'フレンチのフルコース', yen: 30000, fill: 55,  icon: '🍷', joy: 25, h: -2 },
+  { key: 'kaiseki',  name: '料亭の懐石',           yen: 40000, fill: 60, icon: '🎎', joy: 30, h: 2 },
+  { key: 'shojin',   name: '精進料理のコース',     yen: 12000, fill: 45,  icon: '🍵', joy: 3, h: 6 },
+  { key: 'organic',  name: 'オーガニックのコース', yen: 20000, fill: 50,  icon: '🌱', joy: 5, h: 6 },
 ];
 // ランク分け（1人分の値段で決まる）
 const MEAL_TIERS = [
@@ -589,7 +605,7 @@ function advanceGameTime(player, modeKey) {
     }
     const pick = a => a[Math.floor(Math.random() * a.length)];
     if (d % 7 === 1 && Math.random() < (player.happy < RULES.happyLow ? BINGE.stressChance : BINGE.chance)) {
-      const m = pick(MEALS.filter(x => x.fill && mealTier(x) === 'lux'));
+      const m = pick(MEALS.filter(x => x.fill && mealTier(x) === 'lux' && x.joy >= 10));
       const y = mealYen(m);
       player.savings = Math.round((player.savings - y / 10000) * 100) / 100;
       player.hunger = Math.min(100, player.hunger + m.fill);
@@ -1915,9 +1931,9 @@ function mealHtml(r) {
       <div class="meal-grid">
         ${mealLineup(r).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) || p.hunger >= 100 ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}${mealHealth(m) ? ` 🩺${mealHealth(m) > 0 ? '+' : ''}${mealHealth(m)}` : ''}</span></button>`).join('')}
+          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy ? ` 😊${m.joy > 0 ? '+' : ''}${m.joy}` : ''}${mealHealth(m) ? ` 🩺${mealHealth(m) > 0 ? '+' : ''}${mealHealth(m)}` : ''}</span></button>`).join('')}
       </div>
-      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。🩺は健康度の増減で、安いご飯ばかりだと下がります。健康度が低いと病気になりやすくなります。</p>
+      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。😊は幸福度、🩺は健康度の増減です。ガッツリ系は幸福度が上がるけど健康度が下がり、ヘルシー系はその逆です。健康度が低いと病気になりやすくなります。</p>
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
     </div>`;
