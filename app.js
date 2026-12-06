@@ -843,6 +843,22 @@ function qStats(id) {
   return { n: hs.length, ok, rate: Math.round((ok / hs.length) * 100), lastCorrect: !!last.correct, lastAt: last.at };
 }
 
+// 直近の正解数：各問題の「最後に解いたとき」が正解なら1問と数える（前に正解でも、最後が不正解なら数えない）
+function lastResultMap() {
+  const m = new Map();
+  for (const h of S.player.history) m.set(h.id, !!h.correct);
+  return m;
+}
+function recentStats(ids, lm = lastResultMap()) {
+  const n = ids.length;
+  const ok = ids.filter(id => lm.get(id) === true).length;
+  const tried = ids.filter(id => lm.has(id)).length;
+  return { n, ok, tried, pct: n ? Math.round(ok / n * 100) : 0 };
+}
+function recentHtml(st) {
+  return `<span class="small muted">直近の正解 <b>${st.ok}</b>/${st.n}問（${st.pct}%）・挑戦済み ${st.tried}問</span>`;
+}
+
 function qStatsHtml(st) {
   if (!st) return '<div class="qstat new">はじめての問題</div>';
   return `<div class="qstat">前回 ${st.lastCorrect ? '<b class="ok">○ 正解</b>' : '<b class="ng">× 不正解</b>'}（${esc((st.lastAt || '').slice(5, 10).replace('-', '/'))}）　これまで ${st.ok}/${st.n}回正解（${st.rate}%）</div>`;
@@ -1049,6 +1065,7 @@ function renderHome() {
 
 function renderSelect() {
   const exams = examsA2();
+  const lm = lastResultMap();
   const total = S.questions.length;
   return `
     <div class="topbar">
@@ -1061,14 +1078,15 @@ function renderSelect() {
     <div class="card mode-card">
       <h2>🌅 ${MODES.short.name}</h2>
       <p class="muted">${MODES.short.sub}。1問${MODES.short.seconds}秒。<br>成功 +${MODES.short.successPt}pt ／ 失敗 ${MODES.short.failPt}pt</p>
+      <p>${recentHtml(recentStats(S.questions.map(q => q.id), lm))}</p>
       <button class="btn" data-start="short" ${total ? '' : 'disabled'}>出動する</button>
     </div>
 
     <div class="card mode-card">
       <h2>🎯 分野別の任務</h2>
       <p class="muted">1つの分野にしぼった10問。場面もその分野に合わせます。1問60秒、7日進みます。<br>成功 +30pt ／ 失敗 −50pt</p>
-      ${THEMES.map(t => { const n = S.questions.filter(q => t.fields.includes(q.field)).length; return `
-        <button class="btn secondary theme-btn" data-start="${t.key}" ${n >= 10 ? '' : 'disabled'}>${t.icon} ${esc(t.name)}<br><span class="small muted">${esc(t.area)}（${n}問から）</span></button>`; }).join('')}
+      ${THEMES.map(t => { const ids = S.questions.filter(q => t.fields.includes(q.field)).map(q => q.id); const st = recentStats(ids, lm); return `
+        <button class="btn secondary theme-btn" data-start="${t.key}" ${ids.length >= 10 ? '' : 'disabled'}>${t.icon} ${esc(t.name)}<br><span class="small muted">${esc(t.area)}</span><br>${recentHtml(st)}</button>`; }).join('')}
     </div>
 
     <div class="card mode-card">
@@ -1077,7 +1095,7 @@ function renderSelect() {
       ${exams.length ? `
         <label class="small muted" for="exam">出題する回</label>
         <select id="exam">
-          ${exams.map(e => `<option value="${esc(e.exam)}">${esc(e.exam)}（${e.n}問）</option>`).join('')}
+          ${exams.map(e => { const st = recentStats(S.questions.filter(q => q.section === 'A-2' && q.exam === e.exam).map(q => q.id), lm); return `<option value="${esc(e.exam)}">${esc(e.exam)}　直近の正解 ${st.ok}/${st.n}問（${st.pct}%）</option>`; }).join('')}
         </select>
         <button class="btn danger" data-start="long">覚悟して出動する</button>
       ` : `<p class="small">科目A-2の問題がまだ取り込まれていません。</p>`}
@@ -1089,7 +1107,7 @@ function renderSelect() {
       ${S.cases.length ? `
         <label class="small muted" for="caseSel">事件</label>
         <select id="caseSel">
-          ${playableCases().map(c => `<option value="${esc(c.id)}">${c.seminar ? '🎟 セミナー' : `${esc(c.exam)} ${c.part || '午後'}問${c.number}`}「${esc(c.title)}」</option>`).join('')}
+          ${playableCases().map(c => { const st = recentStats(caseQuestions(c).map(q => q.id), lm); return `<option value="${esc(c.id)}">${c.seminar ? '🎟 セミナー' : `${esc(c.exam)} ${c.part || '午後'}問${c.number}`}「${esc(c.title)}」${st.tried ? `　${st.ok}/${st.n}` : '　未挑戦'}</option>`; }).join('')}
         </select>
         <button class="btn" data-case-start>捜査を始める</button>
       ` : `<p class="small">事件ファイルがまだありません。</p>`}
