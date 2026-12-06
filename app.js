@@ -69,7 +69,9 @@ const RULES = {
   perfectBonus: { short: 2, lab: 2, seminar: 3, long: 10, case: 10 },
   // 飲み会：ゲーム内の1週間ごとに25%（だいたい月1回）。4月の歓迎会と12月の忘年会は必ずある
   drinkChancePerWeek: 0.25,
-  happyMonthlyDecay: 10,    // 毎月1日に幸福度が下がる（ごほうびで取り戻す）
+  happyMonthlyDecay: 10,
+  happyFail: 5,             // 任務に失敗したとき
+  happyFailRookie: 2,       // 新人の間は小さめ    // 毎月1日に幸福度が下がる（ごほうびで取り戻す）
   lifeFunChancePerWeek: 0.3,  // ごほうびイベント（借金中はなし）
   lifeBadChancePerWeek: 0.06, // ハプニング
   lifeLuckyChancePerWeek: 0.03,
@@ -368,6 +370,12 @@ function moodAfterMission(player, res, success, time) {
   const rv = time.review;
   if (rv && rv.after > rv.before) { changeHappy(player, 10); notes.push('昇進して幸福度 +10'); }
   else if (rv && rv.after < rv.before) { changeHappy(player, -10); notes.push('降格して幸福度 −10'); }
+  if (!success) {
+    const rookie = (rv ? rv.before : player.role) <= 1;
+    const down = rookie ? RULES.happyFailRookie : RULES.happyFail;
+    changeHappy(player, -down);
+    notes.push(`任務に失敗して落ちこんだ（幸福度 −${down}${rookie ? '・新人なので小さめ' : ''}）`);
+  }
   if (time.perfect) { changeHappy(player, 3); notes.push('全問正解で幸福度 +3'); }
   if (time.birthday) { changeHappy(player, 5); notes.push('誕生日で幸福度 +5'); }
   time.moods = notes;
