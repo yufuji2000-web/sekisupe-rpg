@@ -69,6 +69,7 @@ const RULES = {
   perfectBonus: { short: 2, lab: 2, seminar: 3, long: 10, case: 10 },
   // 飲み会：ゲーム内の1週間ごとに25%（だいたい月1回）。4月の歓迎会と12月の忘年会は必ずある
   drinkChancePerWeek: 0.25,
+  happyMonthlyDecay: 10,    // 毎月1日に幸福度が下がる（ごほうびで取り戻す）
   lifeFunChancePerWeek: 0.3,  // ごほうびイベント（借金中はなし）
   lifeBadChancePerWeek: 0.06, // ハプニング
   lifeLuckyChancePerWeek: 0.03,
@@ -430,6 +431,7 @@ function advanceGameTime(player, modeKey) {
       const rent = homeOf(player).rent;
       player.savings -= rent;
       rents.push({ label: `${cal.month}月1日`, rent, home: homeOf(player).name });
+      changeHappy(player, -RULES.happyMonthlyDecay);
     }
     if (cal.day === RULES.payday) {
       const rent = 0;
@@ -1363,7 +1365,7 @@ function renderResult() {
       ${(r.time.moods || []).map(x => `<div class="payday small">😊 ${esc(x)}</div>`).join('')}
       ${(r.time.debtNotes || []).map(x => `<div class="payday debt">${esc(x)}</div>`).join('')}
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b>  <span class="small muted">（${x.food ? `食費 −${man(x.food)}` : ''}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
-      ${(r.time.rents || []).map(x => `<div class="payday">🏠 ${esc(x.label)}、${esc(x.home)}の家賃 <b>−${man(x.rent)}</b></div>`).join('')}
+      ${(r.time.rents || []).map(x => `<div class="payday">🏠 ${esc(x.label)}、${esc(x.home)}の家賃 <b>−${man(x.rent)}</b><br><span class="small muted">新しい月、なんとなく気分が下がった（幸福度 −${RULES.happyMonthlyDecay}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
       ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
     </div>` : ''}
