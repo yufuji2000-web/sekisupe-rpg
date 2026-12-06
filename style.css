@@ -214,3 +214,7 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .meal-tabs { display: flex; gap: 6px; margin-top: 10px; }
 .meal-tabs button { flex: 1; padding: 8px 0; border-radius: 10px; border: 1px solid #2b3a5c; background: #0b1222; color: inherit; font: inherit; font-size: 14px; }
 .meal-tabs button.on { background: var(--accent, #4c9aff); border-color: transparent; color: #fff; font-weight: 700; }
+.list-row { display: flex; gap: 10px; width: 100%; text-align: left; padding: 10px 4px; border: 0; border-bottom: 1px solid #22304d;
+  background: none; color: inherit; font: inherit; }
+.list-row .mark { width: 18px; flex: none; font-size: 16px; }
+.list-row .body { flex: 1; }

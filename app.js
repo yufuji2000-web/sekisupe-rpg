@@ -30,7 +30,7 @@ const RULES = {
   damageMax: 100,
   passRate: 0.6,
   // ゲーム内の時間：任務を1つ終えるごとに進む（30日で1か月、月が変わると給料日）
-  daysPerMission: { short: 7, lab: 7, seminar: 7, long: 30, case: 30 },
+  daysPerMission: { practice: 0, short: 7, lab: 7, seminar: 7, long: 30, case: 30 },
   startMonth: 4,          // 入社1年目の4月から始まる
   startAge: 22,           // 入社時（1年目の4月）の年齢
   birthday: [6, 28],      // 主人公の誕生日（この日を過ぎると1つ年を取る）
@@ -54,7 +54,7 @@ const RULES = {
   payday: 25,             // 毎月25日が給料日
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
-  hungerPerMission: { short: 15, lab: 15, seminar: 15, long: 30, case: 30 },
+  hungerPerMission: { practice: 0, short: 15, lab: 15, seminar: 15, long: 30, case: 30 },
   hungerHungry: 30,       // これ未満は空腹：獲得pt×0.8
   hungerFull: 80,         // これ以上は満腹：獲得pt×1.1
   hungryRate: 0.8,
@@ -82,6 +82,10 @@ const MODES = {
     key: 'case', name: '事件ファイル', sub: '科目B・記述式のシチュエーション',
     successPt: 100, failPt: -50, demoteOnFail: false,
     correctPt: 20,
+  },
+  practice: {
+    key: 'practice', name: '1問だけ練習', sub: '問題一覧から選んだ1問',
+    count: 1, seconds: 120, successPt: 0, failPt: 0, demoteOnFail: false,
   },
   lab: {
     key: 'lab', name: '検証ラボ', sub: '間違えた問題・苦手分野を10問',
@@ -340,7 +344,7 @@ function givePerfect(player, modeKey) {
 
 // 任務を終えたらゲーム内の時間を進め、25日に給料、1日に家賃、月末に賞与
 function advanceGameTime(player, modeKey) {
-  const days = RULES.daysPerMission[modeKey] || 7;
+  const days = RULES.daysPerMission[modeKey] ?? 7;
   const ageBefore = gameAge(player.gameDays);
   const start = player.gameDays;
   player.gameDays += days;
@@ -405,7 +409,7 @@ function advanceGameTime(player, modeKey) {
   }
   player.savings = Math.round(player.savings * 100) / 100;
   const hungerBefore = player.hunger;
-  player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] || 15));
+  player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] ?? 15));
   return { days, pays, rents, drinks, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
 }
 
@@ -568,6 +572,78 @@ function qStatsHtml(st) {
   return `<div class="qstat">前回 ${st.lastCorrect ? '<b class="ok">○ 正解</b>' : '<b class="ng">× 不正解</b>'}（${esc((st.lastAt || '').slice(5, 10).replace('-', '/'))}）　これまで ${st.ok}/${st.n}回正解（${st.rate}%）</div>`;
 }
 
+function renderList() {
+  const sec = S.listSec || 'A-1';
+  const state = S.listState || 'all';
+  const items = [];
+  if (sec === 'B') {
+    for (const c of playableCases()) for (const q of caseQuestions(c)) {
+      items.push({ id: q.id, title: `${c.seminar ? 'セミナー' : `${c.exam} 午後問${c.number}`} ${q.label}`, sub: q.prompt, caseId: c.id, st: qStats(q.id) });
+    }
+  } else {
+    for (const q of S.questions.filter(x => x.section === sec).sort((a, b) => a.exam.localeCompare(b.exam) || a.number - b.number)) {
+      items.push({ id: q.id, title: `${q.exam} 問${q.number}`, sub: `${q.field || ''}　${q.question.slice(0, 40)}…`, st: qStats(q.id) });
+    }
+  }
+  const shown = items.filter(it => state === 'all' || (state === 'new' && !it.st) || (state === 'wrong' && it.st && !it.st.lastCorrect));
+  const tab = (key, label, cur, attr) => `<button class="${cur === key ? 'on' : ''}" ${attr}="${key}">${label}</button>`;
+  return `
+    <div class="topbar">
+      <button class="btn ghost" data-go="home">← 戻る</button>
+      <div class="title">問題一覧</div>
+      <span style="width:48px"></span>
+    </div>
+    <div class="meal-tabs">${tab('A-1', '午前Ⅰ', sec, 'data-list-sec')}${tab('A-2', '午前Ⅱ', sec, 'data-list-sec')}${tab('B', '午後', sec, 'data-list-sec')}</div>
+    <div class="meal-tabs" style="margin-bottom:10px">${tab('all', `すべて`, state, 'data-list-state')}${tab('new', '未挑戦', state, 'data-list-state')}${tab('wrong', '前回×', state, 'data-list-state')}</div>
+    <p class="small muted">${shown.length}問 ／ ${sec === 'B' ? '事件ファイルの設問。タップで内容を見る' : 'タップで問題と解説を見る・1問だけ解ける'}</p>
+    <div class="card">
+      ${shown.map(it => `
+        <button class="list-row" ${sec === 'B' ? `data-qview="case:${esc(it.caseId)}:${esc(it.id)}"` : `data-qview="${esc(it.id)}"`}>
+          <span class="mark">${!it.st ? '<span class="muted">－</span>' : it.st.lastCorrect ? '<b style="color:var(--good)">○</b>' : '<b style="color:var(--bad)">×</b>'}</span>
+          <span class="body"><b>${esc(it.title)}</b>${it.st ? ` <span class="small muted">${it.st.ok}/${it.st.n}回（${it.st.rate}%）</span>` : ''}<br><span class="small muted">${esc(it.sub)}</span></span>
+        </button>`).join('') || '<p class="small muted">該当する問題はありません</p>'}
+    </div>`;
+}
+
+function renderQView() {
+  const key = S.qview || '';
+  const back = `<div class="topbar"><button class="btn ghost" data-go="list">← 一覧へ</button><div class="title">問題</div><span style="width:48px"></span></div>`;
+  if (key.startsWith('case:')) {
+    const [, cid, qid] = key.split(':');
+    const c = S.cases.find(x => x.id === cid);
+    const q = c && caseQuestions(c).find(x => x.id === qid);
+    if (!q) return back;
+    const correct = q.choices.find(x => x.correct);
+    return `${back}
+      <div class="card">
+        <div class="qmeta">${esc(c.seminar ? 'セミナー' : `${c.exam} 午後問${c.number}`)} ${esc(q.label)}「${esc(c.title)}」</div>
+        ${qStatsHtml(qStats(q.id))}
+        <div class="question">${esc(q.prompt)}</div>
+        ${S.qviewShow ? `
+          <p class="small muted">正しい対応</p><div class="explain" style="border:1px solid var(--good)">${esc(correct.text)}</div>
+          <p class="small muted">${c.seminar ? '模範解答' : 'IPAの解答例'}</p><div class="explain"><b>${esc(q.answer)}</b></div>
+          <div class="explain"><span class="ai-badge">AI生成の解説・誤りの可能性あり</span><p class="small" style="white-space:pre-wrap">${esc(q.explanation || '')}</p></div>
+        ` : '<button class="btn secondary" data-qshow>答えと解説を見る</button>'}
+        <p class="small muted">事件ファイルは場面の流れの中で解く形式です。任務選択から「${esc(c.title)}」を選んでください。</p>
+      </div>`;
+  }
+  const q = S.questions.find(x => x.id === key);
+  if (!q) return back;
+  return `${back}
+    <div class="card">
+      <div class="qmeta">${esc(q.exam)} 科目${esc(q.section)} 問${esc(q.number)}${q.field ? `・${esc(q.field)}` : ''}</div>
+      ${qStatsHtml(qStats(q.id))}
+      <div class="question">${esc(q.question)}</div>
+      ${q.figure ? `<a href="figures/${encodeURIComponent(q.figure)}" target="_blank" rel="noopener"><img class="figure" src="figures/${encodeURIComponent(q.figure)}" alt="問題の図表"></a>` : ''}
+      ${q.choices.map((c, i) => `<div class="choice ${S.qviewShow && KANA[i] === q.answer ? 'correct' : ''}"><span class="kana">${KANA[i]}</span><span>${esc(c)}</span></div>`).join('')}
+      <button class="btn" data-practice="${esc(q.id)}">この1問を解く（制限時間なし・ptは動かない）</button>
+      ${S.qviewShow ? `
+        <p class="small">正解は <b>${esc(q.answer)}</b></p>
+        <div class="explain"><span class="ai-badge">AI生成の解説・誤りの可能性あり</span><p class="small" style="white-space:pre-wrap">${esc(q.explanation || '解説はまだありません。')}</p></div>
+      ` : '<button class="btn secondary" data-qshow>答えと解説を見る</button>'}
+    </div>`;
+}
+
 function renderStats() {
   const p = S.player;
   const caseQ = new Map();
@@ -662,6 +738,7 @@ function renderHome() {
     ${p.spouse
       ? `<button class="btn secondary" data-go="life">💑 家族（${esc(p.spouse.name)}さん）</button>`
       : `<button class="btn secondary" data-go="life">💍 結婚${marriageCheck(p).every(c => c.ok) ? '（プロポーズできます！）' : 'の条件を見る'}</button>`}
+    <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット（🪙${p.coins}）</button>
 
@@ -736,10 +813,12 @@ function renderSelect() {
 
 /* ---------------- バトル ---------------- */
 
-function startBattle(modeKey) {
+function startBattle(modeKey, onlyId) {
   const mode = MODES[modeKey];
   let qs;
-  if (modeKey === 'short') {
+  if (modeKey === 'practice') {
+    qs = S.questions.filter(q => q.id === onlyId);
+  } else if (modeKey === 'short') {
     qs = shuffle(S.questions).slice(0, mode.count);
   } else if (modeKey === 'lab') {
     qs = labQuestions(mode.count);
@@ -789,6 +868,7 @@ function beginQuestion() {
 
 function startTimer() {
   stopTimer();
+  if (S.battle && S.battle.mode.key === 'practice') return;
   S.timerId = setInterval(() => {
     const b = S.battle;
     if (!b || b.answered) return stopTimer();
@@ -857,6 +937,12 @@ function nextQuestion() {
 function finishBattle(retreated) {
   stopTimer();
   const b = S.battle;
+  if (b.mode.key === 'practice') {
+    // 1問練習：評価・時間・お金は動かさず、問題の画面に戻る
+    S.battle = null;
+    S.qviewShow = true;
+    return go('qview');
+  }
   const p = S.player;
   const answeredCount = retreated ? b.index + (b.answered ? 1 : 0) : (b.failedEarly ? b.index + 1 : b.questions.length);
   const rate = b.correct / b.questions.length;
@@ -939,7 +1025,7 @@ function renderBattle() {
   return `
     <div class="battle-head">
       <span>${esc(b.mode.name)}　${b.index + 1} / ${b.questions.length}問</span>
-      <span id="timer" class="timer ${left <= 10 ? 'low' : ''}">${b.answered ? '' : `残り ${left}秒`}</span>
+      <span id="timer" class="timer ${left <= 10 ? 'low' : ''}">${b.answered || b.mode.key === "practice" ? "" : `残り ${left}秒`}</span>
     </div>
     <div class="battle-head"><span>被害ゲージ</span><span>${b.damage} / 100</span></div>
     <div class="bar damage" style="margin-bottom:12px"><span style="width:${b.damage}%"></span></div>
@@ -1770,6 +1856,8 @@ function render() {
     shop: renderShop,
     slot: renderSlot,
     stats: renderStats,
+    list: renderList,
+    qview: renderQView,
     house: renderHouse,
     life: renderLife,
   };
@@ -1785,6 +1873,14 @@ document.addEventListener('click', (e) => {
   const d = t.dataset;
   if (d.go) return go(d.go);
   if (d.start) return startBattle(d.start);
+  if (d.practice) return startBattle('practice', d.practice);
+  if (d.qview) { S.qview = d.qview; S.qviewShow = false; return go('qview'); }
+  if ('qshow' in d) { S.qviewShow = true; return render(); }
+  if (d.listSec || d.listState) {
+    if (d.listSec) S.listSec = d.listSec;
+    if (d.listState) S.listState = d.listState;
+    return render();
+  }
   if (d.pick !== undefined) return answer(Number(d.pick));
   if ('next' in d) return nextQuestion();
   if (d.flag) return toggleFlag(d.flag);
