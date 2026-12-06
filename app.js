@@ -48,6 +48,8 @@ const HEALTH = {
   low: 40,            // これ未満は「不健康」
   sickRate: 0.9,      // 病気になったあとの次の任務は獲得pt×0.9
 };
+// たまに暴飲暴食で、超高級なご飯を勝手に食べてしまう（ストレスがたまっていると起きやすい）
+const BINGE = { chance: 0.02, stressChance: 0.06, health: -5, lines: ['仕事のストレスで、気づいたら', 'ボーナスを待ちきれず、勢いで', '「今日くらいいいよね」と、つい'] };
 const SICK = [
   { icon: '🤧', what: '風邪をひいて通院',           yen: 3000,  joy: -5, heal: 10 },
   { icon: '🤢', what: '胃腸炎で通院',               yen: 5000,  joy: -6, heal: 12 },
@@ -520,6 +522,15 @@ function advanceGameTime(player, modeKey) {
         mood: up ? DRINK_GOOD[Math.floor(Math.random() * DRINK_GOOD.length)] : DRINK_BAD[Math.floor(Math.random() * DRINK_BAD.length)] });
     }
     const pick = a => a[Math.floor(Math.random() * a.length)];
+    if (d % 7 === 1 && Math.random() < (player.happy < RULES.happyLow ? BINGE.stressChance : BINGE.chance)) {
+      const m = pick(MEALS.filter(x => x.fill && mealTier(x) === 'lux'));
+      const y = mealYen(m);
+      player.savings = Math.round((player.savings - y / 10000) * 100) / 100;
+      player.hunger = Math.min(100, player.hunger + m.fill);
+      player.health = Math.max(0, player.health + BINGE.health);
+      changeHappy(player, m.joy);
+      life.push({ label: `${cal.month}月${cal.day}日`, icon: m.icon, what: `暴飲暴食！${pick(BINGE.lines)}${m.name}を食べてしまった（満腹度 +${m.fill}・健康度 ${BINGE.health}）`, yen: y, joy: m.joy });
+    }
     if (d % 7 === 5) {
       const chance = HEALTH.sickChance.find(([max]) => player.health < max)[1];
       if (Math.random() < chance) {
