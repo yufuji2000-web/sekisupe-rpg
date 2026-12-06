@@ -10,6 +10,37 @@ const APP_ID = 'sekisupe-rpg';
 const SAVE_VERSION = 1;
 
 // 役職・年収・住まい（年収と住まいはゲーム内の演出）
+// 暮らしのイベント（金額は円）。fun=ごほうび（幸福度↑）、bad=ハプニング（幸福度↓）、lucky=ラッキー
+const LIFE_FIXED = [
+  { month: 5, day: 3,  icon: '🧳', what: 'GWに旅行',           yen: 30000, joy: 10 },
+  { month: 8, day: 13, icon: '🏖', what: '夏休みに旅行',       yen: 50000, joy: 12 },
+  { month: 12, day: 29, icon: '🚄', what: '年末に帰省',        yen: 20000, joy: 8 },
+];
+const LIFE_FUN = [
+  { icon: '🎬', what: '映画を観に行った',         yen: 2000,  joy: 4 },
+  { icon: '♨️', what: '日帰り温泉でのんびり',     yen: 3000,  joy: 5 },
+  { icon: '🧖', what: 'サウナでととのった',       yen: 1500,  joy: 3 },
+  { icon: '🎤', what: '友だちとカラオケ',         yen: 3000,  joy: 4 },
+  { icon: '👕', what: '新しい服を買った',         yen: 8000,  joy: 5 },
+  { icon: '🎮', what: '新作ゲームを買った',       yen: 7000,  joy: 6 },
+  { icon: '📚', what: 'マンガをまとめ買い',       yen: 4000,  joy: 4 },
+  { icon: '🎸', what: 'ライブに行った',           yen: 9000,  joy: 8 },
+  { icon: '⚽', what: 'スポーツ観戦に行った',     yen: 5000,  joy: 6 },
+  { icon: '💆', what: 'マッサージで疲れをとった', yen: 6000,  joy: 5 },
+];
+const LIFE_BAD = [
+  { icon: '👛', what: '財布を落とした…',             yen: [10000, 20000], joy: -10 },
+  { icon: '📱', what: 'スマホの画面が割れた…',       yen: 20000, joy: -8 },
+  { icon: '🤧', what: '風邪をひいて病院へ',           yen: 3000,  joy: -5 },
+  { icon: '🚲', what: '自転車がパンクした',           yen: 2000,  joy: -3 },
+  { icon: '☔', what: '傘を電車に忘れて買い直した',   yen: 1000,  joy: -2 },
+  { icon: '🚨', what: '駐輪違反で自転車を撤去された', yen: 5000,  joy: -6 },
+];
+const LIFE_LUCKY = [
+  { icon: '🎫', what: '宝くじが当たった！',     yen: -3000, joy: 5 },
+  { icon: '💰', what: '道で拾った財布を届けたらお礼をもらった', yen: -5000, joy: 6 },
+];
+
 const ROLES = [
   { step: 1, name: '新人アナリスト',           min: 0,    annual: 350,  monthly: 29,  home: '社員寮' },
   { step: 2, name: 'SOCアナリスト',            min: 300,  annual: 420,  monthly: 35,  home: '1Kアパート' },
@@ -38,6 +69,9 @@ const RULES = {
   perfectBonus: { short: 2, lab: 2, seminar: 3, long: 10, case: 10 },
   // 飲み会：ゲーム内の1週間ごとに25%（だいたい月1回）。4月の歓迎会と12月の忘年会は必ずある
   drinkChancePerWeek: 0.25,
+  lifeFunChancePerWeek: 0.3,  // ごほうびイベント（借金中はなし）
+  lifeBadChancePerWeek: 0.06, // ハプニング
+  lifeLuckyChancePerWeek: 0.03,
   drinkYen: [5000, 10000],    // 1000円単位でランダム
   drinkFill: 10,              // 飲み会でもお腹は少し満たされる
   drinkFixed: [[4, 10, '歓迎会'], [12, 20, '忘年会']],
@@ -353,6 +387,7 @@ function advanceGameTime(player, modeKey) {
   const birthday = gameAge(player.gameDays) > ageBefore ? gameAge(player.gameDays) : null;
   const pays = [];
   const drinks = [];
+  const life = [];
   const debtNotes = [];
   const rents = [];
   let bonus = null;
@@ -371,6 +406,23 @@ function advanceGameTime(player, modeKey) {
       changeHappy(player, joy);
       drinks.push({ label: `${cal.month}月${cal.day}日`, what, yen: yenCost, joy,
         mood: up ? DRINK_GOOD[Math.floor(Math.random() * DRINK_GOOD.length)] : DRINK_BAD[Math.floor(Math.random() * DRINK_BAD.length)] });
+    }
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const lifeFixed = LIFE_FIXED.find(e => e.month === cal.month && e.day === cal.day);
+    const weekly = d % 7 === 3;
+    let ev = null;
+    if (lifeFixed && player.savings >= 0) ev = lifeFixed;
+    else if (weekly) {
+      const x = Math.random();
+      if (x < RULES.lifeBadChancePerWeek) ev = pick(LIFE_BAD);
+      else if (x < RULES.lifeBadChancePerWeek + RULES.lifeLuckyChancePerWeek) ev = pick(LIFE_LUCKY);
+      else if (player.savings >= 0 && x < RULES.lifeBadChancePerWeek + RULES.lifeLuckyChancePerWeek + RULES.lifeFunChancePerWeek) ev = pick(LIFE_FUN);
+    }
+    if (ev) {
+      let yenCost = Array.isArray(ev.yen) ? ev.yen[0] + Math.floor(Math.random() * ((ev.yen[1] - ev.yen[0]) / 1000 + 1)) * 1000 : ev.yen;
+      player.savings = Math.round((player.savings - yenCost / 10000) * 100) / 100;
+      changeHappy(player, ev.joy);
+      life.push({ label: `${cal.month}月${cal.day}日`, icon: ev.icon, what: ev.what, yen: yenCost, joy: ev.joy });
     }
     const monthly = roleOf(player.role).monthly;
     // 家賃は毎月1日（入社した4月分はかからない）
@@ -413,7 +465,7 @@ function advanceGameTime(player, modeKey) {
   player.savings = Math.round(player.savings * 100) / 100;
   const hungerBefore = player.hunger;
   player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] ?? 15));
-  return { days, pays, rents, drinks, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
+  return { days, pays, rents, drinks, life, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
 }
 
 // 任務の結果を評価ptに反映する（役職は半年ごとの面談で決まる）
@@ -1307,6 +1359,7 @@ function renderResult() {
       <div class="small muted">⏳ ${r.time.days >= 30 ? '1か月' : '1週間'}が過ぎた … ${esc(r.time.date)}</div>
       ${r.time.birthday ? `<div class="payday">🎂 ${RULES.birthday[0]}月${RULES.birthday[1]}日、誕生日！ ${r.time.birthday}歳になった</div>` : ''}
       ${(r.time.drinks || []).map(x => `<div class="payday">🍻 ${esc(x.label)}、${esc(x.what)}！ <b>−${yen(x.yen)}</b>${x.mood ? `<br><span class="small ${x.joy < 0 ? 'ng' : ''}">${esc(x.mood)}（幸福度 ${x.joy > 0 ? '+' : ''}${x.joy}）</span>` : ''}</div>`).join('')}
+      ${(r.time.life || []).map(x => `<div class="payday ${x.joy < 0 ? 'debt' : ''}">${x.icon} ${esc(x.label)}、${esc(x.what)} <b>${x.yen < 0 ? '+' : '−'}${yen(Math.abs(x.yen))}</b> <span class="small">（幸福度 ${x.joy > 0 ? '+' : ''}${x.joy}）</span></div>`).join('')}
       ${(r.time.moods || []).map(x => `<div class="payday small">😊 ${esc(x)}</div>`).join('')}
       ${(r.time.debtNotes || []).map(x => `<div class="payday debt">${esc(x)}</div>`).join('')}
       ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b>  <span class="small muted">（${x.food ? `食費 −${man(x.food)}` : ''}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
