@@ -1116,7 +1116,7 @@ function renderSelect() {
 
     <div class="card mode-card">
       <h2>🎯 分野別の任務</h2>
-      <p class="muted">1つの分野にしぼった10問。場面もその分野に合わせます。1問60秒、7日進みます。<br>成功 +30pt ／ 失敗 −50pt</p>
+      <p class="muted">1つの分野にしぼった10問。まだ解いていない問題が優先で、全部解いたら正答率の低い問題から出ます。場面もその分野に合わせます。1問60秒、7日進みます。<br>成功 +30pt ／ 失敗 −50pt</p>
       ${THEMES.map(t => { const ids = S.questions.filter(q => t.fields.includes(q.field)).map(q => q.id); const st = recentStats(ids, lm); return `
         <button class="btn secondary theme-btn" data-start="${t.key}" ${ids.length >= 10 ? '' : 'disabled'}>${t.icon} ${esc(t.name)}<br><span class="small muted">${esc(t.area)}</span><br>${recentHtml(st)}</button>`; }).join('')}
     </div>
@@ -1158,6 +1158,21 @@ function renderSelect() {
 
 /* ---------------- バトル ---------------- */
 
+// 分野別の任務：まだ解いたことのない問題を優先し、足りなければ正答率の低い問題から（同じ正答率ならランダム）
+function pickPriority(pool, count) {
+  const stat = new Map();
+  for (const h of S.player.history) {
+    const v = stat.get(h.id) || { n: 0, ok: 0 };
+    v.n++; if (h.correct) v.ok++;
+    stat.set(h.id, v);
+  }
+  const fresh = shuffle(pool.filter(q => !stat.has(q.id)));
+  if (fresh.length >= count) return fresh.slice(0, count);
+  const rate = q => { const v = stat.get(q.id); return v.ok / v.n; };
+  const tried = shuffle(pool.filter(q => stat.has(q.id))).sort((a, b) => rate(a) - rate(b));
+  return fresh.concat(tried.slice(0, count - fresh.length));
+}
+
 function startBattle(modeKey, onlyId) {
   const mode = MODES[modeKey];
   let qs;
@@ -1168,7 +1183,7 @@ function startBattle(modeKey, onlyId) {
   } else if (modeKey === 'lab') {
     qs = labQuestions(mode.count);
   } else if (mode.theme) {
-    qs = shuffle(S.questions.filter(q => mode.theme.fields.includes(q.field))).slice(0, mode.count);
+    qs = shuffle(pickPriority(S.questions.filter(q => mode.theme.fields.includes(q.field)), mode.count));
   } else {
     const exam = document.getElementById('exam')?.value;
     qs = S.questions
