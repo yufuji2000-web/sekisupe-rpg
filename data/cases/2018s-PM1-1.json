@@ -1,0 +1,417 @@
+{
+ "id": "2018s-PM1-1",
+ "exam": "2018年度春期",
+ "part": "午後Ⅰ",
+ "number": 1,
+ "title": "解放したはずのノート",
+ "theme": "Use-After-Free脆弱性の仕組み（解放済み領域の再割当て、リトルエンディアンのアドレス書込み）、関数テーブルの書換え、DEPと共有ライブラリ（Return-to-libc）、ASLRとアドレスの漏えい、ポインタのNULL代入による修正",
+ "aim": "ヒープ領域に関連する脆弱性は特定の手順でメモリ操作をした場合だけ発現するものが多く，発見しづらい。近年はWebブラウザ製品などで多く見つかり，ドライブ・バイ・ダウンロード攻撃にも悪用される。本問では，Use-After-Free脆弱性を題材に，攻撃コードが実行される仕組みを理解し，対策が適切かを評価する能力を問う。（IPA 出題趣旨を要約）",
+ "source": "IPA 平成30年度春期 情報処理安全確保支援士試験 午後Ⅰ 問1",
+ "cast": {
+  "hero": "あなた（V社 開発チーム・Uさんの役）",
+  "n": "開発チームのT主任",
+  "boss": "開発チームのT主任",
+  "exec": "V社の経営陣"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "Uさんは、deleteの後にポインタをNULLにする、をコードレビューの観点に加えた。チームの製品から、同じ種類の脆弱性は見つからなくなった。\nT主任は「仕組みが分かると、どこを見ればいいか分かるだろう」と言った。",
+  "mid": "DEPとASLRがあるから大丈夫、と修正を後回しにした。DisplayNoteからアドレスを漏らされ、ASLRを回避された。\nT主任から「緩和策は根本対策じゃないと言ったよね」と言われた。",
+  "bad": "脆弱性に気付かないまま製品を出荷した。ノート機能を通じてサーバが乗っ取られた。\nあなたは経営陣に呼ばれた。"
+ },
+ "scenes": [
+  {
+   "title": "解放した後に使う",
+   "bg": "office",
+   "pages": [
+    "2018s-PM1-02.png",
+    "2018s-PM1-03.png",
+    "2018s-PM1-04.png"
+   ],
+   "story": "ソフトウェア開発会社のV社。開発チームのT主任が、新人のUさん（あなた）にセキュリティ教育をしている。題材は、ノート（名前とメッセージ）を登録するC++の例示プログラム。DeleteNoteでm_noteを解放した直後にRegisterNameを呼ぶと、解放済みの領域にアクセスできてしまう。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "バッファの外に書き込むのとは別に、最近は「解放した後に使う」脆弱性も多いんだ。"
+    },
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "deleteした後のm_noteが、まだ前の場所を指しているんですね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1〜図3を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018s-P1-1-1",
+     "label": "設問1",
+     "prompt": "空欄a・b。確保済みメモリ領域を超えてデータを書き込む[a]、解放したメモリ領域を後から使う[b]。a・bは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a バッファオーバフロー／b Use-After-Free",
+       "correct": true,
+       "result": "「確保した大きさを超えて書くのがバッファオーバフロー。解放したのに使い続けるのがUse-After-Free」。"
+      },
+      {
+       "text": "a フォーマットストリングバグ／b Use-After-Free",
+       "correct": false,
+       "result": "フォーマットストリングバグはprintfの書式指定を悪用するもので、領域を超える書込みとは違う。"
+      },
+      {
+       "text": "a バッファオーバフロー／b レースコンディション",
+       "correct": false,
+       "result": "レースコンディションは処理の順番の競合。解放後の使用ではない。"
+      },
+      {
+       "text": "a コマンドインジェクション／b CSRF",
+       "correct": false,
+       "result": "どちらもメモリの脆弱性ではない。"
+      }
+     ],
+     "answer": "a カ（バッファオーバフロー）　b ウ（Use-After-Free）",
+     "explanation": "バッファオーバフローは確保した領域を超えて書き込む脆弱性。Use-After-Freeは解放したメモリ領域をポインタ経由で使い続ける脆弱性で、解放後に別の用途で割り当てられた領域を書き換えられてしまう。",
+     "hint": "「解放した後に使う」を英語にすると？"
+    },
+    {
+     "id": "2018s-P1-1-2",
+     "label": "設問2",
+     "prompt": "下線①②。図3(3)で、元のNote構造体の領域にchar[8]が割り当てられる。RegisterNameで読み込む攻撃者の入力で、Note構造体のname（先頭4バイト）を0x12345678に書き換えたい。リトルエンディアンで改行0x0aまで含めた入力のバイト列は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "785634120a",
+       "correct": true,
+       "result": "「リトルエンディアンは下位バイトから並べる。0x12345678なら78 56 34 12、最後に改行0a」。"
+      },
+      {
+       "text": "123456780a",
+       "correct": false,
+       "result": "これはビッグエンディアンの並び。"
+      },
+      {
+       "text": "0a12345678",
+       "correct": false,
+       "result": "改行は入力の最後に来る。"
+      },
+      {
+       "text": "87654321",
+       "correct": false,
+       "result": "バイト単位で逆にするので、78 56 34 12。各桁を逆にするのではない。"
+      }
+     ],
+     "answer": "785634120a",
+     "explanation": "Note構造体の先頭はname（ポインタ、4バイト）。char[8]として入力を読むと、そこにnameのポインタ値が上書きされる。リトルエンディアンでは0x12345678をバイト列78 56 34 12として格納する。次のRegisterNameでは、このアドレスに入力値が書き込まれる。",
+     "hint": "リトルエンディアンでは、どちらの端のバイトから並ぶ？"
+    }
+   ]
+  },
+  {
+   "title": "関数テーブルを書き換える",
+   "bg": "office",
+   "pages": [
+    "2018s-PM1-05.png",
+    "2018s-PM1-06.png"
+   ],
+   "story": "T主任は関数テーブルで説明した。ライブラリ関数を呼ぶとき、プログラムは関数テーブルに書かれた実行コードの先頭アドレスへ跳ぶ。そこを書き換えられたら、攻撃コードに処理が移る。RegisterMsgで攻撃コードを0x0b123400に書き込めたとする。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "次にCreateNoteが呼ばれたら、何の関数が使われる？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "13行目で new Note() です。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図4と表1を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018s-P1-1-3",
+     "label": "設問3・4",
+     "prompt": "空欄c・d。アドレス[c]番地に値[d]を書き込むと、次にCreateNoteが呼ばれたとき攻撃コードに処理が移る。c・dは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "c （エ）0x08049e40（newの先頭アドレスの位置）／d 0x0b123400",
+       "correct": true,
+       "result": "「CreateNoteが呼ぶのはnew。関数テーブルのnewの欄を、攻撃コードのアドレスに書き換える」。"
+      },
+      {
+       "text": "c （オ）0x08049e44（new[]）／d 0x0b123400",
+       "correct": false,
+       "result": "CreateNoteは new Note()（配列ではない）なので new を呼ぶ。new[]はRegisterNameなどで使う。"
+      },
+      {
+       "text": "c （イ）0x08049e38（scanf）／d 0x0b123400",
+       "correct": false,
+       "result": "scanfが呼ばれるのはRegisterNameやRegisterMsg。CreateNoteでは呼ばれない。"
+      },
+      {
+       "text": "c （エ）0x08049e40／d 0xf7cff150",
+       "correct": false,
+       "result": "0xf7cff150は本物のnewのアドレス。書き込むのは攻撃コードのアドレス。"
+      }
+     ],
+     "answer": "c （エ）　d 0x0b123400",
+     "explanation": "CreateNoteの13行目は new Note() で、ライブラリ関数newを呼ぶ。関数テーブルでnewの先頭アドレスが入っている（エ）0x08049e40番地に、攻撃コードのアドレス0x0b123400を書き込めば、newの代わりに攻撃コードが実行される。",
+     "hint": "CreateNoteの中で呼ばれるライブラリ関数は？"
+    }
+   ]
+  },
+  {
+   "title": "DEPとASLRをすり抜ける",
+   "bg": "meeting",
+   "pages": [
+    "2018s-PM1-06.png",
+    "2018s-PM1-07.png"
+   ],
+   "story": "Uさん（あなた）は、攻撃コードが書かれる領域はデータ実行防止で守られるはずだと考えた。T主任は、共有ライブラリの中のアドレスを選べば、DEPがあっても任意の処理ができると説明した。さらにASLRで配置をランダムにしても、アドレスを漏らす方法があるという。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "system関数に跳べば、/bin/shを動かしてどんなコマンドでも実行できる。"
+    },
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "ASLRがあっても、アドレスを表示させる関数があれば分かってしまうんですね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表2と下線③を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018s-P1-1-4",
+     "label": "設問5",
+     "prompt": "空欄e。RegisterMsgで入力された攻撃コードは[e]領域に書き込まれるので、データ実行防止が有効なら実行されない。eのメモリ領域は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "ヒープ",
+       "correct": true,
+       "result": "「new char[100]で確保した領域に書かれる。newで確保するのはヒープ」。"
+      },
+      {
+       "text": "スタック",
+       "correct": false,
+       "result": "ローカル変数ならスタックだが、msgはnewで動的に確保している。"
+      },
+      {
+       "text": "テキスト",
+       "correct": false,
+       "result": "テキスト領域はプログラムのコードの領域。"
+      },
+      {
+       "text": "共有ライブラリ",
+       "correct": false,
+       "result": "共有ライブラリはライブラリ関数のコードが置かれる領域。"
+      }
+     ],
+     "answer": "ヒープ",
+     "explanation": "26行目の new char[100] で確保したmsgの領域はヒープ。データ実行防止はヒープやスタックのコード実行を禁止するので、ここに書いた攻撃コードは実行できない。",
+     "hint": "new で確保したメモリはどの領域？"
+    },
+    {
+     "id": "2018s-P1-1-5",
+     "label": "設問6",
+     "prompt": "下線③。関数テーブルに共有ライブラリ内のアドレスを書けば、データ実行防止が有効でも任意の処理ができる。その理由は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "ライブラリ関数は、データ実行防止の対象ではないメモリ領域に配置されているから",
+       "correct": true,
+       "result": "「ライブラリ関数は実行するためのコード。実行を止めるわけにいかないので、DEPの保護対象にできない」。"
+      },
+      {
+       "text": "共有ライブラリはASLRで守られているから",
+       "correct": false,
+       "result": "ASLRはアドレスを分かりにくくするだけで、実行は止めない。"
+      },
+      {
+       "text": "関数テーブルは書き換えられないから",
+       "correct": false,
+       "result": "関数テーブルは書き換えられる前提の話。"
+      },
+      {
+       "text": "データ実行防止は64ビット環境でしか動かないから",
+       "correct": false,
+       "result": "環境の話ではない。"
+      }
+     ],
+     "answer": "ライブラリ関数はデータ実行防止の対象ではないメモリ領域に配置されているから",
+     "explanation": "データ実行防止は、実行コードが置かれることを想定していない領域を保護する。共有ライブラリは実行コードそのものなので保護対象にできない。そこにあるsystem関数などに跳べば、新しいコードを書かなくても任意の処理ができる。講評では正答率が低かった。",
+     "hint": "共有ライブラリのコードは、実行されることが前提？"
+    },
+    {
+     "id": "2018s-P1-1-6",
+     "label": "設問7",
+     "prompt": "空欄f。関数テーブルに書き込むアドレスを[f]番地にすると、DEPが有効でも/bin/shを起動して任意のシェルコマンドを実行できる。表2のどれ？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "（ア）0xf7cc8da0（systemの実行コード）",
+       "correct": true,
+       "result": "「system関数は引数のコマンドをシェルで実行する。/bin/shを渡せばシェルが起動する」。"
+      },
+      {
+       "text": "（ク）0xf7de99ab（\"/bin/sh\"の文字列）",
+       "correct": false,
+       "result": "これは文字列（データ）で、実行コードではない。systemに渡す引数として使う。"
+      },
+      {
+       "text": "（イ）0xf7cd7670（printfの実行コード）",
+       "correct": false,
+       "result": "printfは文字列を表示するだけ。"
+      },
+      {
+       "text": "（カ）0xf7cff150（newの実行コード）",
+       "correct": false,
+       "result": "newはメモリを確保するだけ。"
+      }
+     ],
+     "answer": "（ア）",
+     "explanation": "system関数は、引数の文字列をシェルコマンドとして実行する。関数テーブルのアドレスをsystemに書き換えれば、ライブラリのコードを使ってシェルを起動できる（Return-to-libcの考え方）。講評では正答率が低かった。",
+     "hint": "シェルコマンドを実行するC言語のライブラリ関数は？"
+    },
+    {
+     "id": "2018s-P1-1-7",
+     "label": "設問8",
+     "prompt": "空欄g。ASLRが有効でも、図3(3)の状態でRegisterNameと[g]メンバ関数を使えば、共有ライブラリ内のアドレスを特定できる可能性がある。gは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "DisplayNote",
+       "correct": true,
+       "result": "「nameのポインタを関数テーブルの位置に向けてからDisplayNoteを呼べば、そこにあるライブラリ関数のアドレスが表示されてしまう」。"
+      },
+      {
+       "text": "CreateNote",
+       "correct": false,
+       "result": "CreateNoteは領域を確保するだけで、メモリの中身を出力しない。"
+      },
+      {
+       "text": "DeleteNote",
+       "correct": false,
+       "result": "DeleteNoteは解放するだけ。"
+      },
+      {
+       "text": "RegisterMsg",
+       "correct": false,
+       "result": "RegisterMsgは入力を書き込む関数で、出力はしない。"
+      }
+     ],
+     "answer": "DisplayNote",
+     "explanation": "RegisterNameでnameポインタを関数テーブルのアドレスに書き換え、DisplayNoteで「Name: %s」として表示させれば、そこに入っているライブラリ関数のアドレスが出力される。そこから共有ライブラリの配置が分かる。講評では正答率が低かった。",
+     "hint": "メモリの内容を出力するメンバ関数はどれ？"
+    }
+   ]
+  },
+  {
+   "title": "根本から直す",
+   "bg": "office",
+   "pages": [
+    "2018s-PM1-07.png"
+   ],
+   "story": "T主任は、データ実行防止やASLRは効果的だが根本対策ではないと言った。脆弱性そのものを直す必要がある。Uさん（あなた）は、DeleteNoteを見直した。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "39行目の delete m_note の後に、1文足せばいい。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "解放したら、もう指さないようにすれば……。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1の36〜40行目を見よう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2018s-P1-1-8",
+     "label": "設問9",
+     "prompt": "空欄h。Use-After-Freeを修正するため、図1の39行目の直後に加える1文は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "m_note = NULL;",
+       "correct": true,
+       "result": "「解放した後にNULLにすれば、他のメンバ関数の『if(m_note && …)』で弾かれる」。"
+      },
+      {
+       "text": "delete m_note;",
+       "correct": false,
+       "result": "もう一度deleteすると二重解放（double free）という別の脆弱性になる。"
+      },
+      {
+       "text": "m_note->name = NULL;",
+       "correct": false,
+       "result": "m_noteはもう解放済みで、そこに書き込むこと自体がUse-After-Free。"
+      },
+      {
+       "text": "return 0;",
+       "correct": false,
+       "result": "DeleteNoteはvoid関数。何も解決しない。"
+      }
+     ],
+     "answer": "m_note = NULL;",
+     "explanation": "解放後もm_noteが元の領域を指したままなのが原因。NULLを代入すれば、各メンバ関数の「m_note &&」の条件で処理されなくなり、解放済み領域にアクセスしない。",
+     "hint": "各メンバ関数の if 文は、m_note の何を確かめている？"
+    }
+   ]
+  }
+ ]
+}
