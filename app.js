@@ -89,11 +89,11 @@ const RULES = {
   lowHappyRate: 0.9,
   drinkJoyUpChance: 0.75,     // 飲み会は75%で楽しい（+3〜+8）、25%でいやな思い（−3〜−8）
   payday: 25,             // 毎月25日が給料日
-  // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
+  // 満腹度：任務のあと日数分減り、ご飯で回復（0以上に戻すまで次へ進めない）。任務中の満腹度で獲得ptが変わる
   hungerStart: 80,
   mealWeeksPerMonth: 4,
   baseFood: 3,            // 毎月25日に引かれる普段の食費（万円・結婚後は2人分）
-  hungerPerMission: { practice: 0, short: 15, lab: 15, seminar: 15, long: 30, case: 30 },
+  hungerPerDay: 5,        // 任務のあと、進んだ日数×5だけ満腹度が減る（7日で−35、30日で−150）。マイナスのままでは次へ進めない
   hungerHungry: 30,       // これ未満は空腹：獲得pt×0.8
   hungerFull: 80,         // これ以上は満腹：獲得pt×1.1
   hungryRate: 0.8,
@@ -383,7 +383,7 @@ function normalizePlayer(p) {
   if (!HOMES.some(h => h.key === out.home)) out.home = 'dorm';
   if (out.spouse && typeof out.spouse !== 'object') out.spouse = null;
   out.happy = Math.min(100, Math.max(0, Number.isFinite(Number(out.happy)) ? Number(out.happy) : RULES.happyStart));
-  out.hunger = Math.min(100, Math.max(0, Number.isFinite(Number(out.hunger)) ? Number(out.hunger) : RULES.hungerStart));
+  out.hunger = Math.min(100, Math.max(-300, Number.isFinite(Number(out.hunger)) ? Number(out.hunger) : RULES.hungerStart));
   out.savings = Math.round(out.savings * 100) / 100;
   out.bonusFrom = Math.max(0, Number(out.bonusFrom) || 0);
   return out;
@@ -446,6 +446,7 @@ function givePerfect(player, modeKey) {
 // 任務を終えたらゲーム内の時間を進め、25日に給料、1日に家賃、月末に賞与
 function advanceGameTime(player, modeKey) {
   const days = RULES.daysPerMission[modeKey] ?? 7;
+  const hungerBefore = player.hunger;
   const ageBefore = gameAge(player.gameDays);
   const start = player.gameDays;
   player.gameDays += days;
@@ -529,9 +530,8 @@ function advanceGameTime(player, modeKey) {
     }
   }
   player.savings = Math.round(player.savings * 100) / 100;
-  const hungerBefore = player.hunger;
-  player.hunger = Math.max(0, player.hunger - (RULES.hungerPerMission[modeKey] ?? 15));
-  return { days, pays, rents, drinks, life, debtNotes, bonus, review, birthday, hungerBefore, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
+  player.hunger = Math.max(-300, player.hunger - days * RULES.hungerPerDay);
+  return { days, pays, rents, drinks, life, debtNotes, bonus, review, birthday, hungerBefore, hungerUsed: days * RULES.hungerPerDay, hungerAfter: player.hunger, date: gameDateLabel(player.gameDays) };
 }
 
 // 任務の結果を評価ptに反映する（役職は半年ごとの面談で決まる）
@@ -628,7 +628,7 @@ function man(n) {
 function yen(n) { return `${Number(n).toLocaleString('ja-JP')}円`; }
 function homeOf(p) { return HOMES.find(h => h.key === p.home) || HOMES[0]; }
 function hungerLabel(h) {
-  return h < RULES.hungerHungry ? 'ぺこぺこ（獲得pt×0.8）' : h >= RULES.hungerFull ? '満腹（獲得pt×1.1）' : 'ふつう';
+  return h < 0 ? '空腹で動けない（ご飯が必要）' : h < RULES.hungerHungry ? 'ぺこぺこ（獲得pt×0.8）' : h >= RULES.hungerFull ? '満腹（獲得pt×1.1）' : 'ふつう';
 }
 function changeHappy(player, n) {
   player.happy = Math.min(100, Math.max(0, player.happy + n));
@@ -1463,8 +1463,9 @@ function renderResult() {
       </table>
     </div>
 
-    <button class="btn" data-go="select">続けて任務を受ける</button>
-    <button class="btn secondary" data-go="home">ホームへ</button>
+    ${S.player.hunger < 0 ? `<p class="small" style="color:var(--bad);text-align:center">満腹度を0以上にするまで次へ進めません（あと🍚${-S.player.hunger}）</p>` : ''}
+    <button class="btn" data-go="select" ${S.player.hunger < 0 ? 'disabled' : ''}>続けて任務を受ける</button>
+    <button class="btn secondary" data-go="home" ${S.player.hunger < 0 ? 'disabled' : ''}>ホームへ</button>
   `;
 }
 
@@ -1727,7 +1728,7 @@ function mealYen(m) {
 
 // 1か月の任務のあとは「その月の食生活」として4週間分の食費がかかる（満腹度・幸福度はそのまま）
 function mealWeeks(r) {
-  return (r?.time?.days || 0) >= 30 ? RULES.mealWeeksPerMonth : 1;
+  return 1;  // 12/6 変更：1か月分の×4はやめ、日数分減った満腹度をご飯の回数で補う
 }
 
 function mealCost(m, r) {
@@ -1741,44 +1742,55 @@ function mealLineup(r) {
 
 function mealHtml(r) {
   const p = S.player;
-  if (r.ate) {
-    const m = MEALS.find(x => x.key === r.ate);
-    return `<div class="card meal"><b>🍽 ご飯タイム</b><p class="small">${m.icon} ${esc(m.name)}${m.yen ? `（${yen(mealCost(m, r))}${mealWeeks(r) > 1 ? '・1か月分' : ''}）` : ''} … 満腹度 ${p.hunger}/100</p></div>`;
-  }
+  const eaten = r.eaten || [];
+  const counts = {};
+  for (const k of eaten) counts[k] = (counts[k] || 0) + 1;
+  const t = r.time;
   return `
     <div class="card meal">
-      <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 ${p.hunger}・幸福度 ${p.happy}・貯金 ${man(p.savings)}</span>
+      <b>🍽 ご飯タイム</b> <span class="small muted">満腹度 <b class="${p.hunger < 0 ? 'ng' : ''}">${p.hunger}</b>・幸福度 ${p.happy}・貯金 ${man(p.savings)}</span>
+      ${t && t.hungerUsed ? `<p class="small muted">${t.days}日たって満腹度 −${t.hungerUsed}${t.drinks && t.drinks.length ? `（飲み会で+${t.drinks.length * RULES.drinkFill}）` : ''}：${t.hungerBefore} → ${t.hungerAfter}</p>` : ''}
+      ${p.hunger < 0 ? `<p class="small" style="color:var(--bad)">満腹度がマイナスです。0以上になるまでご飯を選んでください（あと🍚${-p.hunger}）。同じご飯を何回でも選べます。</p>` : ''}
+      ${eaten.length ? `<p class="small">食べたもの：${Object.entries(counts).map(([k, n]) => { const m = MEALS.find(x => x.key === k); return `${m.icon}${esc(m.name)}${n > 1 ? `×${n}` : ''}`; }).join('、')}</p>` : ''}
       <div class="meal-tabs">
-        ${MEAL_TIERS.map(t => `<button class="${(r.mealTab || 'cheap') === t.key ? 'on' : ''}" data-meal-tab="${t.key}">${t.name}</button>`).join('')}
+        ${MEAL_TIERS.map(x => `<button class="${(r.mealTab || 'cheap') === x.key ? 'on' : ''}" data-meal-tab="${x.key}">${x.name}</button>`).join('')}
       </div>
       <div class="meal-grid">
-        ${[MEALS[0], ...mealLineup(r)].map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
+        ${mealLineup(r).map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) || p.hunger >= 100 ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${m.yen ? yen(mealCost(m, r)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
+          <span class="small muted">${yen(mealYen(m))}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
       </div>
-      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選ぶのは外食やごほうびご飯です。</p>
-      ${mealWeeks(r) > 1 ? `<p class="small muted" style="margin-top:6px">1か月たったので、1か月分（${mealWeeks(r)}週間分）の食費です</p>` : ''}
+      <p class="small muted" style="margin-top:6px">ふだんの食費（月${man(RULES.baseFood * (p.spouse ? MARRIAGE.mealMultiplier : 1))}）は給料日に引かれます。ここで選んだご飯は1品ずつ貯金から引かれます。</p>
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
-      <div>
-      </div>
     </div>`;
 }
 
+function mealCtx() { return S.screen === 'result' ? S.lastResult : (S.eatCtx = S.eatCtx || {}); }
+
 function eat(key) {
-  const r = S.lastResult;
+  const r = mealCtx();
   const m = MEALS.find(x => x.key === key);
-  if (!r || r.ate || !m) return;
+  if (!r || !m || !m.fill) return;
   const p = S.player;
-  const cost = mealCost(m, r) / 10000;
   if (mealBlocked(m)) return toast('借金中はぜいたくできません');
-  p.savings = Math.round((p.savings - cost) * 100) / 100;
+  if (p.hunger >= 100) return toast('もうお腹いっぱいです');
+  p.savings = Math.round((p.savings - mealYen(m) / 10000) * 100) / 100;
   p.hunger = Math.min(100, p.hunger + m.fill);
   changeHappy(p, m.joy || 0);
-  r.ate = key;
+  r.eaten = [...(r.eaten || []), key];
   savePlayer();
-  toast(m.fill ? `${m.icon} ${m.name}でお腹が満たされた（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}）` : 'ご飯を抜いた…（幸福度 −3）');
+  toast(`${m.icon} ${m.name}（満腹度 ${p.hunger}${m.joy ? `・幸福度 ${m.joy > 0 ? '+' : ''}${m.joy}` : ''}）`);
   render();
+}
+
+// 満腹度がマイナスのまま（アプリを閉じた等）なら、ほかの画面へ行く前にご飯を食べる
+function renderEat() {
+  const p = S.player;
+  return `
+    <div class="topbar"><span style="width:48px"></span><div class="title">ご飯を食べよう</div><span style="width:48px"></span></div>
+    ${mealHtml(mealCtx())}
+    <button class="btn" data-go="home" ${p.hunger < 0 ? 'disabled' : ''}>${p.hunger < 0 ? `あと🍚${-p.hunger}必要` : 'ホームへ'}</button>`;
 }
 
 function moveHome(key) {
@@ -2616,6 +2628,7 @@ function render() {
     qview: renderQView,
     house: renderHouse,
     life: renderLife,
+    eat: renderEat,
     mockmenu: renderMockMenu,
     mock: renderMock,
     mockresult: renderMockResult,
@@ -2623,6 +2636,7 @@ function render() {
   if (S.screen === 'battle' && !S.battle) S.screen = 'home';
   if (S.screen === 'case' && !S.caseRun) S.screen = 'home';
   if (S.screen === 'mock' && !S.mock) S.screen = 'mockmenu';
+  if (S.player && S.player.hunger < 0 && !['result', 'eat', 'backup'].includes(S.screen)) { S.eatCtx = S.eatCtx || {}; S.screen = 'eat'; }
   $app().innerHTML = (screens[S.screen] || renderHome)();
 }
 
@@ -2670,7 +2684,7 @@ document.addEventListener('click', (e) => {
   }
   if (d.buy) return buy(d.buy);
   if (d.spin) return spin(Number(d.spin));
-  if (d.mealTab) { if (S.lastResult) S.lastResult.mealTab = d.mealTab; return render(); }
+  if (d.mealTab) { mealCtx().mealTab = d.mealTab; return render(); }
   if (d.meal) return eat(d.meal);
   if (d.move) return moveHome(d.move);
   if (d.marry) return marry(d.marry);
