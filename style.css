@@ -218,3 +218,22 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
   background: none; color: inherit; font: inherit; }
 .list-row .mark { width: 18px; flex: none; font-size: 16px; }
 .list-row .body { flex: 1; }
+/* 模試 */
+.mock-nav { display: flex; gap: 8px; }
+.mock-nav .btn { flex: 1; }
+.mock-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+.mock-cell { padding: 8px 0; border-radius: 8px; border: 1px solid #2b3a5c; background: #0b1222; color: inherit; font: inherit; font-size: 14px; position: relative; }
+.mock-cell.done { background: #16284a; border-color: var(--accent); }
+.mock-cell.mark::after { content: '★'; position: absolute; top: -2px; right: 3px; font-size: 10px; color: #f5c542; }
+.mock-cell.cur { outline: 2px solid #fff; }
+.mock-log { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: inherit; padding: 8px 0; }
+.mock-ans summary { line-height: 1.6; }
+.mock-ans .choice { cursor: default; }
+#mockTimer.low { color: var(--bad); }
+.mock-ans .ok,.mock-log .ok{color:var(--good)}
+.mock-ans .ng,.mock-log .ng{color:var(--bad)}
+.mock-field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:6px 0;font-size:14px}
+.mock-field .bar{grid-column:1/-1;height:6px}
+.mock-field .ok{color:var(--good)} .mock-field .ng{color:var(--bad)}
+.mock-advice{border-top:1px solid rgba(255,255,255,.1);padding:8px 0}
+.mock-advice .ng{color:var(--bad)}
