@@ -247,3 +247,6 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .warn-card b{color:var(--warn)}
 .plan-card .plan-count{font-size:15px;margin-bottom:6px}
 .plan-card .plan-count b{font-size:20px;color:var(--warn)}
+.kw-check{margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
+.kw{display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border-radius:99px;background:#3a1515;color:#ffb3b3}
+.kw.hit{background:#12321f;color:#9ff0c4}

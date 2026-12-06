@@ -1570,7 +1570,9 @@ function caseSubmit() {
   r.damage = ch.correct
     ? Math.max(0, r.damage + RULES.damageCorrect)
     : Math.min(RULES.damageMax, r.damage + RULES.damageWrong);
-  r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before, aided: r.hint || r.removed !== null });
+  const kws = answerKeywords(q.answer);
+  const kwHit = r.memo && kws.length ? kws.filter(k => normKw(r.memo).includes(normKw(k))).length : null;
+  r.results.push({ id: q.id, correct: !!ch.correct, pick: r.pick, memo: r.memo, damageBefore: before, aided: r.hint || r.removed !== null, kw: kwHit === null ? null : [kwHit, kws.length] });
   S.player.history.push({ id: q.id, correct: !!ch.correct, at: new Date().toISOString(), sec: 0, mode: 'case', memo: r.memo || undefined, g: S.player.gameDays });
   savePlayer();
   r.phase = 'review';
@@ -1612,6 +1614,31 @@ function finishCase(retreated) {
   S.lastResult = { ...entry, res, rate, failedEarly: false, endingText: r.c.endings?.[ending] || '', endingFace: r.c.endingFaces?.[ending], caseRef: r.c, time };
   S.caseRun = null;
   go('result');
+}
+
+// 記述の自動チェック：IPA解答例から用語（カタカナ・英数字・漢字2字以上）を取り出し、自分の答えに入っているかを見る
+const KW_STOP = new Set(['又は', 'ほかに', '正解', '内容', '理由', '問題', '機器', '行番号', '場合', '解答例', '以下', '以上', '該当', 'もの', 'こと']);
+function normKw(t) { return (t || '').normalize('NFKC').toLowerCase().replace(/[\s　、。，．・「」『』()（）]/g, ''); }
+function answerKeywords(answer) {
+  const t = (answer || '').normalize('NFKC').replace(/[^\s／/]{1,8}[:：]/g, ' ');  // 「理由：」などの見出しを除く
+  const found = t.match(/[ァ-ヶー]{2,}|[A-Za-z0-9][A-Za-z0-9.+\-_]*[A-Za-z0-9+]|[一-龥々]{2,}/g) || [];
+  const out = [];
+  for (const w of found) {
+    if (KW_STOP.has(w) || /^[0-9]$/.test(w) || /^[a-z]$/i.test(w)) continue;
+    if (!out.some(x => normKw(x) === normKw(w))) out.push(w);
+  }
+  return out.slice(0, 12);
+}
+function keywordCheckHtml(memo, answer) {
+  if (!memo) return '';
+  const kws = answerKeywords(answer);
+  if (!kws.length) return '';
+  const m = normKw(memo);
+  const hit = kws.filter(k => m.includes(normKw(k)));
+  const pct = Math.round(hit.length / kws.length * 100);
+  return `<div class="kw-check"><b>✍ 記述チェック：キーワード ${hit.length}/${kws.length}（${pct}%）</b>
+    <div class="small">${kws.map(k => `<span class="kw ${hit.includes(k) ? 'hit' : ''}">${hit.includes(k) ? '✓' : '✗'} ${esc(k)}</span>`).join(' ')}</div>
+    <p class="small muted">解答例の言葉が入っているかの目安です（言い換えは数えられません）</p></div>`;
 }
 
 function pagesHtml(pages) {
@@ -1719,6 +1746,7 @@ function renderCase() {
       ${last.memo ? `<p class="small muted">あなたが書いた答え</p><div class="explain" style="white-space:pre-wrap">${esc(last.memo)}</div>` : ''}
       <p class="small muted">IPAの解答例</p>
       <div class="explain" style="border:1px solid var(--good)"><b>${esc(q.answer)}</b></div>
+      ${keywordCheckHtml(last.memo, q.answer)}
       <div class="explain">
         <span class="ai-badge">AI生成の解説・誤りの可能性あり</span>
         <p class="small" style="white-space:pre-wrap">${esc(q.explanation || '解説はまだありません。')}</p>
