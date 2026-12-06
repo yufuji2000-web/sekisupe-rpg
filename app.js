@@ -51,6 +51,23 @@ const ROLES = [
   { step: 7, name: 'CISO',                     min: 6000, annual: 1200, monthly: 100, home: 'タワーマンション' },
 ];
 
+// 給料・賞与から引かれるもの（実際の会社員に近い、ざっくりの率）
+const TAX = {
+  social: 0.15,              // 社会保険料（健康保険・厚生年金・雇用保険）：額面の約15%
+  // 所得税：年収（役職）に応じた率を、社会保険料を引いた後の額にかける
+  incomeRates: [[400, 0.03], [600, 0.05], [800, 0.08], [1000, 0.12], [Infinity, 0.16]],
+  resident: 0.06,            // 住民税：額面の約6%。前の年の収入にかかるので、入社2年目の6月から
+  residentFromDay: 420,      // 入社（4月1日）から数えて、翌年6月1日ごろ
+};
+function payDeductions(gross, player, day, isBonus) {
+  const annual = roleOf(player.role).annual;
+  const r2 = x => Math.round(x * 100) / 100;
+  const social = r2(gross * TAX.social);
+  const income = r2((gross - social) * TAX.incomeRates.find(([max]) => annual < max)[1]);
+  const resident = !isBonus && day >= TAX.residentFromDay ? r2(gross * TAX.resident) : 0;
+  return { social, income, resident, total: r2(social + income + resident), net: r2(gross - social - income - resident) };
+}
+
 const RULES = {
   correctPt: 10,
   streakFrom: 3,          // 3問以上の連続正解で
@@ -503,7 +520,8 @@ function advanceGameTime(player, modeKey) {
       const living = player.spouse ? MARRIAGE.livingCost : 0;
       const food = RULES.baseFood * (player.spouse ? MARRIAGE.mealMultiplier : 1);
       const interest = player.savings < 0 ? Math.round(-player.savings * RULES.debtInterest * 100) / 100 : 0;
-      player.savings += monthly - rent - living - food - interest;
+      const tax = payDeductions(monthly, player, d, false);
+      player.savings += tax.net - rent - living - food - interest;
       if (interest) { debtNotes.push(`💸 借金の利息 −${man(interest)}（幸福度 −5）`); changeHappy(player, -5); }
       if (player.savings < -monthly * RULES.debtEvictMonths) {
         const ok = player.spouse ? HOMES.find(h => MARRIAGE.coupleHomes.includes(h.key)) : HOMES[0];
@@ -512,7 +530,7 @@ function advanceGameTime(player, modeKey) {
           debtNotes.push(`🏚 借金がふくらみ、${ok.name}に引っ越すことになった`);
         }
       }
-      pays.push({ label: `${cal.month}月25日`, amount: monthly, rent, living, food, home: homeOf(player).name });
+      pays.push({ label: `${cal.month}月25日`, amount: tax.net, gross: monthly, tax, rent, living, food, home: homeOf(player).name });
     }
     // 賞与は6月・12月の末日。評価期間は6月分が1〜6月、12月分が7〜12月の正答率
     if (cal.day === 30 && RULES.bonusMonths.includes(cal.month)) {
@@ -523,10 +541,12 @@ function advanceGameTime(player, modeKey) {
       });
       const rate = hist.length ? hist.filter(h => h.correct).length / hist.length : 0;
       const row = RULES.bonusTable.find(r => rate >= r.rate);
-      const amount = Math.round(monthly * row.months);
+      const gross = Math.round(monthly * row.months);
+      const btax = payDeductions(gross, player, d, true);
+      const amount = btax.net;
       player.savings += amount;
       review = holdReview(player, cal, hist);
-      bonus = { label: `${cal.month === 6 ? '6月30日' : '12月31日'}、賞与`, amount, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
+      bonus = { label: `${cal.month === 6 ? '6月30日' : '12月31日'}、賞与`, amount, gross, tax: btax, rate, months: row.months, answered: hist.length, period: `${half[0]}〜${half[1]}月` };
     }
   }
   player.savings = Math.round(player.savings * 100) / 100;
@@ -1438,10 +1458,10 @@ function renderResult() {
       ${(r.time.life || []).map(x => `<div class="payday ${x.joy < 0 ? 'debt' : ''}">${x.icon} ${esc(x.label)}、${esc(x.what)} <b>${x.yen < 0 ? '+' : '−'}${yen(Math.abs(x.yen))}</b> <span class="small">（幸福度 ${x.joy > 0 ? '+' : ''}${x.joy}）</span></div>`).join('')}
       ${(r.time.moods || []).map(x => `<div class="payday small">😊 ${esc(x)}</div>`).join('')}
       ${(r.time.debtNotes || []).map(x => `<div class="payday debt">${esc(x)}</div>`).join('')}
-      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ <b>+${man(x.amount)}</b>  <span class="small muted">（${x.food ? `食費 −${man(x.food)}` : ''}${x.living ? `・生活費 −${man(x.living)}` : ''}）</span></div>`).join('')}
+      ${r.time.pays.map(x => `<div class="payday">💴 ${esc(x.label)}、給料日！ 手取り <b>+${man(x.amount)}</b>${x.tax ? `<br><span class="small muted">額面 ${man(x.gross)} − 社会保険 ${man(x.tax.social)} − 所得税 ${man(x.tax.income)}${x.tax.resident ? ` − 住民税 ${man(x.tax.resident)}` : ''}</span>` : ''}<br><span class="small muted">${x.food ? `食費 −${man(x.food)}` : ''}${x.living ? `・生活費 −${man(x.living)}` : ''}</span></div>`).join('')}
       ${(r.time.rents || []).map(x => `<div class="payday">🏠 ${esc(x.label)}、${esc(x.home)}の家賃 <b>−${man(x.rent)}</b><br><span class="small muted">新しい月、なんとなく気分が下がった（幸福度 −${RULES.happyMonthlyDecay}）</span></div>`).join('')}
       ${r.time.perfect ? `<div class="payday bonus">🏅 全問正解！ 社長から金一封 <b>+${man(r.time.perfect)}</b></div>` : ''}
-      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分</span></div>` : ''}
+      ${r.time.bonus ? `<div class="payday bonus">🎉 ${esc(r.time.bonus.label)}！ <b>+${man(r.time.bonus.amount)}</b><br><span class="small">評価期間（${esc(r.time.bonus.period)}）の正答率 ${Math.round(r.time.bonus.rate * 100)}%（${r.time.bonus.answered}問）→ 月給の${r.time.bonus.months}か月分${r.time.bonus.tax ? `<br>額面 ${man(r.time.bonus.gross)} − 社会保険 ${man(r.time.bonus.tax.social)} − 所得税 ${man(r.time.bonus.tax.income)}` : ''}</span></div>` : ''}
     </div>` : ''}
 
     ${mealHtml(r)}
@@ -1823,7 +1843,7 @@ function renderHouse() {
     <div class="card"><div class="stat-grid">
       <div class="stat"><div class="label">今の家</div><div class="value">${cur.icon} ${esc(cur.name)}</div></div>
       <div class="stat"><div class="label">貯金</div><div class="value">${man(p.savings)}</div></div>
-      <div class="stat"><div class="label">月給</div><div class="value">${man(monthly)}</div></div>
+      <div class="stat"><div class="label">月給（手取り）</div><div class="value">${man(payDeductions(monthly, p, p.gameDays, false).net)}</div><div class="small muted">額面 ${man(monthly)}</div></div>
       <div class="stat"><div class="label">家賃</div><div class="value">${man(cur.rent)}</div></div>
     </div>
     <p class="small muted" style="margin-top:8px">家賃は毎月1日に引かれます。引っ越し費用は新しい家の家賃1か月分。</p></div>
