@@ -18,6 +18,10 @@ def main():
     pdf, key, sec = sys.argv[1:4]
     text = subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True, check=True).stdout
     pairs = re.findall(r"問\s*(\d+)\s+([アイウエ])", text)
+    if not pairs:  # 日本語フォントの言語パックが無いPDFは pdfplumber で読む
+        import pdfplumber
+        text = "\n".join(pg.extract_text() or "" for pg in pdfplumber.open(pdf).pages)
+        pairs = re.findall(r"問\s*(\d+)\s+([アイウエ])", text)
     answers = {}
     for n, a in pairs:
         if n in answers and answers[n] != a:
