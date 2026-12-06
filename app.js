@@ -54,6 +54,7 @@ const RULES = {
   payday: 25,             // 毎月25日が給料日
   // 満腹度：任務のたびに減り、ご飯で回復。任務を終えた時点の満腹度で獲得ptが変わる
   hungerStart: 80,
+  mealWeeksPerMonth: 4,
   hungerPerMission: { practice: 0, short: 15, lab: 15, seminar: 15, long: 30, case: 30 },
   hungerHungry: 30,       // これ未満は空腹：獲得pt×0.8
   hungerFull: 80,         // これ以上は満腹：獲得pt×1.1
@@ -1593,6 +1594,15 @@ function mealYen(m) {
   return m.yen * (S.player.spouse && !m.married ? MARRIAGE.mealMultiplier : 1);
 }
 
+// 1か月の任務のあとは「その月の食生活」として4週間分の食費がかかる（満腹度・幸福度はそのまま）
+function mealWeeks(r) {
+  return (r?.time?.days || 0) >= 30 ? RULES.mealWeeksPerMonth : 1;
+}
+
+function mealCost(m, r) {
+  return mealYen(m) * mealWeeks(r);
+}
+
 function mealLineup(r) {
   const tier = r.mealTab || 'cheap';
   return MEALS.filter(m => m.key !== 'skip' && (!m.married || S.player.spouse) && mealTier(m) === tier);
@@ -1602,7 +1612,7 @@ function mealHtml(r) {
   const p = S.player;
   if (r.ate) {
     const m = MEALS.find(x => x.key === r.ate);
-    return `<div class="card meal"><b>🍽 ご飯タイム</b><p class="small">${m.icon} ${esc(m.name)}${m.yen ? `（${yen(mealYen(m))}）` : ''} … 満腹度 ${p.hunger}/100</p></div>`;
+    return `<div class="card meal"><b>🍽 ご飯タイム</b><p class="small">${m.icon} ${esc(m.name)}${m.yen ? `（${yen(mealCost(m, r))}${mealWeeks(r) > 1 ? '・1か月分' : ''}）` : ''} … 満腹度 ${p.hunger}/100</p></div>`;
   }
   return `
     <div class="card meal">
@@ -1613,8 +1623,9 @@ function mealHtml(r) {
       <div class="meal-grid">
         ${[MEALS[0], ...mealLineup(r)].map(m => `<button class="meal-btn" data-meal="${m.key}" ${mealBlocked(m) ? 'disabled' : ''}>
           <span class="meal-icon">${m.icon}</span><span>${esc(m.name)}</span>
-          <span class="small muted">${m.yen ? yen(mealYen(m)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
+          <span class="small muted">${m.yen ? yen(mealCost(m, r)) : '0円'}${m.fill ? `・🍚+${m.fill}` : ''}${m.joy > 0 ? ` 😊+${m.joy}` : ''}</span></button>`).join('')}
       </div>
+      ${mealWeeks(r) > 1 ? `<p class="small muted" style="margin-top:6px">1か月たったので、1か月分（${mealWeeks(r)}週間分）の食費です</p>` : ''}
       ${p.spouse ? `<p class="small muted" style="margin-top:6px">${esc(p.spouse.name)}さんと2人分の値段です</p>` : ''}
       ${p.savings < 0 ? '<p class="small" style="color:var(--bad)">借金中：5,000円以上のご飯は食べられません</p>' : ''}
       <div>
@@ -1627,7 +1638,7 @@ function eat(key) {
   const m = MEALS.find(x => x.key === key);
   if (!r || r.ate || !m) return;
   const p = S.player;
-  const cost = mealYen(m) / 10000;
+  const cost = mealCost(m, r) / 10000;
   if (mealBlocked(m)) return toast('借金中はぜいたくできません');
   p.savings = Math.round((p.savings - cost) * 100) / 100;
   p.hunger = Math.min(100, p.hunger + m.fill);
