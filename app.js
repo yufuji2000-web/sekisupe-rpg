@@ -643,7 +643,7 @@ function renderList() {
   const items = [];
   if (sec === 'B') {
     for (const c of playableCases()) for (const q of caseQuestions(c)) {
-      items.push({ id: q.id, title: `${c.seminar ? 'セミナー' : `${c.exam} 午後問${c.number}`} ${q.label}`, sub: q.prompt, caseId: c.id, st: qStats(q.id) });
+      items.push({ id: q.id, title: `${c.seminar ? 'セミナー' : `${c.exam} ${c.part || '午後'}問${c.number}`} ${q.label}`, sub: q.prompt, caseId: c.id, st: qStats(q.id) });
     }
   } else {
     for (const q of S.questions.filter(x => x.section === sec).sort((a, b) => a.exam.localeCompare(b.exam) || a.number - b.number)) {
@@ -681,7 +681,7 @@ function renderQView() {
     const correct = q.choices.find(x => x.correct);
     return `${back}
       <div class="card">
-        <div class="qmeta">${esc(c.seminar ? 'セミナー' : `${c.exam} 午後問${c.number}`)} ${esc(q.label)}「${esc(c.title)}」</div>
+        <div class="qmeta">${esc(c.seminar ? 'セミナー' : `${c.exam} ${c.part || '午後'}問${c.number}`)} ${esc(q.label)}「${esc(c.title)}」</div>
         ${qStatsHtml(qStats(q.id))}
         <div class="question">${esc(q.prompt)}</div>
         ${S.qviewShow ? `
@@ -712,7 +712,7 @@ function renderQView() {
 function renderStats() {
   const p = S.player;
   const caseQ = new Map();
-  for (const c of S.cases) for (const q of caseQuestions(c)) caseQ.set(q.id, { label: `${c.seminar ? 'セミナー' : `午後問${c.number}`} ${q.label}`, field: c.seminar ? 'セミナー' : `事件ファイル（${c.exam}）` });
+  for (const c of S.cases) for (const q of caseQuestions(c)) caseQ.set(q.id, { label: `${c.seminar ? 'セミナー' : `${c.part || '午後'}問${c.number}`} ${q.label}`, field: c.seminar ? 'セミナー' : `事件ファイル（${c.exam}）` });
   const qById = new Map(S.questions.map(q => [q.id, q]));
   const ids = [...new Set(p.history.map(h => h.id))];
   const rows = ids.map(id => {
@@ -859,7 +859,7 @@ function renderSelect() {
       ${S.cases.length ? `
         <label class="small muted" for="caseSel">事件</label>
         <select id="caseSel">
-          ${playableCases().map(c => `<option value="${esc(c.id)}">${c.seminar ? '🎟 セミナー' : `${esc(c.exam)} 午後問${c.number}`}「${esc(c.title)}」</option>`).join('')}
+          ${playableCases().map(c => `<option value="${esc(c.id)}">${c.seminar ? '🎟 セミナー' : `${esc(c.exam)} ${c.part || '午後'}問${c.number}`}「${esc(c.title)}」</option>`).join('')}
         </select>
         <button class="btn" data-case-start>捜査を始める</button>
       ` : `<p class="small">事件ファイルがまだありません。</p>`}
@@ -1249,7 +1249,7 @@ function renderCase() {
   const all = caseQuestions(c);
   const head = `
     <div class="battle-head">
-      <span>${c.seminar ? '🎟 セミナー' : `🗂 ${esc(c.exam)} 午後問${c.number}`}</span>
+      <span>${c.seminar ? '🎟 セミナー' : `🗂 ${esc(c.exam)} ${c.part || '午後'}問${c.number}`}</span>
       <span>対応 ${r.results.length} / ${all.length}</span>
     </div>
     <div class="battle-head"><span>被害ゲージ</span><span>${r.damage} / 100</span></div>

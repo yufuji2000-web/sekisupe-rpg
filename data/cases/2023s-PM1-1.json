@@ -1,0 +1,340 @@
+{
+ "id": "2023s-PM1-1",
+ "exam": "2023年度春期",
+ "part": "午後Ⅰ",
+ "number": 1,
+ "title": "他人の注文が見える画面",
+ "theme": "静的解析で見つかった脆弱性の修正と、static変数によるレースコンディション（セキュアプログラミング）",
+ "aim": "Javaで実装されたWebアプリケーションプログラムに対して，ツールによるソースコードの静的解析やセキュリティ観点からのシステムテストの実施はセキュリティの不備を発見するのに有効である。本問では，Webアプリケーションプログラム開発を題材として，静的解析やシステムテストで発見されたセキュリティ上の不具合への対処を踏まえたセキュアプログラミングに関する能力を問う。（IPA 出題趣旨）",
+ "source": "IPA 令和5年度春期 情報処理安全確保支援士試験 午後Ⅰ 問1",
+ "cast": {
+  "hero": "あなた（G社 技術課・Hさんの役）",
+  "n": "Eさん（開発課）",
+  "y": "Fさん（開発課の新人）",
+  "boss": "D主任",
+  "exec": "役員"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "SQLインジェクションも、他人の注文が見える不具合も、リリース前にすべてつぶせた。Y社への納品は予定どおり。\nFさんは「staticって怖いんですね」と、あなたの説明をノートに書き写していた。",
+  "mid": "不具合は直ったが、原因の特定に時間がかかり、リリースは1週間遅れた。\nD主任から「次はコードを読む順番を工夫しよう」と言われた。",
+  "bad": "原因が分からないままリリースした結果、Y社の得意先どうしで注文情報が見えてしまう事故が起きた。個人情報を含む注文もあった。\nあなたは役員室に呼ばれた。"
+ },
+ "scenes": [
+  {
+   "title": "静的解析の指摘",
+   "bg": "office",
+   "pages": [
+    "2023s-PM1-03.png",
+    "2023s-PM1-04.png"
+   ],
+   "story": "G社はY社から注文システムの開発を受託した。プログラミングが終わり、ツールで静的解析をしたところ、新人Fさんの「納品書PDFダウンロードクラス」に3つの指摘が出た。",
+   "dialogue": [
+    {
+     "who": "narr",
+     "text": "G社はシステム開発を行うSI企業。オフィス用品を売るY社から、注文システムの開発を受託した。"
+    },
+    {
+     "who": "y",
+     "face": "worried",
+     "text": "静的解析で、ぼくの書いたクラスに3つも指摘が出ちゃいました…。SQLインジェクション、ディレクトリトラバーサル、リソースの解放漏れです。"
+    },
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "技術課のあなたにも見てもらおう。図1のソースコードと表1の指摘を一緒に読んでいこうか。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1のソースコードと表1を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2023s-P1-1-1-1",
+     "label": "設問1(1)",
+     "prompt": "ディレクトリトラバーサルの指摘箇所はどこ？利用者の入力をそのままパス名に使っている行は？（空欄a）",
+     "asker": {
+      "who": "y",
+      "face": "worried"
+     },
+     "choices": [
+      {
+       "text": "13行目",
+       "correct": true,
+       "result": "「inOrderNoがそのままファイルのパスに入ってますね…。../ を入れられたら別のフォルダに行けちゃう」Fさんがすぐに直し始めた。"
+      },
+      {
+       "text": "2行目",
+       "correct": false,
+       "result": "2行目はPDFディレクトリの定数を決めているだけ。利用者が入力したデータは使っていない。"
+      },
+      {
+       "text": "8行目",
+       "correct": false,
+       "result": "8行目もinOrderNoを使うが、組み立てているのはSQL文。こちらはSQLインジェクション（項番1）の指摘箇所だ。"
+      },
+      {
+       "text": "14行目",
+       "correct": false,
+       "result": "14行目は13行目で作ったfileObjを開いているだけ。パス名の文字列を作っているのは一つ前の行。"
+      }
+     ],
+     "answer": "13",
+     "explanation": "13行目で PDF_DIRECTORY ＋ clientCode ＋ \"DeliverySlip\" ＋ inOrderNo ＋ \".pdf\" とパス名を組み立てている。inOrderNoは利用者の入力なので、「../」などを入れられると想定外のファイルを読まれる。",
+     "hint": "表1の項番2は「パス名の文字列作成で，利用者が入力したデータを直接使用している」。図1で File を作っている行を探そう。"
+    },
+    {
+     "id": "2023s-P1-1-1-2",
+     "label": "設問1(2)",
+     "prompt": "stmt、resultObjのほかに、解放されないリソースを指す変数は？（空欄b）",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "in",
+       "correct": true,
+       "result": "「BufferedInputStreamのinも、使い終わったらcloseしないとファイルが開きっぱなしだ」。3つまとめてtry-with-resourcesに書き換えた。"
+      },
+      {
+       "text": "buf",
+       "correct": false,
+       "result": "bufはただのバイト配列で、ファイルやDB接続のような解放が必要なリソースではない。"
+      },
+      {
+       "text": "fileObj",
+       "correct": false,
+       "result": "Fileオブジェクトはパス名を表すだけで、ファイルを開いてはいない。開いているのは別の変数だ。"
+      },
+      {
+       "text": "conn",
+       "correct": false,
+       "result": "connは引数として外から渡されたもの。このメソッドの中で開いたものではないので、ここで閉じる対象ではない。"
+      }
+     ],
+     "answer": "in",
+     "explanation": "14行目の BufferedInputStream in はファイルを開くストリーム。stmt（Statement）、resultObj（ResultSet）と同じく、使い終わったらcloseしないとリソースが解放されない。",
+     "hint": "図1の中で new したり、開いたりしているもののうち、close していないものは？14行目に注目。"
+    },
+    {
+     "id": "2023s-P1-1-1-3",
+     "label": "設問1(3)",
+     "prompt": "SQLインジェクション対策で、図2の空欄c・dに入るコードは？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "c：WHERE head.order_no = ?　d：PreparedStatement stmt = conn.prepareStatement(sql)",
+       "correct": true,
+       "result": "「? の場所にあとからsetStringで値を入れるから、入力がSQLの一部として解釈されないんですね」。プレースホルダの使い方をFさんが覚えた。"
+      },
+      {
+       "text": "c：WHERE head.order_no = ?　d：Statement stmt = conn.createStatement()",
+       "correct": false,
+       "result": "講評で一番多かった誤答。Statementには setString がなく、プレースホルダが使えない。PreparedStatementにする必要がある。"
+      },
+      {
+       "text": "c：WHERE head.order_no = '\" + inOrderNo + \"'　d：PreparedStatement stmt = conn.prepareStatement(sql)",
+       "correct": false,
+       "result": "SQL文の中に入力値を直接つないだままでは、PreparedStatementを使っても意味がない。値の場所は ? にする。"
+      },
+      {
+       "text": "c：WHERE head.order_no = ?　d：stmt.escape(inOrderNo)",
+       "correct": false,
+       "result": "エスケープ処理だけに頼るのは確実ではなく、そもそもそんなメソッドはない。図2の次の行の setString とつながらない。"
+      }
+     ],
+     "answer": "c：WHERE head.order_no = ?　d：PreparedStatement stmt = conn.prepareStatement(sql)",
+     "explanation": "プレースホルダ「?」を使ってSQL文を先に組み立て、conn.prepareStatement(sql)でPreparedStatementを作り、stmt.setString(1, inOrderNo)で値をはめ込む。講評では正答率が低く、PreparedStatementを使う方法はセキュアプログラミングの基本だとしている。",
+     "hint": "図2の3行目に stmt.setString(1, inOrderNo) がある。setString が使えるのはどのクラス？"
+    }
+   ]
+  },
+  {
+   "title": "他の得意先の注文が出る",
+   "bg": "office",
+   "pages": [
+    "2023s-PM1-05.png",
+    "2023s-PM1-06.png",
+    "2023s-PM1-07.png"
+   ],
+   "story": "システムテストで、ある得意先でログインして注文番号を入れると、別の得意先の注文情報が出るという不具合が見つかった。開発課ではどうしても原因が分からず、技術課のあなたが呼ばれた。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "worried",
+     "text": "注文情報照会機能で、別の得意先の注文が出てしまうんだ。いつも出るわけじゃなくて、再現しにくい。"
+    },
+    {
+     "who": "n",
+     "face": "worried",
+     "text": "ビジネスロジッククラス（図4）とサーブレットクラス（図5）は私が書きました。SQLはプレースホルダを使っているので問題ないはずなんですが…。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "ログとソースを見せてください。…図4の2行目の宣言が気になりますね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図3〜図5を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2023s-P1-1-2-1",
+     "label": "設問2(1)(2)",
+     "prompt": "原因は「図4で変数 e が f として宣言されていること」。e・fに入るのは？",
+     "asker": {
+      "who": "boss",
+      "face": "worried"
+     },
+     "choices": [
+      {
+       "text": "e：orderNo　f：static",
+       "correct": true,
+       "result": "「staticだとクラスに1つしかない変数になって、全員のリクエストで共有されるのか…」D主任が青ざめた。"
+      },
+      {
+       "text": "e：orderNo　f：private",
+       "correct": false,
+       "result": "privateは外のクラスから見えなくするだけ。共有されてしまう原因はもう一つの修飾子のほう。"
+      },
+      {
+       "text": "e：psObj　f：static",
+       "correct": false,
+       "result": "psObjはメソッドの中の変数（ローカル変数）なので、呼出しごとに別々に作られる。"
+      },
+      {
+       "text": "e：inOrderNo　f：public",
+       "correct": false,
+       "result": "inOrderNoはメソッドの引数で、呼出しごとに別のもの。問題の変数はクラスに直接書かれたほう。"
+      }
+     ],
+     "answer": "e：orderNo　f：static",
+     "explanation": "private static String orderNo はクラスに1つだけの変数で、同時に動く全てのリクエスト（スレッド）が共有する。Aさんが注文番号をセットした直後にBさんが上書きすると、Aさんの画面にBさんの注文が出る。",
+     "hint": "図4の2行目を見よう。どのリクエストからも同じものが使われてしまう宣言はどれ？"
+    },
+    {
+     "id": "2023s-P1-1-2-2",
+     "label": "設問2(3)",
+     "prompt": "下線①「並列動作する複数の処理が同一のリソースに同時にアクセスしたとき，想定外の処理結果が生じる」不具合の名前は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "レースコンディション",
+       "correct": true,
+       "result": "「処理どうしが競争（レース）するから、タイミング次第で結果が変わるんですね」。再現しにくかった理由に全員が納得した。"
+      },
+      {
+       "text": "デッドロック",
+       "correct": false,
+       "result": "デッドロックはお互いが相手の解放を待って止まってしまう状態。今回は止まらずに間違った結果が出ている。"
+      },
+      {
+       "text": "バッファオーバーフロー",
+       "correct": false,
+       "result": "領域からあふれてメモリを壊す脆弱性。同時アクセスとは関係がない。"
+      },
+      {
+       "text": "セッションハイジャック",
+       "correct": false,
+       "result": "他人のセッションIDを奪う攻撃。今回は攻撃ではなく、プログラムの作りの問題だ。"
+      }
+     ],
+     "answer": "レースコンディション",
+     "explanation": "レースコンディション（競合状態）は、複数の処理が同じ資源を同時に使うとき、実行のタイミングによって結果が変わってしまう不具合。講評では正答率が低く、個人情報漏えいにつながり得るので設計・実装・テストでの対策を確認してほしいとしている。",
+     "hint": "「並列」「同時にアクセス」「タイミング」。競争を表す英単語が入る名前。"
+    },
+    {
+     "id": "2023s-P1-1-2-3",
+     "label": "設問2(4)",
+     "prompt": "static をやめて、注文番号を引数で渡す形に直す。図6・図7の g・h・i は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "g：String orderNo　h：new　i：getOrderInfoBean(orderNo)",
+       "correct": true,
+       "result": "「インスタンスをnewで作って、注文番号は引数で渡す。これなら他のリクエストと混ざらない」。修正後のテストで不具合は消えた。"
+      },
+      {
+       "text": "g：なし（引数なし）　h：new　i：getOrderInfoBean()",
+       "correct": false,
+       "result": "引数がなければ、注文番号をどこかの変数に置くことになる。共有をやめるには引数で渡す必要がある。"
+      },
+      {
+       "text": "g：String orderNo　h：static　i：getOrderInfoBean(orderNo)",
+       "correct": false,
+       "result": "staticはインスタンスを作るためのキーワードではない。new でオブジェクトを作る。"
+      },
+      {
+       "text": "g：String orderNo　h：new　i：setOrderNo(orderNo)",
+       "correct": false,
+       "result": "setOrderNoは(1)で削除したメソッド。図7では注文情報を受け取るメソッドを呼ぶ。"
+      }
+     ],
+     "answer": "g：String orderNo　h：new　i：getOrderInfoBean(orderNo)",
+     "explanation": "共有されるstatic変数をやめ、getOrderInfoBean(String orderNo)のように引数で注文番号を受け取る。サーブレット側では new OrderInfoBL() でインスタンスを作り、orderInfoBLObj.getOrderInfoBean(orderNo) を呼ぶ。メソッドからもstaticを外す。",
+     "hint": "(1)でsetOrderNoを削除し、(2)でgetOrderInfoBeanを修正した。注文番号はどうやって渡す？インスタンスを作るキーワードは？"
+    },
+    {
+     "id": "2023s-P1-1-2-4",
+     "label": "設問2(5)",
+     "prompt": "保険的な対策として、抽出条件に何を加える？セッションに保存された j と注文ヘッダーテーブルの j が一致すること。",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "得意先コード",
+       "correct": true,
+       "result": "「ログインした得意先の注文しか取れない条件を足しておけば、万一のバグでも他社の注文は出ない」。D主任が大きくうなずいた。"
+      },
+      {
+       "text": "注文番号",
+       "correct": false,
+       "result": "講評で見られた誤答。注文番号はすでに抽出条件に入っている。他社の注文を出さないための条件にはならない。"
+      },
+      {
+       "text": "利用者ID",
+       "correct": false,
+       "result": "利用者IDは注文ヘッダーテーブルにない（図3）。注文ヘッダーテーブルとセッションの両方にある属性を選ぶ。"
+      },
+      {
+       "text": "得意先名",
+       "correct": false,
+       "result": "得意先名もセッションにはあるが、注文ヘッダーテーブルにはない。テーブルが持っているのは外部キーのほう。"
+      }
+     ],
+     "answer": "得意先コード",
+     "explanation": "セッションにはログインした利用者の得意先コードが保存されており、注文ヘッダーテーブルにも外部キーとして得意先コードがある。この一致を条件に加えれば、ほかの得意先の注文は取り出せない。講評では「注文番号」と答えた受験者が見られた。",
+     "hint": "図3の注文ヘッダーテーブルの属性と、セッションオブジェクトに保存されている項目の両方にあるものは？"
+    }
+   ]
+  }
+ ]
+}
