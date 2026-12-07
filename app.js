@@ -1099,7 +1099,7 @@ function qStats(id) {
   if (!hs.length) return null;
   const ok = hs.filter(h => h.correct).length;
   const last = hs[hs.length - 1];
-  return { n: hs.length, ok, rate: Math.round((ok / hs.length) * 100), lastCorrect: !!last.correct, lastAt: last.at };
+  return { id, n: hs.length, ok, rate: Math.round((ok / hs.length) * 100), lastCorrect: !!last.correct, lastAt: last.at };
 }
 
 // 直近の正解数：各問題の「最後に解いたとき」が正解なら1問と数える（前に正解でも、最後が不正解なら数えない）
@@ -1120,7 +1120,8 @@ function recentHtml(st) {
 
 function qStatsHtml(st) {
   if (!st) return '<div class="qstat new">はじめての問題</div>';
-  return `<div class="qstat">前回 ${st.lastCorrect ? '<b class="ok">○ 正解</b>' : '<b class="ng">× 不正解</b>'}（${esc((st.lastAt || '').slice(5, 10).replace('-', '/'))}）　これまで ${st.ok}/${st.n}回正解（${st.rate}%）</div>`;
+  const mv = masteryMap().get(st.id);
+  return `<div class="qstat">${mv ? masteryHtml(mv) + '　' : ''}前回 ${st.lastCorrect ? '<b class="ok">○ 正解</b>' : '<b class="ng">× 不正解</b>'}（${esc((st.lastAt || '').slice(5, 10).replace('-', '/'))}）　これまで ${st.ok}/${st.n}回正解（${st.rate}%）</div>`;
 }
 
 function renderList() {
@@ -1222,7 +1223,8 @@ function renderStats() {
     f.n += r.st.n; f.ok += r.st.ok;
   }
   const only = S.statsFilter || 'all';
-  const shown = rows.filter(r => only === 'all' || (only === 'wrong' && !r.st.lastCorrect))
+  const mm = masteryMap();
+  const shown = rows.filter(r => only === 'all' || (only === 'wrong' && !r.st.lastCorrect) || (only === 'learn' && !isMastered(mm.get(r.id))))
     .sort((a, b) => a.st.rate - b.st.rate);
   return `
     <div class="topbar">
@@ -1230,6 +1232,7 @@ function renderStats() {
       <div class="title">成績</div>
       <span style="width:48px"></span>
     </div>
+    ${masteryCardHtml()}
     <div class="card">
       <h3>任務ごとの正答率（これまで全部）</h3>
       ${modeRatesHtml(modeRates(p.history)) || '<p class="small muted">まだ記録がありません</p>'}
@@ -1252,8 +1255,9 @@ function renderStats() {
       <div class="bet-row" style="margin-bottom:8px">
         <button class="btn ${only === 'all' ? '' : 'secondary'} small" data-stats="all">すべて（${rows.length}）</button>
         <button class="btn ${only === 'wrong' ? '' : 'secondary'} small" data-stats="wrong">前回まちがえた（${rows.filter(r => !r.st.lastCorrect).length}）</button>
+        <button class="btn ${only === 'learn' ? '' : 'secondary'} small" data-stats="learn">まだ覚えていない（${rows.filter(r => !isMastered(mm.get(r.id))).length}）</button>
       </div>
-      ${shown.map(r => `<div class="log-item">${r.st.lastCorrect ? '<b style="color:var(--good)">○</b>' : '<b style="color:var(--bad)">×</b>'} ${esc(r.name)} <span class="muted small">${esc(r.field)}</span><br><span class="small muted">これまで ${r.st.ok}/${r.st.n}回正解（${r.st.rate}%）</span></div>`).join('') || '<p class="small muted">該当なし</p>'}
+      ${shown.map(r => `<div class="log-item">${r.st.lastCorrect ? '<b style="color:var(--good)">○</b>' : '<b style="color:var(--bad)">×</b>'} ${esc(r.name)} <span class="muted small">${esc(r.field)}</span><br><span class="small">${masteryHtml(mm.get(r.id))}</span>　<span class="small muted">これまで ${r.st.ok}/${r.st.n}回正解（${r.st.rate}%）</span></div>`).join('') || '<p class="small muted">該当なし</p>'}
     </div>
   `;
 }
@@ -1310,10 +1314,8 @@ function planHtml(p) {
 /* ---------------- 用語カード（すきま時間用。評価・時間・お金は動かない） ---------------- */
 function cardDeck(deck) {
   if (deck === 'wrong') {
-    const last = new Map();
-    for (const h of S.player.history) last.set(h.id, !!h.correct);
     const byId = new Map(S.questions.map(q => [q.id, q]));
-    return [...last].filter(([id, ok]) => !ok && byId.has(id)).map(([id]) => {
+    return learningIds().filter(id => byId.has(id)).map(id => {
       const q = byId.get(id);
       return { key: 'q:' + id, front: q.question, choices: q.choices, back: `正解：${q.answer}　${q.choices[KANA.indexOf(q.answer)] || ''}`, note: q.explanation || '', meta: `${q.exam} ${q.section} 問${q.number}・${q.field || ''}` };
     });
@@ -1340,7 +1342,7 @@ function cardMark(ok) {
 }
 function renderCards() {
   const c = S.cards;
-  const decks = [['all', 'ぜんぶ'], ['攻撃', '攻撃'], ['Web', 'Web'], ['暗号・認証', '暗号・認証'], ['管理', '管理'], ['ネットワーク', 'ネットワーク'], ['システム', 'システム'], ['開発・DB', '開発・DB'], ['マネジメント', 'マネジメント'], ['ストラテジ', 'ストラテジ'], ['法規', '法規'], ['wrong', '❌ 前回まちがえた問題']];
+  const decks = [['all', 'ぜんぶ'], ['攻撃', '攻撃'], ['Web', 'Web'], ['暗号・認証', '暗号・認証'], ['管理', '管理'], ['ネットワーク', 'ネットワーク'], ['システム', 'システム'], ['開発・DB', '開発・DB'], ['マネジメント', 'マネジメント'], ['ストラテジ', 'ストラテジ'], ['法規', '法規'], ['wrong', '❌ まだ覚えていない問題']];
   const known = S.player.cardKnown || {};
   const top = `<div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">用語カード</div><span style="width:48px"></span></div>`;
   if (!c || c.i >= c.list.length) {
@@ -1386,7 +1388,7 @@ function listenDeck(deck) {
   const byId = new Map(S.questions.map(q => [q.id, q]));
   const last = lastResultMap();
   let qs;
-  if (deck === 'wrong') qs = [...last].filter(([id, ok]) => !ok && byId.has(id)).map(([id]) => byId.get(id));
+  if (deck === 'wrong') qs = learningIds().filter(id => byId.has(id)).map(id => byId.get(id));
   else if (deck === 'terms') return shuffle((S.terms || []).map(t => ({ term: t })));
   else qs = S.questions.filter(q => q.section === deck);
   qs = qs.filter(listenable);
@@ -1591,14 +1593,14 @@ function termAudioHtml() {
     <h3>くり返し</h3><div class="mock-nav">${[['one', 'この1本だけ'], ['all', '全部を順に'], ['off', 'しない']].map(([k, n]) => `<button class="btn ${loop === k ? '' : 'secondary'}" data-lpref="loop" data-lval="${k}">${n}</button>`).join('')}</div>
     ${list.map(x => `<button class="btn ${S.audioNow === x.file ? '' : 'secondary'} theme-btn" data-taudio="${esc(x.file)}">${S.audioNow === x.file ? '🔊' : '▶'} ${esc(x.g)}<br><span class="small muted">${x.n}${x.kind === 'list' ? '問' : '語'}・約${audioMin(x.sec)}分</span></button>`).join('')}
   </div>
-  <div class="card"><h3>📱 画面をつけたまま聞く（読み上げ）</h3><p class="small muted">こちらは過去問そのものや、前回まちがえた問題を読み上げます。画面をロックすると止まります。</p></div>`;
+  <div class="card"><h3>📱 画面をつけたまま聞く（読み上げ）</h3><p class="small muted">こちらは過去問そのものや、まだ覚えていない問題を読み上げます。画面をロックすると止まります。</p></div>`;
 }
 function renderListen() {
   const L = S.listen;
   const pr = listenPrefs();
   const top = `<div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">耳で聞く</div><span style="width:48px"></span></div>`;
   if (!L || L.i >= L.list.length) {
-    const decks = [['wrong', '❌ 前回まちがえた問題'], ['A-2', '午前Ⅱ（科目A-2）'], ['A-1', '午前Ⅰ（科目A-1）'], ['terms', '🃏 用語カード']];
+    const decks = [['wrong', '❌ まだ覚えていない問題'], ['A-2', '午前Ⅱ（科目A-2）'], ['A-1', '午前Ⅰ（科目A-1）'], ['terms', '🃏 用語カード']];
     const opt = (k, vals, fmt) => vals.map(v => `<button class="btn ${pr[k] === v ? '' : 'secondary'}" data-lpref="${k}" data-lval="${v}">${fmt(v)}</button>`).join('');
     return `${top}
       ${L && L.done ? `<div class="card"><b>おつかれさま！</b><p class="small">${L.done}問 聞きました</p></div>` : ''}
@@ -1698,6 +1700,7 @@ function renderHome() {
 
     ${streakHtml(p)}
     ${planHtml(p)}
+    ${masteryCardHtml(true)}
     ${conditionHtml(p)}
     <button class="btn" data-go="select">任務を受ける</button>
     <button class="btn secondary" data-go="shop">🛒 ショップ（貯金 ${man(p.savings)}）</button>
@@ -1819,20 +1822,64 @@ function spaced(pool, count) {
   return ok.concat(older.slice(0, count - ok.length));
 }
 
+
+/* 定着（12/8 悠斗さん「勘や消去法で当たって頭に入っていない」）
+   1回の正解では「覚えた」にしない。別の日に2回続けて正解したら「覚えた」。間違えたら数え直し。
+   覚えるまでは分野別の任務で優先して何度も出る（同じ日にもう一度正解しても1日分としか数えない）。 */
+const MASTER_DAYS = 2;
+function masteryMap() {
+  const m = new Map();  // id → { days: 別の日に続けて正解した日数, lastOkDay, lastCorrect }
+  for (const h of S.player.history) {
+    const v = m.get(h.id) || { days: 0, lastOkDay: '', lastCorrect: false };
+    const day = h.at ? todayStr(new Date(h.at)) : '';
+    if (h.correct) {
+      if (day !== v.lastOkDay) { v.days++; v.lastOkDay = day; }
+    } else { v.days = 0; v.lastOkDay = ''; }
+    v.lastCorrect = !!h.correct;
+    m.set(h.id, v);
+  }
+  return m;
+}
+function masteryCardHtml(short) {
+  const mm = masteryMap();
+  const ids = new Set(S.questions.map(q => q.id));
+  let m = 0, l = 0;
+  for (const [id, v] of mm) { if (!ids.has(id)) continue; if (isMastered(v)) m++; else l++; }
+  const total = ids.size;
+  return `<div class="card"><h3>🧠 覚えた問題 ${m} / ${total}問</h3>
+    <p class="small muted">まだ覚えていない ${l}問・まだ解いていない ${total - m - l}問。${short ? '' : '1回当たっただけでは「覚えた」にならず、別の日に2回続けて正解すると「覚えた」になります。覚えるまでは分野別の任務で何度も出ます。'}</p></div>`;
+}
+function isMastered(v) { return !!v && v.days >= MASTER_DAYS; }
+function masteryHtml(v) {
+  if (!v) return '';
+  if (isMastered(v)) return '<b class="ok">✓ 覚えた</b>';
+  if (!v.lastCorrect) return '<span class="ng">まだ（前回×）</span>';
+  return `<span class="muted">あと${MASTER_DAYS - v.days}日正解で「覚えた」</span>`;
+}
+// 覚えていない問題（解いたことはあるが「覚えた」になっていない）
+function learningIds(mm = masteryMap()) {
+  return [...mm].filter(([, v]) => !isMastered(v)).map(([id]) => id);
+}
 // 分野別の任務：まだ解いたことのない問題を優先し、足りなければ正答率の低い問題から（同じ正答率ならランダム）
 function pickPriority(pool, count) {
   pool = spaced(pool, count);
-  const stat = new Map();
-  for (const h of S.player.history) {
-    const v = stat.get(h.id) || { n: 0, ok: 0 };
-    v.n++; if (h.correct) v.ok++;
-    stat.set(h.id, v);
+  const mm = masteryMap();
+  const today = todayStr();
+  // 覚えていない問題：前回×が先、次に「当たったけどまだ覚えていない」。今日すでに正解した問題は別の日に回す
+  const due = pool.filter(q => mm.has(q.id) && !isMastered(mm.get(q.id)) && !(mm.get(q.id).lastCorrect && mm.get(q.id).lastOkDay === today));
+  const learn = shuffle(due).sort((a, b) => mm.get(a.id).lastCorrect - mm.get(b.id).lastCorrect || mm.get(a.id).days - mm.get(b.id).days);
+  const fresh = shuffle(pool.filter(q => !mm.has(q.id)));
+  // 覚えていない問題を最大で半分、残りは初めての問題。足りない分は、覚えた問題の古い順
+  const nLearn = Math.min(learn.length, Math.max(Math.ceil(count / 2), count - fresh.length));
+  const out = learn.slice(0, nLearn).concat(fresh.slice(0, count - nLearn));
+  if (out.length < count) {
+    const used = new Set(out.map(q => q.id));
+    const rest = pool.filter(q => !used.has(q.id));
+    const lastAt = new Map(); S.player.history.forEach((h, i) => lastAt.set(h.id, i));
+    rest.sort((a, b) => (isMastered(mm.get(a.id)) - isMastered(mm.get(b.id))) || ((lastAt.get(a.id) ?? -1) - (lastAt.get(b.id) ?? -1)));
+    out.push(...rest.slice(0, count - out.length));
   }
-  const fresh = shuffle(pool.filter(q => !stat.has(q.id)));
-  if (fresh.length >= count) return fresh.slice(0, count);
-  const rate = q => { const v = stat.get(q.id); return v.ok / v.n; };
-  const tried = shuffle(pool.filter(q => stat.has(q.id))).sort((a, b) => rate(a) - rate(b));
-  return fresh.concat(tried.slice(0, count - fresh.length));
+  return out;
 }
 
 function startBattle(modeKey, onlyId) {
