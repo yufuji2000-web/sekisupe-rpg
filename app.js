@@ -1191,6 +1191,7 @@ function renderQView() {
   const q = S.questions.find(x => x.id === key);
   if (!q) return back;
   return `${back}
+    ${(S.situations || {})[q.id] ? `<div class="scene"><b>📍 現場</b>　<span style="white-space:pre-wrap">${esc(S.situations[q.id])}</span></div>` : ''}
     <div class="card">
       <div class="qmeta">${esc(q.exam)} 科目${esc(q.section)} 問${esc(q.number)}${q.field ? `・${esc(q.field)}` : ''}</div>
       ${qStatsHtml(qStats(q.id))}
