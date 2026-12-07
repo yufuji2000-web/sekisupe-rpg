@@ -1543,7 +1543,8 @@ function termAudioEl() {
     document.body.appendChild(bar);
     const a = bar.querySelector('audio');
     a.addEventListener('ended', () => {
-      const list = S.audioIndex || [];
+      const cur = (S.audioIndex || []).find(x => x.file === S.audioNow);
+      const list = (S.audioIndex || []).filter(x => cur && (x.kind || 'terms') === (cur.kind || 'terms')); // 同じ種類の中で次へ
       const i = list.findIndex(x => x.file === S.audioNow);
       const mode = listenPrefs().loop || 'all';
       if (i < 0 || mode === 'off' && i + 1 >= list.length) return;
@@ -1561,24 +1562,34 @@ function termAudioPlay(file) {
   bar.style.display = '';
   stopSpeechForAudio();
   S.audioNow = file;
-  bar.querySelector('#audioTitle').textContent = `🎧 セキスペ用語 ${item.g}編（${item.n}語）`;
+  bar.querySelector('#audioTitle').textContent = `🎧 ${AUDIO_KINDS[item.kind || 'terms'].label} ${item.g}（${item.n}${item.kind === 'list' ? '問' : '語'}）`;
   a.loop = (listenPrefs().loop || 'all') === 'one';
   a.src = file;
   a.play().catch(() => toast('▶を押して再生してください'));
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: `セキスペ用語 ${item.g}編`, artist: 'セキスペ・インシデントRPG', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `${AUDIO_KINDS[item.kind || 'terms'].label} ${item.g}`, artist: 'セキスペ・インシデントRPG', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
   }
   render();
 }
 function stopSpeechForAudio() { if (S.listen) { listenStop(); } }
 function audioMin(sec) { return Math.max(1, Math.round(sec / 60)); }
+const AUDIO_KINDS = {
+  memo: { tab: '🔁 丸暗記', label: '丸暗記', title: '🔁 丸暗記（1語を3回くり返す）', note: '用語→ひとことの答え、を3回。2回目からは答えの前に間があるので、先に声に出して言ってみてください。' },
+  list: { tab: '🔢 一問一答', label: '丸暗記', title: '🔢 まとめて覚える（ポート番号など）', note: '「〜は？」→間→答え。全体を2周します。' },
+  terms: { tab: '📖 解説つき', label: '用語', title: '📖 聞いて理解する（解説つき）', note: '用語→間→くわしい解説。初めての用語を理解するのに向いています。' },
+};
 function termAudioHtml() {
-  const list = S.audioIndex || [];
-  if (!list.length) return '';
-  return `<div class="card"><h3>🎧 画面を消して聞く（用語の音声）</h3>
-    <p class="small muted">過去問によく出る用語の名前→少し間→解説、の順に流れます。間のうちに意味を思い出してみてください。ふつうの音楽と同じなので、画面をロックしても止まらず、イヤホンやロック画面で一時停止・早送りできます。「くり返し」で、同じ分野をずっと流すか、全部を順にくり返すかを選べます。</p>
-    <h3>くり返し</h3><div class="mock-nav">${[['one', 'この分野だけ'], ['all', '全部を順に'], ['off', 'しない']].map(([k, n]) => `<button class="btn ${(listenPrefs().loop || 'all') === k ? '' : 'secondary'}" data-lpref="loop" data-lval="${k}">${n}</button>`).join('')}</div>
-    ${list.map(x => `<button class="btn ${S.audioNow === x.file ? '' : 'secondary'} theme-btn" data-taudio="${esc(x.file)}">${S.audioNow === x.file ? '🔊' : '▶'} ${esc(x.g)}<br><span class="small muted">${x.n}語・約${audioMin(x.sec)}分</span></button>`).join('')}
+  const all = S.audioIndex || [];
+  if (!all.length) return '';
+  const loop = listenPrefs().loop || 'all';
+  const kind = S.audioKind || 'memo';
+  const list = all.filter(x => (x.kind || 'terms') === kind);
+  return `<div class="card"><h3>🎧 画面を消して聞く（音声）</h3>
+    <p class="small muted">ふつうの音楽と同じなので、画面をロックしても止まらず、イヤホンやロック画面で一時停止・早送りできます。</p>
+    <div class="mock-nav">${Object.entries(AUDIO_KINDS).map(([k, v]) => `<button class="btn ${kind === k ? '' : 'secondary'}" data-akind="${k}">${v.tab}</button>`).join('')}</div>
+    <p class="small"><b>${AUDIO_KINDS[kind].title}</b></p><p class="small muted">${AUDIO_KINDS[kind].note}</p>
+    <h3>くり返し</h3><div class="mock-nav">${[['one', 'この1本だけ'], ['all', '全部を順に'], ['off', 'しない']].map(([k, n]) => `<button class="btn ${loop === k ? '' : 'secondary'}" data-lpref="loop" data-lval="${k}">${n}</button>`).join('')}</div>
+    ${list.map(x => `<button class="btn ${S.audioNow === x.file ? '' : 'secondary'} theme-btn" data-taudio="${esc(x.file)}">${S.audioNow === x.file ? '🔊' : '▶'} ${esc(x.g)}<br><span class="small muted">${x.n}${x.kind === 'list' ? '問' : '語'}・約${audioMin(x.sec)}分</span></button>`).join('')}
   </div>
   <div class="card"><h3>📱 画面をつけたまま聞く（読み上げ）</h3><p class="small muted">こちらは過去問そのものや、前回まちがえた問題を読み上げます。画面をロックすると止まります。</p></div>`;
 }
@@ -3622,6 +3633,7 @@ document.addEventListener('click', (e) => {
   if (Object.keys(d).some(k => k.startsWith('mock'))) return mockClick(d);
   if (d.cards) return cardsStart(d.cards);
   if (d.taudio) return termAudioPlay(d.taudio);
+  if (d.akind) { S.audioKind = d.akind; return render(); }
   if (d.listen) { const a = document.getElementById('termAudio'); if (a) a.pause(); return listenStart(d.listen); }
   if (d.lpref) {
     if (d.lpref === 'loop') { const a = document.getElementById('termAudio'); if (a) a.loop = d.lval === 'one'; return listenSetPref('loop', d.lval); }

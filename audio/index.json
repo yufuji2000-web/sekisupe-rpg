@@ -1,62 +1,184 @@
 [
  {
+  "kind": "terms",
   "g": "攻撃",
   "file": "audio/terms-attack.mp3",
   "n": 45,
   "sec": 662
  },
  {
+  "kind": "memo",
+  "g": "攻撃",
+  "file": "audio/memo-attack.mp3",
+  "n": 45,
+  "sec": 1222
+ },
+ {
+  "kind": "terms",
   "g": "Web",
   "file": "audio/terms-web.mp3",
   "n": 16,
   "sec": 247
  },
  {
+  "kind": "memo",
+  "g": "Web",
+  "file": "audio/memo-web.mp3",
+  "n": 16,
+  "sec": 475
+ },
+ {
+  "kind": "terms",
   "g": "暗号・認証",
   "file": "audio/terms-crypto.mp3",
   "n": 38,
   "sec": 608
  },
  {
+  "kind": "memo",
+  "g": "暗号・認証",
+  "file": "audio/memo-crypto.mp3",
+  "n": 38,
+  "sec": 1112
+ },
+ {
+  "kind": "terms",
   "g": "ネットワーク",
   "file": "audio/terms-network.mp3",
   "n": 39,
   "sec": 603
  },
  {
+  "kind": "memo",
+  "g": "ネットワーク",
+  "file": "audio/memo-network.mp3",
+  "n": 39,
+  "sec": 1108
+ },
+ {
+  "kind": "terms",
   "g": "管理",
   "file": "audio/terms-management.mp3",
   "n": 41,
   "sec": 577
  },
  {
+  "kind": "memo",
+  "g": "管理",
+  "file": "audio/memo-management.mp3",
+  "n": 41,
+  "sec": 1117
+ },
+ {
+  "kind": "terms",
   "g": "システム",
   "file": "audio/terms-system.mp3",
   "n": 14,
   "sec": 205
  },
  {
+  "kind": "memo",
+  "g": "システム",
+  "file": "audio/memo-system.mp3",
+  "n": 14,
+  "sec": 381
+ },
+ {
+  "kind": "terms",
   "g": "開発・DB",
   "file": "audio/terms-dev.mp3",
   "n": 16,
   "sec": 250
  },
  {
+  "kind": "memo",
+  "g": "開発・DB",
+  "file": "audio/memo-dev.mp3",
+  "n": 16,
+  "sec": 450
+ },
+ {
+  "kind": "terms",
   "g": "マネジメント",
   "file": "audio/terms-pm.mp3",
   "n": 5,
   "sec": 86
  },
  {
+  "kind": "memo",
+  "g": "マネジメント",
+  "file": "audio/memo-pm.mp3",
+  "n": 5,
+  "sec": 153
+ },
+ {
+  "kind": "terms",
   "g": "ストラテジ",
   "file": "audio/terms-strategy.mp3",
   "n": 4,
   "sec": 72
  },
  {
+  "kind": "memo",
+  "g": "ストラテジ",
+  "file": "audio/memo-strategy.mp3",
+  "n": 4,
+  "sec": 123
+ },
+ {
+  "kind": "terms",
   "g": "法規",
   "file": "audio/terms-law.mp3",
   "n": 11,
   "sec": 180
+ },
+ {
+  "kind": "memo",
+  "g": "法規",
+  "file": "audio/memo-law.mp3",
+  "n": 11,
+  "sec": 339
+ },
+ {
+  "kind": "list",
+  "g": "ポート番号",
+  "file": "audio/list-1.mp3",
+  "n": 19,
+  "sec": 292
+ },
+ {
+  "kind": "list",
+  "g": "OSI参照モデル",
+  "file": "audio/list-2.mp3",
+  "n": 7,
+  "sec": 131
+ },
+ {
+  "kind": "list",
+  "g": "攻撃と対策",
+  "file": "audio/list-3.mp3",
+  "n": 15,
+  "sec": 273
+ },
+ {
+  "kind": "list",
+  "g": "ハッシュと暗号",
+  "file": "audio/list-4.mp3",
+  "n": 12,
+  "sec": 214
+ },
+ {
+  "kind": "list",
+  "g": "規格の番号",
+  "file": "audio/list-5.mp3",
+  "n": 10,
+  "sec": 211
+ },
+ {
+  "kind": "list",
+  "g": "まとめて覚える並び",
+  "file": "audio/list-6.mp3",
+  "n": 12,
+  "sec": 262
  }
 ]
