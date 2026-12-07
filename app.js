@@ -2708,7 +2708,7 @@ const MOCKS = {
   // 支援士の午前Ⅱ（科目A-2）：25問・40分。2018〜2023年度の過去問から（ふだんの任務でも出る問題）
   a2: {
     type: 'a2', name: '支援士 科目A-2', count: 25, minutes: 40, passRate: 0.6, times: [40, 30, 20, 0],
-    src: 'A-2', from: '支援士 2025年度の午前Ⅱ（初見の模試用）か、2018〜2023年度の過去問', allLabel: '2025年度（初見の模試用）',
+    src: 'A-2', from: '支援士 2024・2025年度の午前Ⅱ（初見の模試用）か、2018〜2023年度の過去問', allLabel: '2024・2025年度（初見の模試用）',
     fields: ['暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理', '法規', 'ネットワーク', 'データベース', '開発・運用', 'システム監査'],
     groups: [
       { name: 'セキュリティ', n: 15, fields: ['暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理', '法規'] },
@@ -2735,7 +2735,7 @@ function mockSource(D) {
     : [...(S.mockQuestions || []), ...(S.questions || [])].filter(q => q.section === 'A-1');
 }
 function mockInPool(q, pool, D) {
-  // 支援士2025の午前Ⅰは応用情報2025と同じ問題（dupOf）なので、まとめて出すときは重ならないよう除く
+  // 支援士2024・2025の午前Ⅰは同じ回の応用情報と同じ問題（dupOf）なので、まとめて出すときは重ならないよう除く
   if (pool === 'all') return !!q.mock && !q.dupOf;
   if (pool === 'past') return !q.mock;
   return q.exam === pool;
@@ -2920,7 +2920,7 @@ function mockBMenuCard(D) {
         <label class="small muted" for="mockPool">出題範囲</label>
         <select id="mockPool">
           <option value="all">全部の年度からランダムに4問</option>
-          ${exams.map(e => `<option value="${esc(e)}">${esc(e)}${(e.startsWith('2023年度秋') || e.startsWith('2025')) ? '（本番と同じ形式の4問）' : 'の午後Ⅰ・Ⅱから4問'}</option>`).join('')}
+          ${exams.map(e => `<option value="${esc(e)}">${esc(e)}${(e.startsWith('2023年度秋') || /^202[45]/.test(e)) ? '（本番と同じ形式の4問）' : 'の午後Ⅰ・Ⅱから4問'}</option>`).join('')}
         </select>
         <label class="small muted" for="mockTime">時間制限</label>
         <select id="mockTime">
