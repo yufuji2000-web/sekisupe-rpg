@@ -2106,7 +2106,9 @@ function renderBattle() {
     <div class="battle-head"><span>被害ゲージ</span><span>${b.damage} / 100</span></div>
     <div class="bar damage" style="margin-bottom:12px"><span style="width:${b.damage}%"></span></div>
 
-    <div class="scene"><b>事件発生</b>　${esc(b.scene.split('｜')[0])}<br>どう対応する？${b.scene.includes('｜') ? `<div class="scene-tag">📎 こういう事件：${esc(b.scene.split('｜')[1])}</div>` : ''}</div>
+    ${(S.situations || {})[q.id]
+      ? `<div class="scene"><b>📍 現場</b>　<span style="white-space:pre-wrap">${esc(S.situations[q.id])}</span></div>`
+      : `<div class="scene"><b>事件発生</b>　${esc(b.scene.split('｜')[0])}<br>どう対応する？${b.scene.includes('｜') ? `<div class="scene-tag">📎 こういう事件：${esc(b.scene.split('｜')[1])}</div>` : ''}</div>`}
 
     <div class="card">
       <div class="qmeta">${esc(q.exam)} 科目${esc(q.section)} 問${esc(q.number)}${q.field ? `・${esc(q.field)}` : ''}</div>
@@ -3782,6 +3784,10 @@ async function init() {
   try {
     const res = await fetch('data/terms.json', { cache: 'no-cache' });
     if (res.ok) S.terms = await res.json();
+  } catch (e) { console.error(e); }
+  try {
+    const res = await fetch('data/situations.json', { cache: 'no-cache' });
+    if (res.ok) S.situations = await res.json();
   } catch (e) { console.error(e); }
   try {
     const res = await fetch('audio/index.json', { cache: 'no-cache' });
