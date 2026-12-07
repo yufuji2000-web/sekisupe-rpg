@@ -1,5 +1,5 @@
 // オフラインでも開けるようにする。通信できるときは最新を取り、できないときは保存済みを使う。
-const CACHE = 'sekisupe-rpg-v106';
+const CACHE = 'sekisupe-rpg-v107';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'data/questions.json', 'data/cases.json', 'data/terms.json', 'icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {
@@ -17,6 +17,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes('/audio/') && req.url.endsWith('.mp3')) return; // 音声は大きいので保存せず、そのまま取りに行く
   e.respondWith(
     fetch(req)
       .then((res) => {

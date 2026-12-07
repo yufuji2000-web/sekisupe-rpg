@@ -1529,6 +1529,55 @@ function listenPhaseLabel() {
   if (!L.playing) return '⏸ 一時停止中';
   return { question: '🔊 問題を読んでいます', think: '🤔 考える時間', answer: '✅ 正解と解説' }[L.phase] || '🔊';
 }
+
+/* 画面を消しても聞ける「用語の音声」(audio/*.mp3, tools/make_audio.py で作る)。
+   <audio> はふつうの音楽と同じ扱いなので、画面をロックしても鳴り続け、ロック画面やイヤホンのボタンで操作できる。
+   画面を描き直しても止まらないよう、#app の外に1つだけ置く。 */
+function termAudioEl() {
+  let bar = document.getElementById('audioBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'audioBar';
+    bar.className = 'audio-bar';
+    bar.innerHTML = '<div class="small" id="audioTitle"></div><audio id="termAudio" controls preload="none"></audio><button class="btn ghost" id="audioClose">✕ 閉じる</button>';
+    document.body.appendChild(bar);
+    const a = bar.querySelector('audio');
+    a.addEventListener('ended', () => {
+      const list = S.audioIndex || [];
+      const i = list.findIndex(x => x.file === S.audioNow);
+      if (i >= 0 && i + 1 < list.length) termAudioPlay(list[i + 1].file); // 続けて次の分野へ
+    });
+    bar.querySelector('#audioClose').addEventListener('click', () => { a.pause(); bar.style.display = 'none'; S.audioNow = null; render(); });
+  }
+  return bar;
+}
+function termAudioPlay(file) {
+  const item = (S.audioIndex || []).find(x => x.file === file);
+  if (!item) return;
+  const bar = termAudioEl();
+  const a = bar.querySelector('audio');
+  bar.style.display = '';
+  stopSpeechForAudio();
+  S.audioNow = file;
+  bar.querySelector('#audioTitle').textContent = `🎧 セキスペ用語 ${item.g}編（${item.n}語）`;
+  a.src = file;
+  a.play().catch(() => toast('▶を押して再生してください'));
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `セキスペ用語 ${item.g}編`, artist: 'セキスペ・インシデントRPG', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  }
+  render();
+}
+function stopSpeechForAudio() { if (S.listen) { listenStop(); } }
+function audioMin(sec) { return Math.max(1, Math.round(sec / 60)); }
+function termAudioHtml() {
+  const list = S.audioIndex || [];
+  if (!list.length) return '';
+  return `<div class="card"><h3>🎧 画面を消して聞く（用語の音声）</h3>
+    <p class="small muted">過去問によく出る用語の名前→少し間→解説、の順に流れます。間のうちに意味を思い出してみてください。ふつうの音楽と同じなので、画面をロックしても止まらず、イヤホンやロック画面で一時停止・早送りできます。1つ終わると次の分野へ続きます。</p>
+    ${list.map(x => `<button class="btn ${S.audioNow === x.file ? '' : 'secondary'} theme-btn" data-taudio="${esc(x.file)}">${S.audioNow === x.file ? '🔊' : '▶'} ${esc(x.g)}<br><span class="small muted">${x.n}語・約${audioMin(x.sec)}分</span></button>`).join('')}
+  </div>
+  <div class="card"><h3>📱 画面をつけたまま聞く（読み上げ）</h3><p class="small muted">こちらは過去問そのものや、前回まちがえた問題を読み上げます。画面をロックすると止まります。</p></div>`;
+}
 function renderListen() {
   const L = S.listen;
   const pr = listenPrefs();
@@ -1538,6 +1587,7 @@ function renderListen() {
     const opt = (k, vals, fmt) => vals.map(v => `<button class="btn ${pr[k] === v ? '' : 'secondary'}" data-lpref="${k}" data-lval="${v}">${fmt(v)}</button>`).join('');
     return `${top}
       ${L && L.done ? `<div class="card"><b>おつかれさま！</b><p class="small">${L.done}問 聞きました</p></div>` : ''}
+      ${termAudioHtml()}
       <div class="card"><p class="small muted">ランニング中など、画面を見られないときの勉強用です。問題と選択肢を読み上げ、考える時間のあとに正解と解説を読み上げて、自動で次へ進みます。図のある問題は出ません。評価pt・日付・お金は動きません。</p>
       <p class="small muted">再生中は画面が消えないようにします。画面をロックすると読み上げが止まることがあるので、画面はつけたままポケットやアームバンドに入れてください。マナーモードでも音は出ます。</p></div>
       <div class="card"><h3>考える時間</h3><div class="mock-nav">${opt('wait', LISTEN.waits, v => v + '秒')}</div>
@@ -1645,7 +1695,7 @@ function renderHome() {
     <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・A-2・B／応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="cards">🃏 用語カード（すきま時間に）</button>
-    <button class="btn secondary" data-go="listen">🎧 耳で聞く（ランニング中に）</button>
+    <button class="btn secondary" data-go="listen">🎧 耳で聞く（ランニング中に・画面を消してもOK）</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット</button>
 
@@ -3567,7 +3617,8 @@ document.addEventListener('click', (e) => {
   if ('gym' in d) return toggleGym();
   if (Object.keys(d).some(k => k.startsWith('mock'))) return mockClick(d);
   if (d.cards) return cardsStart(d.cards);
-  if (d.listen) return listenStart(d.listen);
+  if (d.taudio) return termAudioPlay(d.taudio);
+  if (d.listen) { const a = document.getElementById('termAudio'); if (a) a.pause(); return listenStart(d.listen); }
   if (d.lpref) return listenSetPref(d.lpref, d.lpref === 'expl' ? d.lval === '1' : Number(d.lval));
   if ('lplay' in d) return listenPlay();
   if ('lpause' in d) return listenPause();
@@ -3665,6 +3716,10 @@ async function init() {
   try {
     const res = await fetch('data/terms.json', { cache: 'no-cache' });
     if (res.ok) S.terms = await res.json();
+  } catch (e) { console.error(e); }
+  try {
+    const res = await fetch('audio/index.json', { cache: 'no-cache' });
+    if (res.ok) S.audioIndex = await res.json();
   } catch (e) { console.error(e); }
 
   try {

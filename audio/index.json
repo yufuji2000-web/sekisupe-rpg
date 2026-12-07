@@ -1,0 +1,62 @@
+[
+ {
+  "g": "攻撃",
+  "file": "audio/terms-attack.mp3",
+  "n": 45,
+  "sec": 662
+ },
+ {
+  "g": "Web",
+  "file": "audio/terms-web.mp3",
+  "n": 16,
+  "sec": 247
+ },
+ {
+  "g": "暗号・認証",
+  "file": "audio/terms-crypto.mp3",
+  "n": 38,
+  "sec": 608
+ },
+ {
+  "g": "ネットワーク",
+  "file": "audio/terms-network.mp3",
+  "n": 39,
+  "sec": 603
+ },
+ {
+  "g": "管理",
+  "file": "audio/terms-management.mp3",
+  "n": 41,
+  "sec": 577
+ },
+ {
+  "g": "システム",
+  "file": "audio/terms-system.mp3",
+  "n": 14,
+  "sec": 205
+ },
+ {
+  "g": "開発・DB",
+  "file": "audio/terms-dev.mp3",
+  "n": 16,
+  "sec": 250
+ },
+ {
+  "g": "マネジメント",
+  "file": "audio/terms-pm.mp3",
+  "n": 5,
+  "sec": 86
+ },
+ {
+  "g": "ストラテジ",
+  "file": "audio/terms-strategy.mp3",
+  "n": 4,
+  "sec": 72
+ },
+ {
+  "g": "法規",
+  "file": "audio/terms-law.mp3",
+  "n": 11,
+  "sec": 180
+ }
+]
