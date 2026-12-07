@@ -2920,7 +2920,7 @@ function mockBMenuCard(D) {
         <label class="small muted" for="mockPool">出題範囲</label>
         <select id="mockPool">
           <option value="all">全部の年度からランダムに4問</option>
-          ${exams.map(e => `<option value="${esc(e)}">${esc(e)}${e.startsWith('2023年度秋') ? '（本番と同じ形式の4問）' : 'の午後Ⅰ・Ⅱから4問'}</option>`).join('')}
+          ${exams.map(e => `<option value="${esc(e)}">${esc(e)}${(e.startsWith('2023年度秋') || e.startsWith('2025')) ? '（本番と同じ形式の4問）' : 'の午後Ⅰ・Ⅱから4問'}</option>`).join('')}
         </select>
         <label class="small muted" for="mockTime">時間制限</label>
         <select id="mockTime">

@@ -1,0 +1,498 @@
+{
+ "id": "2025s-PM3",
+ "exam": "2025年度春期",
+ "number": 3,
+ "title": "スマホアプリに埋め込まれた鍵",
+ "theme": "スマホアプリの脆弱性（サーバ証明書の検証不備、アクセスキーの保護、署名付きURL、TLS中間者プロキシ、WebViewとカスタムURLスキーム）",
+ "aim": "JPCERTコーディネーションセンター及びIPAが運営する脆弱性対策情報ポータルサイト“JVN”には，国内企業が開発したスマートフォンアプリケーションプログラムの脆弱性が公表されている。本問では，スマートフォン用アプリケーションプログラムの脆弱性を題材として，脆弱性への対策の能力を問う。（IPA 出題趣旨）",
+ "mock": true,
+ "source": "IPA 令和7年度春期 情報処理安全確保支援士試験 午後 問3",
+ "cast": {
+  "hero": "あなた（A社 Fアプリ開発チーム・Uさんの役）",
+  "n": "D社のSさん（診断員）",
+  "y": "開発チームの同僚",
+  "boss": "開発チームのリーダー",
+  "exec": "A社の経営陣"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "署名付きURLはサーバで生成するようにし、WebViewの表示先も制限した。Eサービスは脆弱性ゼロで公開され、会員の写真は守られた。\nリーダーから「アプリに秘密を置かない、を徹底できた」と言われた。",
+  "mid": "大きな穴は塞いだが、WebViewでのフィッシング対策が後回しになった。偽のキャンペーンURLがSNSで出回り、問合せ対応に追われた。\nリーダーに「残った問題も早めに潰そう」と言われた。",
+  "bad": "アクセスキーがアプリから抜き取られ、全会員の写真がダウンロードされてしまった。\nあなたは経営陣への報告に同席することになった。"
+ },
+ "scenes": [
+  {
+   "title": "Eサービスと診断結果",
+   "bg": "office",
+   "pages": [
+    "2025s-PM3-20.png",
+    "2025s-PM3-21.png",
+    "2025s-PM3-22.png",
+    "2025s-PM3-23.png",
+    "2025s-PM3-25.png"
+   ],
+   "story": "撮影機器販売のA社は、スマホアプリ（Fアプリ）で写真入りグッズを注文できるEサービスを始める。写真はクラウドストレージのCサービスにアップロードする。セキュリティ専門会社D社の診断で、表1の脆弱性が見つかった。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "Fアプリはサーバ証明書の検証エラーを無視して通信を続けています。"
+    },
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "アクセスキーは暗号化してアプリに入れてありますが…"
+    },
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "共通鍵も初期ベクトルもアプリの中ですよね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1〜図5・表1を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2025s-PM3-1",
+     "label": "設問1(1)",
+     "prompt": "表1の下線①。HTTPS通信を盗聴した攻撃者は、アクセスキーをどうやって取得する？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "Cサービスに送られたHTTPリクエストのAuthorizationヘッダーから取り出す",
+       "correct": true,
+       "result": "方式aはアクセスキーをAuthorizationヘッダーに入れて送る。復号できればそのまま見える。"
+      },
+      {
+       "text": "HTTPリクエストのURLのクエリパラメータから取り出す",
+       "correct": false,
+       "result": "クエリパラメータに入れるのは方式b（署名付きURL）。Fアプリは方式aを使う。"
+      },
+      {
+       "text": "Cサービスのサーバ証明書から取り出す",
+       "correct": false,
+       "result": "サーバ証明書にアクセスキーは含まれない。"
+      },
+      {
+       "text": "TLSのClient Helloから取り出す",
+       "correct": false,
+       "result": "Client Helloは暗号化前のあいさつで、アクセスキーは含まれない。"
+      }
+     ],
+     "answer": "Cサービスに送られたHTTPリクエストのAuthorizationヘッダーから取り出す",
+     "explanation": "Fアプリは方式aでアクセスキーをAuthorizationヘッダーに指定する。サーバ証明書を検証しないので中間者に復号され、ヘッダーから読み取られる。",
+     "hint": "方式aでは、アクセスキーをHTTPリクエストのどこに入れる？"
+    },
+    {
+     "id": "2025s-PM3-2",
+     "label": "設問1(2)",
+     "prompt": "表1の下線②。攻撃者がFアプリから平文のアクセスキーを取得する方法は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "Fアプリを解析し、暗号化されたアクセスキー並びに共通鍵及び初期ベクトルを入手し、AES-CBCで復号する",
+       "correct": true,
+       "result": "鍵も初期ベクトルもアプリの中に定数で入っている。解析すれば全部そろう。"
+      },
+      {
+       "text": "256ビットのAES鍵を総当たりで解読する",
+       "correct": false,
+       "result": "256ビットの総当たりは現実的に不可能。鍵はアプリ内にあるので不要。"
+      },
+      {
+       "text": "Cサービスの管理者になりすましてアクセスキーを再発行させる",
+       "correct": false,
+       "result": "本文の条件からは導けない。アプリから取得する方法が問われている。"
+      },
+      {
+       "text": "40字の英数字なので推測して当てる",
+       "correct": false,
+       "result": "40字の英数字は推測できない。"
+      }
+     ],
+     "answer": "Fアプリを解析し，暗号化されたアクセスキー並びに共通鍵及び初期ベクトルを入手し，暗号化されたアクセスキーをAES-CBCで復号する",
+     "explanation": "暗号化しても、復号に必要な共通鍵と初期ベクトルが同じアプリ内にあれば意味がない。スマホアプリは攻撃者が自由に解析できる前提で設計する。",
+     "hint": "復号に必要なものは、どこに置かれている？"
+    },
+    {
+     "id": "2025s-PM3-3",
+     "label": "設問1(3)",
+     "prompt": "表1の下線③。アクセスキーとストレージ名を得た攻撃者が、全利用者の写真をダウンロードする具体的な方法は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "ファイル名に含まれる注文番号を00000001から順に増やしてダウンロードを試行する",
+       "correct": true,
+       "result": "ファイル名は注文番号の連番。/e-service/00000001.zip から順に取れば全員分だ。"
+      },
+      {
+       "text": "Fアプリで他人の会員IDを使ってログインし、写真を表示させる",
+       "correct": false,
+       "result": "アクセスキーを使った方法になっていない。"
+      },
+      {
+       "text": "Cサービスに署名付きURLを発行させてダウンロードする",
+       "correct": false,
+       "result": "Fアプリは方式a。アクセスキーがあれば署名付きURLは不要。"
+      },
+      {
+       "text": "A社WebサーバのDBサーバから写真を取り出す",
+       "correct": false,
+       "result": "写真はCサービスにあり、DBサーバには入っていない。"
+      }
+     ],
+     "answer": "ファイル名に含まれる注文番号を00000001から順に増やしてダウンロードを試行する",
+     "explanation": "アクセスキーがあればストレージ内の全ファイルを操作できる。ファイル名は注文番号（00000001からの連番）なので、順に指定すれば全て取れる。講評では抽象的な解答が多かった。",
+     "hint": "ファイル名の付け方（図4の注記）に注目。"
+    }
+   ]
+  },
+  {
+   "title": "キャンペーンURLの罠",
+   "bg": "office",
+   "pages": [
+    "2025s-PM3-23.png",
+    "2025s-PM3-24.png",
+    "2025s-PM3-25.png"
+   ],
+   "story": "キャンペーン案内のメールには、Fアプリでキャンペーンページを開くF-URL（f-app://campaign?url=…）が含まれる。WebViewのページからgetToken関数で認証トークンを受け取るが、関数は呼出し元URLの先頭が「https://www.a-sha.co.jp」かだけを確認している。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "F-URLのurlパラメータに細工すると、攻撃者のサイトを開かせられます。"
+    },
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "先頭の文字列チェックだけでは足りない…？"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図6〜図8を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2025s-PM3-4",
+     "label": "設問1(4)",
+     "prompt": "表1の下線④。攻撃者（ドメインk-sha.co.jp）のサイトをWebViewで開かせ、しかもgetTokenで認証トークンまで返させるurlの値は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "https://www.a-sha.co.jp.k-sha.co.jp/",
+       "correct": true,
+       "result": "先頭は「https://www.a-sha.co.jp」と一致するが、実体はk-sha.co.jpのサブドメイン。トークンまで盗める。"
+      },
+      {
+       "text": "https://k-sha.co.jp/www.a-sha.co.jp",
+       "correct": false,
+       "result": "攻撃者のサイトは開けるが、先頭が一致しないのでgetTokenは空文字列を返す。"
+      },
+      {
+       "text": "https://www.a-sha.co.jp/k-sha.co.jp",
+       "correct": false,
+       "result": "これはA社Webサーバ上のパスで、攻撃者のサイトではない。"
+      },
+      {
+       "text": "f-app://campaign?url=k-sha.co.jp",
+       "correct": false,
+       "result": "urlパラメータに入れる値ではなく、スキームも違う。"
+      }
+     ],
+     "answer": "https://www.a-sha.co.jp.k-sha.co.jp/ や https://www.a-sha.co.jp@k-sha.co.jp/（攻撃者のサイトを開かせるだけなら https://k-sha.co.jp/ でもよい）",
+     "explanation": "urlパラメータは検証されていないので、どのURLでも開ける。さらに先頭一致だけのチェックは「www.a-sha.co.jp.k-sha.co.jp」や「www.a-sha.co.jp@k-sha.co.jp」（@の前はユーザー情報）で突破できる。",
+     "hint": "文字列の「先頭一致」だけで、ドメインが決まる？"
+    }
+   ]
+  },
+  {
+   "title": "脆弱性1：検証エラーの理由",
+   "bg": "office",
+   "pages": [
+    "2025s-PM3-25.png",
+    "2025s-PM3-26.png",
+    "2025s-PM3-27.png",
+    "2025s-PM3-28.png"
+   ],
+   "story": "開発チームのUさん（あなた）は診断結果報告会で、脆弱性1の経緯を説明した。通信解析ツール（プロキシとして動く）を使うとサーバ証明書の検証エラーが出たので、ネットの記事を見てエラーを無視するようにしてしまったのだ。",
+   "dialogue": [
+    {
+     "who": "hero",
+     "face": "worried",
+     "text": "通信内容を調べたくて、エラーを無視するコードを入れてしまいました…"
+    },
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "図9で、通信解析ツールが何をしているか見てみましょう。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図9を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2025s-PM3-5",
+     "label": "設問2(1)",
+     "prompt": "図9の下線⑤。通信解析ツールが生成するサーバ証明書のSubject Alternative Nameの値は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "www.a-sha.co.jp",
+       "correct": true,
+       "result": "スマホが接続しようとしているのはwww.a-sha.co.jp。そのFQDNで証明書を作ってなりすます。"
+      },
+      {
+       "text": "通信解析ツールのプライベートIPアドレス",
+       "correct": false,
+       "result": "スマホが確認するのは接続先のFQDN。IPアドレスでは名前が合わない。"
+      },
+      {
+       "text": "storage.c-sha.jp",
+       "correct": false,
+       "result": "この通信はA社Webサーバ宛て。Cサービスではない。"
+      },
+      {
+       "text": "f-app",
+       "correct": false,
+       "result": "カスタムURLスキームで、証明書の名前ではない。"
+      }
+     ],
+     "answer": "www.a-sha.co.jp",
+     "explanation": "TLSを中継するプロキシは、接続先と同じFQDN（www.a-sha.co.jp）のサーバ証明書をその場で自分のプライベート認証局で発行して提示する。",
+     "hint": "スマホが証明書で確認する「名前」は？"
+    },
+    {
+     "id": "2025s-PM3-6",
+     "label": "設問2(2)",
+     "prompt": "図9の空欄a〜h（a:最初にスマホが送るもの、b:ツールが返すもの、c〜g:TLSハンドシェイク、h:最後に送るもの）の組合せは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a CONNECT www.a-sha.co.jp:443／b 200(OK)／c Client Hello／d Server Hello／e Certificate／f Certificate Verify／g Finished／h GET /campaign/□□□",
+       "correct": true,
+       "result": "プロキシにはまずCONNECTでトンネルを頼み、200が返ってからTLS、最後にGET。TLS1.3の順番どおり。"
+      },
+      {
+       "text": "a CONNECT ○○○.○○○.○○○.○○○:443／b 101(Switching Protocols)／c Client Hello／d Server Hello／e Certificate／f Certificate Verify／g Finished／h GET /campaign/□□□",
+       "correct": false,
+       "result": "CONNECTで指定するのは接続先のFQDN。トンネルの成功は200で返る。"
+      },
+      {
+       "text": "a CONNECT www.a-sha.co.jp:443／b 200(OK)／c Client Hello／d Server Hello／e Certificate Verify／f Certificate／g Finished／h GET /campaign/□□□",
+       "correct": false,
+       "result": "Certificateを送ってから、その秘密鍵で署名したCertificate Verifyを送る。"
+      },
+      {
+       "text": "a GET /campaign/□□□／b 200(OK)／c Client Hello／d Server Hello／e Certificate／f Certificate Verify／g Finished／h CONNECT www.a-sha.co.jp:443",
+       "correct": false,
+       "result": "CONNECTはTLSより前に送る。GETは暗号化したトンネルの中で最後に送る。"
+      }
+     ],
+     "answer": "a オ　b ケ　c ウ　d コ　e ア　f イ　g カ　h キ",
+     "explanation": "HTTPSプロキシにはCONNECTで接続先（FQDN:443）を伝え、200 OKでトンネルができる。その後TLS1.3のハンドシェイク（Client Hello→Server Hello, Encrypted Extensions, Certificate, Certificate Verify, Finished→Finished）を行い、最後にGETを送る。",
+     "hint": "プロキシ経由のHTTPSは、まず何を頼む？"
+    },
+    {
+     "id": "2025s-PM3-7",
+     "label": "設問2(3)",
+     "prompt": "下線⑥。通信解析ツールでテストしても通信を正常に続けられるよう、開発用スマホに行う設定は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "通信解析ツールのプライベート認証局のルート証明書をインストールし、信頼設定を行う",
+       "correct": true,
+       "result": "ルート証明書を信頼させれば、ツールが作った証明書も検証に通る。アプリ側で検証を止める必要はない。"
+      },
+      {
+       "text": "Fアプリのサーバ証明書の検証を無効にする設定を行う",
+       "correct": false,
+       "result": "これが今回の脆弱性そのもの。"
+      },
+      {
+       "text": "A社Webサーバのサーバ証明書を開発用スマホにインストールする",
+       "correct": false,
+       "result": "ツールが提示するのはツールが発行した証明書なので、検証は通らない。"
+      },
+      {
+       "text": "開発用スマホのプロキシ設定を外す",
+       "correct": false,
+       "result": "通信解析ツールを使えなくなる。"
+      }
+     ],
+     "answer": "通信解析ツールのプライベート認証局のルート証明書をインストールし，信頼設定を行う",
+     "explanation": "TLSインスペクション機器と同じ考え方で、中継者の認証局を信頼させる。講評では正答率が低かった。",
+     "hint": "検証エラーを「無視」せず、「通る」ようにするには？"
+    }
+   ]
+  },
+  {
+   "title": "脆弱性2・3の対策",
+   "bg": "office",
+   "pages": [
+    "2025s-PM3-22.png",
+    "2025s-PM3-27.png",
+    "2025s-PM3-28.png"
+   ],
+   "story": "脆弱性2について、D社のSさんからは方式b（署名付きURL）を使い、署名付きURLの生成を図4のある時点で行うよう提案があった。脆弱性3については、getTokenの処理を修正するだけでは足りないとの指摘を受けた。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "アクセスキーを使う処理は、攻撃者の手が届かない場所で行いましょう。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "署名付きURLをどこで作るか、ですね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図4と本文を読もう"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2025s-PM3-8",
+     "label": "設問3",
+     "prompt": "空欄i。署名付きURLの生成を行う時点として適切なものは、図4の(あ)〜(お)のどれ？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "(い)：A社Webサーバで、注文番号を採番した後",
+       "correct": true,
+       "result": "注文番号（ファイル名）が決まってから、サーバ側で秘密鍵を使って署名する。アプリに鍵を置かずに済む。"
+      },
+      {
+       "text": "(う)：Fアプリで、注文番号を受け取った後",
+       "correct": false,
+       "result": "署名にはアクセスキーが必要。アプリ上で行うと、また解析で鍵を抜かれる（講評で散見）。"
+      },
+      {
+       "text": "(あ)：A社Webサーバで、注文を受け付けた直後",
+       "correct": false,
+       "result": "まだ注文番号が決まっておらず、ファイル名を含む署名対象を作れない。"
+      },
+      {
+       "text": "(お)：Cサービスで、アップロードを受け付けた後",
+       "correct": false,
+       "result": "アップロードの後では、アップロード用のURLとして使えない。"
+      }
+     ],
+     "answer": "(い)",
+     "explanation": "署名にはアクセスキー（秘密鍵）が必要なので、攻撃者が解析できないサーバ側で生成する。ファイル名は注文番号なので、採番後の(い)が適切。秘密情報の処理をサーバ上で完結させるのは基本。",
+     "hint": "アクセスキーを使う処理を、どこに置くべき？"
+    },
+    {
+     "id": "2025s-PM3-9",
+     "label": "設問4(1)",
+     "prompt": "下線⑦。Webブラウザと比べたときに残る、Fアプリの仕様上の問題点は？（20字以内）",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "URLを確認する手段がない",
+       "correct": true,
+       "result": "WebViewにはアドレスバーがない。開いたページが本物か、利用者は確かめられない。"
+      },
+      {
+       "text": "認証トークンが平文で保存される",
+       "correct": false,
+       "result": "本文に書かれていない。フィッシングに気付けない理由ではない。"
+      },
+      {
+       "text": "サーバ証明書を検証していない",
+       "correct": false,
+       "result": "脆弱性1の話で、修正済みの前提。"
+      },
+      {
+       "text": "JavaScriptが無効になっている",
+       "correct": false,
+       "result": "WebViewでもECMAScriptは動いている。"
+      }
+     ],
+     "answer": "URLを確認する手段がない",
+     "explanation": "Webブラウザならアドレスバーで接続先を確認できるが、WebViewで表示するFアプリにはその手段がない。",
+     "hint": "Webブラウザでフィッシングに気付くとき、何を見る？"
+    },
+    {
+     "id": "2025s-PM3-10",
+     "label": "設問4(2)",
+     "prompt": "下線⑧。フィッシングサイトにアクセスできないようにするため、実装する機能は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "WebViewを呼び出す前に、URLの先頭が https://www.a-sha.co.jp/ であるかを検証する",
+       "correct": true,
+       "result": "末尾の「/」まで含めて確認すれば、ドメインを偽ったURLは弾ける。"
+      },
+      {
+       "text": "getToken関数で、URLの先頭が https://www.a-sha.co.jp かを確認する",
+       "correct": false,
+       "result": "今と同じチェックで、「.k-sha.co.jp」を付けたURLを通してしまう。"
+      },
+      {
+       "text": "WebViewでJavaScriptを無効にする",
+       "correct": false,
+       "result": "キャンペーンページ自体が動かなくなり、フィッシングサイトの表示も防げない。"
+      },
+      {
+       "text": "F-URLをメールで送るのをやめ、SMSで送る",
+       "correct": false,
+       "result": "攻撃者も偽のURLを送れるので、根本的な対策にならない。"
+      }
+     ],
+     "answer": "WebViewを呼び出す前に，URLの先頭がhttps://www.a-sha.co.jp/であるかを検証する",
+     "explanation": "表示する前に、パス区切りの「/」まで含めて許可したオリジンかを検証すれば、細工したURLのページは開かない。",
+     "hint": "「/」が無いと、どんなURLが先頭一致してしまった？"
+    }
+   ]
+  }
+ ]
+}
