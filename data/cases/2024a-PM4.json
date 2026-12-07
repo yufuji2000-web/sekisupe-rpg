@@ -1,0 +1,389 @@
+{
+ "id": "2024a-PM4",
+ "exam": "2024年度秋期",
+ "number": 4,
+ "title": "転職サイトの診断報告書",
+ "theme": "Webセキュリティ診断（セッションフィクセーション、メールヘッダーインジェクション、HSTSとX-Content-Type-Options、脆弱性の組合せによるアカウント乗っ取り、WebAPIとWebアプリの仕様改善）",
+ "aim": "脆弱性は一つ一つが軽微でも，複数組み合わせて悪用されると重大な被害につながることがある。本問では，個人情報を取り扱うWebサイトに対するセキュリティ診断を題材に，検出された脆弱性が悪用された場合の被害を想定する能力及び被害を低減するための対策を立案する能力を問う。（IPA 出題趣旨を要約）",
+ "mock": true,
+ "source": "IPA 令和6年度秋期 情報処理安全確保支援士試験 午後 問4",
+ "cast": {
+  "hero": "あなた（B社の診断員の役）",
+  "n": "M社の開発担当者",
+  "y": "B社の先輩診断員",
+  "boss": "M社の責任者",
+  "exec": "M社の経営陣"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "報告書を基に、セッション管理もWebAPIの仕様も直してからリリースされた。\nM社から「本番用サイトの定期診断もお願いしたい」と言われた。",
+  "mid": "指摘した脆弱性は直ったが、WebAPIの仕様改善が後回しになった。\n先輩に「組み合わせた攻撃まで書けると説得力が増す」と言われた。",
+  "bad": "リリース後、乗っ取られた求人企業のAPIkeyで、大量の求職者情報が抜き取られた。\nM社は求職者への謝罪に追われた。"
+ },
+ "scenes": [
+  {
+   "title": "変わらないsessionID",
+   "bg": "office",
+   "pages": [
+    "2024a-PM4-30.png",
+    "2024a-PM4-31.png",
+    "2024a-PM4-32.png",
+    "2024a-PM4-33.png",
+    "2024a-PM4-34.png",
+    "2024a-PM4-35.png"
+   ],
+   "story": "セキュリティ診断会社B社のあなたは、転職支援のMサイトの検証用サイトを診断している。求職者の氏名・住所などを扱い、求人企業向けにはAPIkeyで使うWebAPIもある。ログインしてもsessionIDの値が変わらないことに気付いた。",
+   "dialogue": [
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "ログインの前後で同じsessionIDなら、攻撃者が仕込んだIDがそのまま使われてしまう。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "罠サイトから、攻撃者のsessionIDでログインさせる手順を書きます。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1〜3・表1・図4（表A・表B・図A）を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM4-1",
+     "label": "設問1(1)(2)",
+     "prompt": "表Aの空欄a（検出箇所の画面遷移）と、図Aの空欄b（sessionIDを入手するURL）は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a：（イ），b：https://test.△△△.jp/",
+       "correct": true,
+       "result": "ログイン（イ）でsessionIDが変わらない。画面01のURLにアクセスすればsessionIDが手に入る。"
+      },
+      {
+       "text": "a：（ア），b：https://test.△△△.jp/mypage",
+       "correct": false,
+       "result": "（ア）はログイン失敗。mypageはログインが必要。"
+      },
+      {
+       "text": "a：（エ），b：https://test.△△△.jp/",
+       "correct": false,
+       "result": "（エ）はログイン後の遷移で、本質はログイン時。"
+      },
+      {
+       "text": "a：（イ），b：https://test.△△△.jp/pwreset",
+       "correct": false,
+       "result": "PW再設定画面は関係ない。"
+      }
+     ],
+     "answer": "a：（イ），b：https://test.△△△.jp/",
+     "explanation": "ログイン成功の遷移（イ）の前後でsessionIDが同一なのが問題。攻撃者は画面01（https://test.△△△.jp/）でsessionIDを取り、罠でそのIDのままログインさせる。講評では(2)の正答率が高かった。",
+     "hint": "ログインに「成功」したときの遷移は？"
+    },
+    {
+     "id": "2024a-PM4-2",
+     "label": "設問1(3)(4)",
+     "prompt": "図Aの空欄c（攻撃者が完了を待つもの）と、修正方法の空欄dは？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "c：メール受信者によるログイン，d：使用済みのsessionIDを無効にした上で、新しいsessionIDを発行",
+       "correct": true,
+       "result": "被害者が罠のsessionIDでログインするのを待ち、同じIDでなりすます。対策はログイン時にIDを作り直すこと。"
+      },
+      {
+       "text": "c：パスワードの変更，d：パスワードを複雑にする",
+       "correct": false,
+       "result": "セッションの問題。"
+      },
+      {
+       "text": "c：メールの送信，d：sessionIDを暗号化する",
+       "correct": false,
+       "result": "暗号化しても固定されたIDは使える。"
+      },
+      {
+       "text": "c：攻撃者のログイン，d：sessionIDをcookieに入れる",
+       "correct": false,
+       "result": "待つのは被害者のログイン。"
+      }
+     ],
+     "answer": "c：メール受信者によるログイン／d：使用済みのsessionIDを無効にした上で，新しいsessionIDを発行",
+     "explanation": "罠のフォームで画面01に攻撃者のsessionIDが送られ、被害者がそのままログインすると、そのIDがログイン済みになる。ログイン成功時にIDを新しくすれば防げる。",
+     "hint": "罠を踏んだ被害者は、次に何をする？"
+    }
+   ]
+  },
+  {
+   "title": "ヘッダーの不備",
+   "bg": "office",
+   "pages": [
+    "2024a-PM4-35.png",
+    "2024a-PM4-36.png"
+   ],
+   "story": "メール（あ）の会社名に改行コード（%0D%0A）とToを入れると、宛先を書き換えられた。また、推奨されるHTTPヘッダーがどの応答にも出ていなかった。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "CSPは分かりますが、ほかの2つは何の効果があるんですか？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "HTTPSを強制するものと、MIMEタイプの推測をやめさせるものです。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図B・図C・表C・表Dを読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM4-3",
+     "label": "設問1(5)",
+     "prompt": "表Dの空欄e・f。Strict-Transport-Security（e）とX-Content-Type-Options（f）を設定した場合の主な効果は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "e：Mサイトへの接続をHTTPSに強制できる，f：Content-Typeで指定したMIMEタイプを強制的に適用できる",
+       "correct": true,
+       "result": "HSTSはHTTPS強制、nosniffはMIMEスニッフィングの防止。"
+      },
+      {
+       "text": "e：Mサイトを他サイトのフレームに表示させない，f：XSSフィルタを有効にする",
+       "correct": false,
+       "result": "それはX-Frame-OptionsとX-XSS-Protection。"
+      },
+      {
+       "text": "e：cookieをHTTPSでだけ送る，f：ファイルのダウンロードを禁止する",
+       "correct": false,
+       "result": "前者はSecure属性。"
+      },
+      {
+       "text": "e：TLS1.1を無効にする，f：文字コードを指定する",
+       "correct": false,
+       "result": "サーバ設定とcharsetの話。"
+      }
+     ],
+     "answer": "e：Mサイトへの接続をHTTPSに強制することができる。／f：Mサイトのコンテンツに対して，Content-Typeヘッダーで指定したMIMEタイプを強制的に適用することができる。",
+     "explanation": "講評では(5)fの正答率が低かった。X-Content-Type-Options: nosniffは、ブラウザが中身からMIMEタイプを推測するのをやめさせ、画像に見せかけたスクリプトの実行などを防ぐ。",
+     "hint": "“Type”と“Options”の組合せの意味は？"
+    }
+   ]
+  },
+  {
+   "title": "組み合わせた乗っ取り",
+   "bg": "office",
+   "pages": [
+    "2024a-PM4-34.png",
+    "2024a-PM4-36.png",
+    "2024a-PM4-37.png"
+   ],
+   "story": "セッションフィクセーションだけでも求職者情報は見られる。だが、メールヘッダーインジェクションを組み合わせると、求人企業に気付かれずにアカウントを乗っ取り、WebAPIで大量の情報を取れる。",
+   "dialogue": [
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "メールアドレスを変えると、変更前の宛先に確認メールが行く。それを攻撃者に向けられれば？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "本来の担当者には何も届かず、攻撃者が確認URLを踏めますね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図3・図D・表Cを読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM4-4",
+     "label": "設問2(g)",
+     "prompt": "図Dの空欄g。(3)でメールアドレスを攻撃者のものに変える前に、何をする？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "画面09で、会社名に図Cのabc@example.comを攻撃者のメールアドレスに変えた文字列を入力して変更ボタンをクリックする",
+       "correct": true,
+       "result": "メール(あ)の宛先を攻撃者に向けておけば、確認URLが攻撃者に届き、本来の宛先には届かない。"
+      },
+      {
+       "text": "画面12でパスワードを変更する",
+       "correct": false,
+       "result": "旧PWを知らないので変更できない。"
+      },
+      {
+       "text": "画面04でAPIkeyを発行する",
+       "correct": false,
+       "result": "PW再確認が必要で、まだできない。"
+      },
+      {
+       "text": "画面14でPW再設定メールを送る",
+       "correct": false,
+       "result": "まだ登録アドレスは担当者のもの。"
+      }
+     ],
+     "answer": "画面09で，会社名に，図Cのabc@example.comを攻撃者のメールアドレスに変更した文字列を入力して変更ボタンをクリックする。",
+     "explanation": "講評では、攻撃の後の流れに合わない解答が多かった。会社名にヘッダーを注入しておくと、(3)のメールアドレス変更時のメール(あ)が攻撃者だけに届く。攻撃者は確認URLを踏んで変更を完了させる。",
+     "hint": "メール(あ)は誰に届く？"
+    },
+    {
+     "id": "2024a-PM4-5",
+     "label": "設問2(h)",
+     "prompt": "図Dの空欄h。(5)で再設定後のパスワードでログインした後、WebAPIを悪用する前にすることは？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "画面04からの一連の操作で、画面05又は07で再設定後のパスワードを入力し、WebAPIキーを確認又は発行する",
+       "correct": true,
+       "result": "APIkeyの確認・発行にはPWの再入力が必要。PWを知った今ならできる。"
+      },
+      {
+       "text": "画面09で会社名を元に戻す",
+       "correct": false,
+       "result": "APIの悪用には関係ない。"
+      },
+      {
+       "text": "求職者に問合せをする",
+       "correct": false,
+       "result": "求人企業側の操作。"
+      },
+      {
+       "text": "画面12でPWを変更する",
+       "correct": false,
+       "result": "すでに再設定済み。"
+      }
+     ],
+     "answer": "画面04からの一連の操作において，画面05又は画面07で再設定後のパスワードを入力して，WebAPIキーを確認又は発行する。",
+     "explanation": "セッションフィクセーションだけではPWを知らないので、APIkeyの画面（PW再確認）を通れない。PW再設定で自分のPWにしたので、APIkeyを確認・発行できる。",
+     "hint": "APIkeyを見るのに必要なものは？"
+    }
+   ]
+  },
+  {
+   "title": "仕様の改善提案",
+   "bg": "office",
+   "pages": [
+    "2024a-PM4-31.png",
+    "2024a-PM4-38.png"
+   ],
+   "story": "報告書の最後に、仕様の改善案を書く。求職者IDは「登録日8桁＋その日の連番6桁」で、WebAPIは任意の求職者IDを指定して属性情報を取れる。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "脆弱性を直しても、まだ被害が出るおそれがあるのか？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "APIkeyが盗まれた場合の被害を小さくする仕様にしておくべきです。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図2・表F・表Gを読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM4-6",
+     "label": "設問3(WebAPI)",
+     "prompt": "表Fの空欄i・j。WebAPIの仕様の改善方針案と理由として適切なものは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "i：求職者IDを推測困難なものに変更する，j：APIkeyが窃取されても、その企業に問合せ又は応募した求職者の情報漏えいだけに被害を軽減できる",
+       "correct": true,
+       "result": "今は求職者IDが連番なので、任意のIDを推測して全員の情報が取れてしまう。"
+      },
+      {
+       "text": "i：APIkeyの有効期間を30日に延ばす，j：利便性が上がる",
+       "correct": false,
+       "result": "被害は軽減されない。"
+      },
+      {
+       "text": "i：WebAPIのプロトコルをHTTPにする，j：処理が速くなる",
+       "correct": false,
+       "result": "逆効果。"
+      },
+      {
+       "text": "i：求職者にもAPIkeyを発行する，j：公平になる",
+       "correct": false,
+       "result": "被害が広がる。"
+      }
+     ],
+     "answer": "i：求職者IDが推測困難なものになるように，求職者IDの生成方法を変更する。／j：APIkeyが窃取された場合，当該求人企業への問合せ又は応募をした求職者の情報漏えいだけに被害を軽減することができるから（アクセス元IPの限定、取得項目を個人を特定できないものに限定、なども可）",
+     "explanation": "講評では、被害を軽減できない誤答が多かった。図2(3)は任意の求職者IDを指定できるので、連番のIDを順に試せば全員分が取れる。推測困難なIDにすれば、正規に知りうるIDの範囲に被害が限られる。",
+     "hint": "求職者IDの付け方（図2注1）を見よう。"
+    },
+    {
+     "id": "2024a-PM4-7",
+     "label": "設問3(Webアプリ)",
+     "prompt": "表Gの空欄k・l。求人企業向け機能の改善方針案と理由として適切なものは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "k：ログインの認証を多要素認証に変更する，l：アカウントの乗っ取りを防ぐことができる",
+       "correct": true,
+       "result": "PWを知られても、もう一つの要素がなければログインできない。"
+      },
+      {
+       "text": "k：PW再設定画面を廃止する，l：手続が簡単になる",
+       "correct": false,
+       "result": "利用者がPWを忘れたとき困り、理由も被害軽減ではない。"
+      },
+      {
+       "text": "k：会社名の文字数を増やす，l：入力しやすくなる",
+       "correct": false,
+       "result": "セキュリティに関係ない。"
+      },
+      {
+       "text": "k：パスワードの有効期限をなくす，l：利便性が上がる",
+       "correct": false,
+       "result": "被害は軽減されない。"
+      }
+     ],
+     "answer": "k：ログインの認証を，多要素認証に変更する。／l：アカウントの乗っ取りを防ぐことができるから（利用者ごとの接続元IP制限、メールアドレス以外の変更でも通知メールを送る、なども可）",
+     "explanation": "求人企業アカウントは多くの求職者情報にアクセスできる。多要素認証、接続元の限定、変更通知などで乗っ取りを防ぐか、気付けるようにする。",
+     "hint": "乗っ取りを防ぐ・気付く仕組みは？"
+    }
+   ]
+  }
+ ]
+}

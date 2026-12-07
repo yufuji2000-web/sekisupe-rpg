@@ -1,0 +1,485 @@
+{
+ "id": "2024s-PM3",
+ "exam": "2024年度春期",
+ "number": 3,
+ "title": "ECサイトのリリース前診断",
+ "theme": "Webセキュリティ（蓄積型XSSと管理者のcookie、CSRFトークンの使い回し、SameSite属性、注文番号の総当たりと認可制御、SSRFとIMDSのクレデンシャル）",
+ "aim": "Webサイトの脆弱性については多くのサイトで対策が進んできたが，開発者の理解が不十分で対策に不備が生じている場合がある。本問では，脆弱性診断及び対策の知識と，その脆弱性に起因してどのような攻撃が行われるかを分析する能力を問う。（IPA 出題趣旨を要約）",
+ "mock": true,
+ "source": "IPA 令和6年度春期 情報処理安全確保支援士試験 午後 問3",
+ "cast": {
+  "hero": "あなた（Z社の診断担当者の役）",
+  "n": "D社の開発担当者",
+  "y": "Z社の先輩診断員",
+  "boss": "D社のWebサイト責任者",
+  "exec": "D社の経営陣"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "XSS、CSRF、認可制御、SSRFの全てが直り、サイトXとYは無事に稼働した。\nD社から「次のサイトも診断をお願いしたい」と言われた。",
+  "mid": "大半の脆弱性は直ったが、SSRFの対策が不十分なままリリースが迫り、追加の診断が必要になった。\n先輩に「攻撃の流れを最後まで追おう」と言われた。",
+  "bad": "リリース後、問合せ欄のスクリプトで管理者のcookieを盗まれ、全会員の情報が流出した。\nD社は会員への謝罪に追われた。"
+ },
+ "scenes": [
+  {
+   "title": "問合せ欄に仕込まれたスクリプト",
+   "bg": "office",
+   "pages": [
+    "2024s-PM3-21.png",
+    "2024s-PM3-22.png",
+    "2024s-PM3-23.png",
+    "2024s-PM3-24.png",
+    "2024s-PM3-25.png"
+   ],
+   "story": "小売業のD社は、クラウドW上にECサイトXと商品企画サイトYを作った。あなたはリリース前のWebアプリ診断を担当する。サイトXの問合せ機能に、スクリプトを含む値を送ったが、応答の画面には出てこなかった。",
+   "dialogue": [
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "応答に出ないからといって安全とは限らない。入力した値はどこに表示される？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "設計書を見ると、問合せ情報は管理者が閲覧する画面に出ますね。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1〜3・表1を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM3-1",
+     "label": "設問1(1)",
+     "prompt": "下線①。図3のリクエスト内のスクリプトが出力されるのは、表1のどの機能？（項番）",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "9（問合せ管理機能）",
+       "correct": true,
+       "result": "問合せ情報は管理者が問合せ管理機能で閲覧する。そこでスクリプトが動く（蓄積型XSS）。"
+      },
+      {
+       "text": "5（問合せ機能）",
+       "correct": false,
+       "result": "応答画面には入力値は出ていない、と本文にある。"
+      },
+      {
+       "text": "8（会員管理機能）",
+       "correct": false,
+       "result": "問合せ情報は表示しない。"
+      },
+      {
+       "text": "4（会員機能（編集））",
+       "correct": false,
+       "result": "問合せとは関係ない。"
+      }
+     ],
+     "answer": "9",
+     "explanation": "問合せ機能で入力した値は、項番9の問合せ管理機能で閲覧される。管理者がその画面を開くとスクリプトが実行される。",
+     "hint": "入力された問合せ情報を「見る」機能は？"
+    },
+    {
+     "id": "2024s-PM3-2",
+     "label": "設問1(2)",
+     "prompt": "下線②。攻撃者はこのXSSを悪用して、どんな手順で全会員の利用者情報を取得する？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "罠のスクリプトを問合せに仕込み、管理者が閲覧したときに管理者のcookieを攻撃者のサイトへ送らせ、そのcookieで管理者としてサイトXにアクセスし、会員管理機能から利用者情報を取得する",
+       "correct": true,
+       "result": "スクリプトが動くのは管理者の画面。SESSIONIDにHttpOnlyがないので盗める。"
+      },
+      {
+       "text": "会員本人のブラウザでスクリプトを動かし、その会員の情報だけを盗む",
+       "correct": false,
+       "result": "スクリプトが動くのは管理者の画面。全会員分にはならない。"
+      },
+      {
+       "text": "SQLインジェクションでDBサーバから直接取得する",
+       "correct": false,
+       "result": "XSSの悪用ではない。"
+      },
+      {
+       "text": "管理者のパスワードを総当たりする",
+       "correct": false,
+       "result": "XSSを使っていない。"
+      }
+     ],
+     "answer": "攻撃者が罠を仕込み，管理者にそれを踏ませて管理者権限のcookieを攻撃者のWebサイトに送信させ，その値を使って管理者としてサイトXにアクセスし，利用者情報を取得する。",
+     "explanation": "講評では正答率が低かった。スクリプトが動くのは管理者（問合せ管理機能）で、利用者情報は会員管理機能で取れる。この二つを、HttpOnlyのないSESSIONIDの窃取で結び付ける。",
+     "hint": "SESSIONIDにHttpOnly属性はある？"
+    }
+   ]
+  },
+  {
+   "title": "使い回せるCSRFトークン",
+   "bg": "office",
+   "pages": [
+    "2024s-PM3-25.png",
+    "2024s-PM3-26.png"
+   ],
+   "story": "会員機能（編集）にはcsrf_tokenがある。空にしたり消したりするとエラーになるが、別の利用者アカウントで取ったトークンを付けると正常に処理された。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "トークンのチェックはしているんですが……。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "誰のセッションのトークンかを確かめていないんです。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図4・表2・表3を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM3-3",
+     "label": "設問2(1)",
+     "prompt": "下線③。利用者に被害を与える攻撃の手順は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "攻撃者が自分のアカウントで取得したcsrf_tokenを含めて利用者情報を送る罠フォームを作り、詐欺メールなどで利用者を誘導して利用者情報を変更させる",
+       "correct": true,
+       "result": "他人のトークンでも通るので、攻撃者は自分のトークンを罠に埋め込める。"
+      },
+      {
+       "text": "利用者のcsrf_tokenを盗聴して使う",
+       "correct": false,
+       "result": "盗まなくても、攻撃者自身のトークンで通る。"
+      },
+      {
+       "text": "csrf_tokenを空にしてリクエストを送らせる",
+       "correct": false,
+       "result": "手順1のとおりエラーになる。"
+      },
+      {
+       "text": "利用者のパスワードを推測してログインする",
+       "correct": false,
+       "result": "CSRFではない。"
+      }
+     ],
+     "answer": "攻撃者が自らのアカウントで取得したcsrf_tokenと一緒に利用者情報をサイトXに送るように構成した罠フォームに，詐欺メールなどで利用者を誘導し，利用者情報を変更させる。",
+     "explanation": "講評では、攻撃者が取得したトークンを悪用する部分を答えられない例が多かった。トークンがセッションに結び付いていないので、攻撃者のトークンを罠に入れれば利用者のブラウザから正常に処理される。",
+     "hint": "手順3で使ったのは、誰のトークン？"
+    },
+    {
+     "id": "2024s-PM3-4",
+     "label": "設問2(2)",
+     "prompt": "表3の空欄a〜d。外部Webサイトから遷移したとき、Strict（GET＝a、POST＝b）、Lax（GET＝c、POST＝d）でcookieは送られる？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a：×，b：×，c：○，d：×",
+       "correct": true,
+       "result": "Strictは外部からは送らない。Laxはトップレベルの GET 遷移だけ送る。"
+      },
+      {
+       "text": "a：○，b：×，c：○，d：×",
+       "correct": false,
+       "result": "Strictは外部からのGETでも送らない。"
+      },
+      {
+       "text": "a：×，b：×，c：○，d：○",
+       "correct": false,
+       "result": "LaxでもPOSTでは送らない。これがCSRF対策になる。"
+      },
+      {
+       "text": "a：×，b：×，c：×，d：×",
+       "correct": false,
+       "result": "Laxは外部からのリンクのGETでは送る。"
+      }
+     ],
+     "answer": "a：×，b：×，c：○，d：×",
+     "explanation": "Strictは他サイトからの遷移では一切送らない。Laxはリンクをたどるような安全なGETの遷移だけ送り、POSTでは送らない。だからLaxでも罠フォーム（POST）のCSRFは防げる。",
+     "hint": "Laxは「緩い」けれど、POSTは？"
+    }
+   ]
+  },
+  {
+   "title": "他人の注文履歴",
+   "bg": "office",
+   "pages": [
+    "2024s-PM3-23.png",
+    "2024s-PM3-27.png"
+   ],
+   "story": "利用者αで注文履歴を見るリクエストのorder-codeを、利用者βの値に書き換えると、βの注文履歴が見えてしまった。order-codeは「注文年月6桁-ランダムな英大文字6桁」だ。",
+   "dialogue": [
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "order-codeを知らなくても、攻撃は成功するよ。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "年月は分かるので、残りを総当たりすればいいんですね。"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM3-5",
+     "label": "設問3(1)",
+     "prompt": "下線④。他人のorder-codeを知らなくても攻撃を成功させる攻撃手法は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "order-codeの下6桁を総当たりで試行する",
+       "correct": true,
+       "result": "年月は推測できるので、残りの英大文字6桁を総当たりすれば、いつか誰かの注文に当たる。"
+      },
+      {
+       "text": "SESSIONIDを盗む",
+       "correct": false,
+       "result": "order-codeの推測とは別の話。"
+      },
+      {
+       "text": "order-codeをSQLインジェクションで書き換える",
+       "correct": false,
+       "result": "本文の認可制御の不備とは関係ない。"
+      },
+      {
+       "text": "クロスサイトスクリプティングを使う",
+       "correct": false,
+       "result": "この不備ではXSSは不要。"
+      }
+     ],
+     "answer": "order-codeの下6桁を総当たりで試行する。",
+     "explanation": "前半6桁は注文年月なので分かる。残りの英大文字6桁（26の6乗）を総当たりで試せば、他の利用者の注文に当たる。",
+     "hint": "order-codeのうち、推測できる部分は？"
+    },
+    {
+     "id": "2024s-PM3-6",
+     "label": "設問3(2)",
+     "prompt": "下線⑤。サイトXのWebアプリに追加すべき処理は？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "cookieの値で利用者アカウントを特定し、order-codeから特定したものと違っていればエラーにする",
+       "correct": true,
+       "result": "ログイン中の本人の注文かどうかを照合する。"
+      },
+      {
+       "text": "order-codeの桁数を増やす",
+       "correct": false,
+       "result": "推測は難しくなるが、他人のorder-codeを知っていれば見えてしまう。"
+      },
+      {
+       "text": "order-codeを暗号化して送る",
+       "correct": false,
+       "result": "暗号化した値を書き換えれば同じ。"
+      },
+      {
+       "text": "注文履歴の閲覧をGETに変える",
+       "correct": false,
+       "result": "認可の問題は残る。"
+      }
+     ],
+     "answer": "cookieの値で利用者アカウントを特定し，order-codeの値から特定したものと違っていれば，エラーにする。",
+     "explanation": "注文管理番号から利用者を特定できる（図5の注記）ので、セッション（SESSIONID）の利用者と一致するかを確かめる認可制御を追加する。",
+     "hint": "「誰が見ているか」と「誰の注文か」を比べる。"
+    }
+   ]
+  },
+  {
+   "title": "SSRFとIMDS",
+   "bg": "office",
+   "pages": [
+    "2024s-PM3-22.png",
+    "2024s-PM3-28.png"
+   ],
+   "story": "サイトYはサイトPの新着情報を、page=URL のパラメータで取ってくる。Webサーバ Y がそのURLにアクセスするので、値を変えればVPC内にもアクセスさせられる。IMDSはVPC内からのアクセスにクレデンシャル情報を返す。",
+   "dialogue": [
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "管理ログイン画面は出せたけど、ログインはできなかったね。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "IMDSなら、GETだけでクレデンシャル情報が取れてしまいます。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1・図2・図7を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM3-7",
+     "label": "設問4(1)",
+     "prompt": "下線⑥。管理ログイン画面にアクセスできるのにログインできないのはなぜ？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "変更後のURLにPOSTデータを送ることができないから",
+       "correct": true,
+       "result": "SSRFで送られるのはGETのリクエスト。ログインはPOSTでしか許されない。"
+      },
+      {
+       "text": "管理ログイン画面はVPN接続からしか見られないから",
+       "correct": false,
+       "result": "VPC内（Webサーバ Y）からのアクセスなので画面は見えている。"
+      },
+      {
+       "text": "初期パスワードが変更されているから",
+       "correct": false,
+       "result": "D社は初期パスワードのまま運用している。"
+      },
+      {
+       "text": "cookieが付かないから",
+       "correct": false,
+       "result": "理由はPOSTを送れないこと。"
+      }
+     ],
+     "answer": "変更後のURLにPOSTデータは送ることができないから",
+     "explanation": "このSSRFはWebサーバ YがGETでURLを取りに行くだけ。CMSのログインはPOSTでしか許可されないので、パスワードを送れない。",
+     "hint": "図2の［CMSについて］を読もう。"
+    },
+    {
+     "id": "2024s-PM3-8",
+     "label": "設問4(2)",
+     "prompt": "下線⑦。方法F（パラメータの値を別のURLに変える）でクレデンシャル情報を取得する方法は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "パラメータpageの値を、IMDSのクレデンシャル情報を返すURLに変更する",
+       "correct": true,
+       "result": "方式1なので、GETでそのURLにアクセスするだけで情報が返る。"
+      },
+      {
+       "text": "パラメータpageの値をストレージWのURLに変更する",
+       "correct": false,
+       "result": "クレデンシャル情報がないとストレージWは使えない。"
+      },
+      {
+       "text": "Webサーバ YにSSHで接続する",
+       "correct": false,
+       "result": "方法Fではない。"
+      },
+      {
+       "text": "DBサーバ Yに直接問い合わせる",
+       "correct": false,
+       "result": "IMDSの話。"
+      }
+     ],
+     "answer": "パラメータpageの値をIMDSのクレデンシャル情報を返すURLに変更する。",
+     "explanation": "IMDSはVPC内のサーバからのアクセスに応答する。Webサーバ Y に https://（IMDS）/meta-data/credential を取りに行かせれば、その応答が攻撃者に返る。",
+     "hint": "IMDSはどこからのアクセスに答える？"
+    },
+    {
+     "id": "2024s-PM3-9",
+     "label": "設問4(3)",
+     "prompt": "下線⑧。方式2（トークンが必要）に変えても、方法Gでクレデンシャル情報を取得する方法は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "トークンを発行するURLにPUTメソッドでアクセスしてトークンを入手し、そのトークンをリクエストヘッダに含めて、クレデンシャル情報を返すURLにアクセスする",
+       "correct": true,
+       "result": "方法Gは任意のメソッドとヘッダを指定できるので、方式2の手順をそのままなぞれる。"
+      },
+      {
+       "text": "方式1と同じくGETでアクセスする",
+       "correct": false,
+       "result": "方式2ではトークンが要る。"
+      },
+      {
+       "text": "トークンを総当たりする",
+       "correct": false,
+       "result": "メソッドを指定できるので総当たりは不要。"
+      },
+      {
+       "text": "IMDSのIPアドレスを変える",
+       "correct": false,
+       "result": "IPアドレスは関係ない。"
+      }
+     ],
+     "answer": "トークンを発行するURLにPUTメソッドでアクセスしてトークンを入手し，そのトークンをリクエストヘッダに含めて，IMDSのクレデンシャル情報を返すURLにアクセスする。",
+     "explanation": "講評では正答率がやや低かった。方式2は「PUTでトークン取得→ヘッダに付けてアクセス」。方法Gはメソッドとヘッダを自由に指定できるので、この手順を再現できる。",
+     "hint": "方式2の手順を思い出そう。"
+    },
+    {
+     "id": "2024s-PM3-10",
+     "label": "設問4(4)",
+     "prompt": "下線⑨。サイトYのWebアプリに追加すべき処理は？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "パラメータpageの値がサイトP以外のURLならエラーにする",
+       "correct": true,
+       "result": "取りに行ってよい宛先をサイトPに限定する（許可リスト）。"
+      },
+      {
+       "text": "パラメータpageの値をURLエンコードする",
+       "correct": false,
+       "result": "宛先の制限にならない。"
+      },
+      {
+       "text": "パラメータpageをPOSTで受け取る",
+       "correct": false,
+       "result": "メソッドを変えても任意のURLを指定できる。"
+      },
+      {
+       "text": "IMDSを停止する",
+       "correct": false,
+       "result": "Webアプリに追加する処理ではない。"
+      }
+     ],
+     "answer": "パラメータpageの値がサイトP以外のURLならエラーにする。",
+     "explanation": "SSRF対策の基本は、サーバが取りに行く宛先を許可リストで限定すること。本来の用途はサイトPの情報取得だけ。",
+     "hint": "本来、どこのURLを取りに行く機能？"
+    }
+   ]
+  }
+ ]
+}

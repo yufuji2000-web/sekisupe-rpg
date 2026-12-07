@@ -1,0 +1,456 @@
+{
+ "id": "2024s-PM4",
+ "exam": "2024年度春期",
+ "number": 4,
+ "title": "ログに残った平文パスワード",
+ "theme": "セキュアプログラミング（Linuxの所属グループとパーミッション、CSVの暗号化、ハッシュ関数の選択、Javaの例外処理とfinally、ログへの重要情報の出力、ソルト付きハッシュ）",
+ "aim": "JavaとRDBMSで実装されたWebアプリの開発において，有識者によるセキュリティレビューでセキュリティの不備が発見される場合がある。本問では，JavaとRDBMSで実装されたWebアプリを題材として，セキュアプログラミングに関する能力を問う。（IPA 出題趣旨を要約）",
+ "mock": true,
+ "source": "IPA 令和6年度春期 情報処理安全確保支援士試験 午後 問4",
+ "cast": {
+  "hero": "あなた（C社の登録セキスペ E氏の役）",
+  "n": "B社のシステム開発者",
+  "y": "B社のシステム運用担当者",
+  "boss": "A社 情報システム部の管理職",
+  "exec": "A社の経営陣"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "権限も例外処理もパスワードの保存方法も直り、Web受注システムは無事にリリースされた。\nA社から「次の開発もレビューを頼みたい」と言われた。",
+  "mid": "大半の指摘は直ったが、例外処理の修正が漏れたままテストに入り、やり直しになった。\n開発者と「例外の扱いを社内ルールにしよう」と話し合った。",
+  "bad": "ログサーバに平文のパスワードが残り、退職した開発者が顧客アカウントに不正ログインした。\nA社は10万人の顧客に謝罪することになった。"
+ },
+ "scenes": [
+  {
+   "title": "データ連携のCSVファイル",
+   "bg": "office",
+   "pages": [
+    "2024s-PM4-30.png",
+    "2024s-PM4-31.png",
+    "2024s-PM4-32.png",
+    "2024s-PM4-33.png",
+    "2024s-PM4-34.png"
+   ],
+   "story": "加工食品メーカーのA社は、ギフト販売のWeb受注システムをB社と作っている。あなたは結合テスト前のセキュリティレビューを任された。業務システムとは、重要情報を含むCSVファイルで1時間ごとにデータ連携する。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "CSVはbatchappuserが作って、パーミッション660にしています。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "batchappuserの所属グループはoperationですね。そのグループには誰がいますか？"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表1〜4・図1を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM4-1",
+     "label": "設問1(1)",
+     "prompt": "空欄a。表2〜4と図1の内容では表1の要件を満たさず、「a」がCSVファイルを閲覧できてしまう。aは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "システム運用担当者",
+       "correct": true,
+       "result": "operatorはoperationグループ。CSVはグループに読み書き権限があるので見えてしまう。重要情報にアクセスしてはならない役割。"
+      },
+      {
+       "text": "システム運用担当者とシステム開発者",
+       "correct": false,
+       "result": "developグループは本番バッチサーバへのアクセス権がない。"
+      },
+      {
+       "text": "システム開発者",
+       "correct": false,
+       "result": "本番バッチサーバにアクセスできない。"
+      },
+      {
+       "text": "重要情報取扱運用者",
+       "correct": false,
+       "result": "重要情報を扱ってよい役割なので、要件違反ではない。"
+      }
+     ],
+     "answer": "ア（システム運用担当者）",
+     "explanation": "CSVファイルのオーナーはbatchappuser、グループはoperation、パーミッションは660（グループも読み書き可）。operationグループのoperator（システム運用担当者）は重要情報を見てはならないのに閲覧できる。",
+     "hint": "batchappuserと同じグループにいるのは誰？"
+    },
+    {
+     "id": "2024s-PM4-2",
+     "label": "設問1(2)",
+     "prompt": "空欄b。問題への対策として、batchappuserの所属グループを何に変更する？（表3から）",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "personal",
+       "correct": true,
+       "result": "重要情報取扱運用者のグループ。本番環境にアクセスでき、重要情報を扱ってよい。"
+      },
+      {
+       "text": "root",
+       "correct": false,
+       "result": "特権ユーザーで、権限が大きすぎる。"
+      },
+      {
+       "text": "develop",
+       "correct": false,
+       "result": "本番バッチサーバへのアクセス権がない。"
+      },
+      {
+       "text": "operation",
+       "correct": false,
+       "result": "今の設定で、問題が残る。"
+      }
+     ],
+     "answer": "personal",
+     "explanation": "personalグループは重要情報取扱運用者のもの。batchappuserをpersonalにすれば、CSVを読めるのは重要情報を扱ってよい人だけになる。",
+     "hint": "重要情報を扱ってよいのはどのグループ？"
+    },
+    {
+     "id": "2024s-PM4-3",
+     "label": "設問1(3)",
+     "prompt": "空欄c。保険的対策として表4 No.3に暗号化を追加し、No.「c」に復号を追加する。cは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "4",
+       "correct": true,
+       "result": "注文データCSVを読み込んで業務システムのDBを更新する「注文データCSV取込み」。"
+      },
+      {
+       "text": "7",
+       "correct": false,
+       "result": "送信するだけで、中身を使わない。HTTPSで暗号化済み。"
+      },
+      {
+       "text": "9",
+       "correct": false,
+       "result": "受信して保存するだけ。"
+      },
+      {
+       "text": "6",
+       "correct": false,
+       "result": "在庫データのCSVで、No.3が作るファイルではない。"
+      }
+     ],
+     "answer": "4",
+     "explanation": "No.3が作る注文データのCSVを最後に読み込んで使うのは、業務システムのNo.4（注文データCSV取込みバッチ処理）。そこで復号する。送受信や保存の途中では暗号化したままにする。",
+     "hint": "No.3が出力したCSVを最終的に使うのは？"
+    }
+   ]
+  },
+  {
+   "title": "SHA-1とcatchの中身",
+   "bg": "office",
+   "pages": [
+    "2024s-PM4-34.png",
+    "2024s-PM4-35.png",
+    "2024s-PM4-36.png"
+   ],
+   "story": "ユーザー登録はUserDataクラスで実装されている。パスワードはハッシュ化してDBに入れる仕様だが、ハッシュ関数と例外処理、ログ出力に問題があった。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "ハッシュ化はSHA-1でしています。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "CRYPTRECの電子政府推奨暗号リストを満たしていませんね。それに、例外のあとが気になります。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図2・図3を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM4-4",
+     "label": "設問2(1)(2)",
+     "prompt": "空欄d・e。実行環境を変えたとき、「d」行目で「e」が発生すると、25・26行目でパスワードが平文で保存されてしまう。",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "d：5，e：例外",
+       "correct": true,
+       "result": "getInstance(\"SHA-1\")で例外（NoSuchAlgorithmException）が出ると、catchでログを出すだけで処理が続く。"
+      },
+      {
+       "text": "d：6，e：例外",
+       "correct": false,
+       "result": "6行目は5行目の結果を使うだけ。アルゴリズムがない例外は5行目で出る。"
+      },
+      {
+       "text": "d：20，e：SQLインジェクション",
+       "correct": false,
+       "result": "PreparedStatementを使っているので該当しない。"
+      },
+      {
+       "text": "d：3，e：例外",
+       "correct": false,
+       "result": "3行目はパラメータの取得。"
+      }
+     ],
+     "answer": "d：5，e：例外",
+     "explanation": "実行環境でSHA-1が使えなくなると5行目で例外が発生する。catchでログを出すだけなので7行目が実行されず、passwordは平文のままDBに保存される。",
+     "hint": "環境によって「使えなくなるかもしれない」ものは？"
+    },
+    {
+     "id": "2024s-PM4-5",
+     "label": "設問2(3)",
+     "prompt": "下線①。システム開発者がアクセスできてしまう、禁止された情報と出力場所は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "パスワード、氏名、住所、電話番号、メールアドレス／本番ログサーバのAPログを保存したテキストファイル",
+       "correct": true,
+       "result": "24行目でthis.toString()をAPログに出力している。開発者は本番ログサーバにアクセスできる。"
+      },
+      {
+       "text": "パスワードだけ／開発ログサーバのAPログ",
+       "correct": false,
+       "result": "開発環境には重要情報は保管されない。"
+      },
+      {
+       "text": "ユーザーIDだけ／本番APサーバの/var/data",
+       "correct": false,
+       "result": "ユーザーIDは重要情報ではない。"
+      },
+      {
+       "text": "全ての列／本番APサーバの/sbin",
+       "correct": false,
+       "result": "バイナリファイルには出力されない。"
+      }
+     ],
+     "answer": "システム開発者：パスワード，氏名，住所，電話番号，メールアドレス／オ（本番ログサーバのAPログを保存したテキストファイル）",
+     "explanation": "※システム運用担当者の部分は問題の不備で不成立（IPA追記）。24行目のlog.debugで利用者情報がまるごと本番ログサーバに送られる。開発者は障害調査で本番ログサーバを見るので、重要情報が見えてしまう。修正後はmaskUserDataで*に置き換える。",
+     "hint": "24行目は何をログに出している？"
+    },
+    {
+     "id": "2024s-PM4-6",
+     "label": "設問2(4)",
+     "prompt": "図4の空欄f。表1の要件を満たすハッシュ関数は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "SHA-256",
+       "correct": true,
+       "result": "CRYPTREC電子政府推奨暗号リストに載っている。SHA-384、SHA-512でもよい。"
+      },
+      {
+       "text": "SHA-1",
+       "correct": false,
+       "result": "衝突が見つかっており、推奨リストの要件を満たさない。"
+      },
+      {
+       "text": "MD5",
+       "correct": false,
+       "result": "安全でない。"
+      },
+      {
+       "text": "AES",
+       "correct": false,
+       "result": "共通鍵暗号で、ハッシュ関数ではない。"
+      }
+     ],
+     "answer": "SHA-256（又はSHA-384，SHA-512）",
+     "explanation": "電子政府推奨暗号リストのハッシュ関数はSHA-256、SHA-384、SHA-512など。",
+     "hint": "SHA-2系を選ぼう。"
+    }
+   ]
+  },
+  {
+   "title": "例外とリソースの後始末",
+   "bg": "office",
+   "pages": [
+    "2024s-PM4-36.png",
+    "2024s-PM4-37.png"
+   ],
+   "story": "開発者は指摘を受けてUserDataを直した。回復不能な例外のときは処理を止め、PreparedStatementは必ず閉じるようにする。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "catchのあとに処理を止めるには、何を書けばいいですか？"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "例外を投げ直します。それと、closeは必ず通る場所に。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図4を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM4-7",
+     "label": "設問2(5)",
+     "prompt": "図4の空欄g。回復不能な例外が発生したときに入れる処理は？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "throw new RuntimeException(e)",
+       "correct": true,
+       "result": "例外を投げ直して処理を中断し、平文で保存されないようにする。"
+      },
+      {
+       "text": "return",
+       "correct": false,
+       "result": "コンストラクタを抜けても、呼出し元はそのままaddUserに進んでしまう。"
+      },
+      {
+       "text": "e.printStackTrace()",
+       "correct": false,
+       "result": "出力するだけで処理は続く。"
+      },
+      {
+       "text": "this.password = \"\"",
+       "correct": false,
+       "result": "空のパスワードで登録されてしまう。"
+      }
+     ],
+     "answer": "throw new RuntimeException(e)（ランタイムエラーを例外としてthrowする）",
+     "explanation": "講評では正答率が低かった。catchでログを出すだけでは処理が続く。例外を投げ直して処理を止めることで、ハッシュ化されないままの登録を防ぐ。",
+     "hint": "処理を「止める」には？"
+    },
+    {
+     "id": "2024s-PM4-8",
+     "label": "設問2(6)",
+     "prompt": "図4の空欄h。例外が発生してもpsObjを必ずcloseするためのキーワードは？",
+     "asker": {
+      "who": "n",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "finally",
+       "correct": true,
+       "result": "try／catchの後に必ず実行されるブロック。メモリリークを防ぐ。"
+      },
+      {
+       "text": "catch",
+       "correct": false,
+       "result": "例外が出たときだけ実行される。"
+      },
+      {
+       "text": "else",
+       "correct": false,
+       "result": "Javaのtry文にelseはない。"
+      },
+      {
+       "text": "throws",
+       "correct": false,
+       "result": "メソッドが投げる例外の宣言。"
+      }
+     ],
+     "answer": "finally",
+     "explanation": "講評では正答率がやや低かった。finallyブロックは正常時も例外時も実行されるので、リソースの解放に使う。",
+     "hint": "「必ず実行される」ブロックは？"
+    }
+   ]
+  },
+  {
+   "title": "レインボーテーブル",
+   "bg": "office",
+   "pages": [
+    "2024s-PM4-37.png",
+    "2024s-PM4-39.png"
+   ],
+   "story": "再レビューで、あなたはソルトのないハッシュはレインボーテーブル攻撃に弱いと指摘した。呼出しごとに異なる32バイトのsaltを使い、テーブル定義は変えない。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "ソルトはどこに保存すればいいですか？テーブルの列は増やせません。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "ハッシュ値の前に付けて、同じ列に入れましょう。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 解答群を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024s-PM4-9",
+     "label": "設問2(7)",
+     "prompt": "下線②。図4の6・7行目の正しい修正は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "hashByte = digest((salt + password).getBytes()); password = salt + format(\"%x\", hashByte)",
+       "correct": true,
+       "result": "ソルトを付けてハッシュ化し、検証用にソルトも一緒に保存する。"
+      },
+      {
+       "text": "hashByte = digest((salt + password).getBytes()); password = format(\"%x\", hashByte)",
+       "correct": false,
+       "result": "ソルトを保存しないので、ログイン時に検証できない。"
+      },
+      {
+       "text": "passwordとsaltを別々にハッシュ化してつなげる",
+       "correct": false,
+       "result": "パスワードのハッシュ部分は従来どおりなので、レインボーテーブルが効く。"
+      },
+      {
+       "text": "hashByte = digest(password.getBytes()); password = salt + format(\"%x\", hashByte)",
+       "correct": false,
+       "result": "ソルトをハッシュに混ぜていない。"
+      }
+     ],
+     "answer": "ア",
+     "explanation": "ソルトはパスワードと連結してハッシュ化する。ログイン時の照合にソルトが必要で、テーブルの列は増やせないので、固定長32バイトのソルトをハッシュ値の前に付けて保存する。",
+     "hint": "照合のとき、ソルトはどこから取り出す？"
+    }
+   ]
+  }
+ ]
+}

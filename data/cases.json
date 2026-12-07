@@ -24178,6 +24178,3539 @@
   ]
  },
  {
+  "id": "2024a-PM1",
+  "exam": "2024年度秋期",
+  "number": 1,
+  "title": "深夜のRDP試行",
+  "theme": "インシデントレスポンス（証拠データとtime.csvの読み方、横展開とローカル管理者、アカウント無効化、URLフィルタリング、追加調査、検知の仕組み、RDP接続元制限とDLP）",
+  "aim": "サイバー攻撃はエンドポイントへの侵入から始まることが多く、インシデント発生時にはどのような攻撃を受けているかをログから推測・確認する対応力が必要となる。本問では，ソフトウェア開発会社の社内システムの運用及びインシデント対応を題材として，ログを解析する能力及び技術的対策を立案する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度秋期 情報処理安全確保支援士試験 午後 問1",
+  "cast": {
+   "hero": "あなた（L社 情シス部のYさんの役）",
+   "n": "PC-Aを使う従業員",
+   "y": "C社の解析担当者",
+   "boss": "X主任",
+   "exec": "L社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "感染はPC-AとPC-Cだけで止まり、持ち出しの通り道もふさいだ。\nX主任から「ログの読み方はもう任せられる」と言われた。",
+   "mid": "被害の範囲は特定できたが、検知の仕組みづくりが遅れ、全ホストの調査に一週間かかった。\nX主任に「次は自動で見つけられるように」と言われた。",
+   "bad": "見落とした感染PCから、顧客情報と設計書がまた送り出されていた。\nL社は取引先への報告に追われた。"
+  },
+  "scenes": [
+   {
+    "title": "拒否されたコネクトバック",
+    "bg": "office",
+    "pages": [
+     "2024a-PM1-02.png",
+     "2024a-PM1-03.png",
+     "2024a-PM1-04.png",
+     "2024a-PM1-05.png",
+     "2024a-PM1-06.png",
+     "2024a-PM1-07.png",
+     "2024a-PM1-08.png"
+    ],
+    "story": "従業員100名のソフトウェア開発会社L社では、従業員がシンクライアントから仮想PCにRDPで接続して働く。12月6日、プロキシサービスから、PC-Aがマルウェア感染カテゴリのURLへのアクセスを拒否されたとアラートが届いた。あなたはPC-Aを切り離し、証拠を集めるFツールの出力を読んだ。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "time.csvとプロキシのログを突き合わせて、何が起きたか整理しよう。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "i.ps1が実行されて、ファイルサーバのファイルが参照され、s.rarが作られています。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1・表1〜5を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM1-1",
+      "label": "設問1(1)",
+      "prompt": "空欄a。PC-A及び「a」上のファイルが送信されたおそれがある。aのホスト名は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "PC-C",
+        "correct": true,
+        "result": ".\\administratorでRDP接続が許可されたのはPC-Cだけ。そこでi.ps1が実行されたおそれがある。"
+       },
+       {
+        "text": "PC-B",
+        "correct": false,
+        "result": "RDP接続はすべて失敗している。"
+       },
+       {
+        "text": "filesv",
+        "correct": false,
+        "result": "ファイルサーバはbの方。"
+       },
+       {
+        "text": "PC-G",
+        "correct": false,
+        "result": "RDP接続は失敗している。"
+       }
+      ],
+      "answer": "PC-C",
+      "explanation": "表3の23:32:51に「PC-AからPC-Cに、.\\administratorで、RDP接続が許可された」。図4(i)より接続先でi.ps1が実行されたおそれがある。",
+      "hint": "RDP接続が「許可された」のはどこ？"
+     },
+     {
+      "id": "2024a-PM1-2",
+      "label": "設問1(2)(3)",
+      "prompt": "空欄b・c。「b」上のファイルのうち、アカウント「c」でアクセス可能なファイルが送信されたおそれがある。",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "b：filesv，c：ad01\\user019",
+        "correct": true,
+        "result": "PC-Aのドメインユーザーでファイルサーバのファイルを参照し、s.rarにまとめて送った。"
+       },
+       {
+        "text": "b：filesv，c：.\\administrator",
+        "correct": false,
+        "result": "ローカルユーザーはファイルサーバの認証に使えない。"
+       },
+       {
+        "text": "b：PC-C，c：ad01\\user019",
+        "correct": false,
+        "result": "ファイルサーバはfilesv。"
+       },
+       {
+        "text": "b：ドメインサーバ，c：ad01\\administrator",
+        "correct": false,
+        "result": "ドメインサーバのファイルは参照されていない。"
+       }
+      ],
+      "answer": "b：filesv，c：ad01\\user019",
+      "explanation": "表3で¥¥filesvのファイルが参照され、プロキシのログの利用者IDはad01\\user019。ファイルサーバの利用にはドメインの認証が必要なので、user019で読めるファイルが持ち出された可能性がある。講評では(3)の正答率が高かった。",
+      "hint": "プロキシのログの「利用者ID」は？"
+     }
+    ]
+   },
+   {
+    "title": "暫定対策と追加調査",
+    "bg": "office",
+    "pages": [
+     "2024a-PM1-08.png",
+     "2024a-PM1-09.png"
+    ],
+    "story": "C社の解析で、i.ps1はログオン時に動くタスク「install」を登録し、q.ps1をメモリ上で実行することが分かった。q.ps1はマルウェア対策ソフトを止め、ファイルを送り、1時間おきに〇〇〇.comへ、だめなら□□□.comへコネクトバックし、RDPで横に広がる。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "タスクがあれば、再起動しても動き続けます。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "見つけるには、URL、タスク名、マルウェア対策ソフトの停止がヒントになりますね。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図3・図4を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM1-3",
+      "label": "設問1(4)",
+      "prompt": "図3の空欄d。感染拡大とファイル送信を防ぐため、ドメインサーバでアカウントc（ad01\\user019）の「d」を行う。",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "無効化",
+        "correct": true,
+        "result": "アカウントを使えなくすれば、プロキシの認証もファイルサーバへのアクセスもできなくなる。"
+       },
+       {
+        "text": "パスワード変更",
+        "correct": false,
+        "result": "q.ps1はパスワードやハッシュを盗むので、変えても再び盗まれうる。"
+       },
+       {
+        "text": "削除",
+        "correct": false,
+        "result": "証拠調査に支障が出る。無効化で十分。"
+       },
+       {
+        "text": "権限昇格",
+        "correct": false,
+        "result": "逆効果。"
+       }
+      ],
+      "answer": "無効化",
+      "explanation": "プロキシサービスもファイルサーバもドメイン認証が必要。user019を無効化すれば、マルウェアは通信もファイル取得もできない。",
+      "hint": "10字以内で、アカウントを止めるには？"
+     },
+     {
+      "id": "2024a-PM1-4",
+      "label": "設問1(5)",
+      "prompt": "下線①。ファイルの送信を防ぐためにプロキシサービスで行う対策は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "全てのドメインユーザーに対して、△△△.com、□□□.com、〇〇〇.comを管理者拒否リストに登録する",
+        "correct": true,
+        "result": "ベンダー拒否リストには〇〇〇.comしか載っていない。△△△と□□□は許可されている。"
+       },
+       {
+        "text": "PC-Aのユーザーだけ、拒否リストに登録する",
+        "correct": false,
+        "result": "PC-Cなど他のホストの感染に効かない。"
+       },
+       {
+        "text": "管理者許可リストに「全て」を設定する",
+        "correct": false,
+        "result": "全てのURLが許可されてしまう。"
+       },
+       {
+        "text": "HTTPSの復号を無効にする",
+        "correct": false,
+        "result": "URLフィルタリングが効かなくなる。"
+       }
+      ],
+      "answer": "全てのドメインユーザーに対して，https://△△△.com/，https://□□□.com/及びhttps://〇〇〇.com/を管理者拒否リストに登録する。",
+      "explanation": "アップロード先の△△△.comと、コネクトバック先の□□□.comは許可されたまま。管理者拒否リストは全ユーザーに設定でき、拒否時にアラートも届く。",
+      "hint": "表5で「許可」になっている危ないURLは？"
+     },
+     {
+      "id": "2024a-PM1-5",
+      "label": "設問1(6)",
+      "prompt": "下線②。プロキシのログで、マルウェアに感染しているL社内ホストがないか調べる内容は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "〇〇〇.com、△△△.com、□□□.comに通信したL社内ホストがないか調査する",
+        "correct": true,
+        "result": "攻撃者のサーバへの通信が感染の証拠になる。"
+       },
+       {
+        "text": "HTTPS通信の多いホストを調べる",
+        "correct": false,
+        "result": "感染と無関係な通信も多い。"
+       },
+       {
+        "text": "〇〇〇search.comに通信したホストを調べる",
+        "correct": false,
+        "result": "最初に使った検索サイトで、感染の証拠ではない。"
+       },
+       {
+        "text": "送受信量が0のホストを調べる",
+        "correct": false,
+        "result": "意味がない。"
+       }
+      ],
+      "answer": "https://〇〇〇.com/，https://△△△.com/又はhttps://□□□.com/に通信したL社内ホストがないか調査する。",
+      "explanation": "q.ps1の取得・アップロード（△△△）、コネクトバック（〇〇〇、□□□）のどれかに通信していれば、感染の可能性が高い。",
+      "hint": "マルウェアが通信する相手は？"
+     },
+     {
+      "id": "2024a-PM1-6",
+      "label": "設問1(7)",
+      "prompt": "下線③。L社内ホストの全てに対して行う新たな調査は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "タスク名がinstallであるタスクが登録されているL社内ホストがないか調査する",
+        "correct": true,
+        "result": "タスクはログオン時に動くので、まだ通信していない感染ホストも見つかる。"
+       },
+       {
+        "text": "全ホストのマルウェア対策ソフトでフルスキャンする",
+        "correct": false,
+        "result": "q.ps1はメモリ上で動き、対策ソフトも止めるので見つからない可能性がある。"
+       },
+       {
+        "text": "全ホストを再起動する",
+        "correct": false,
+        "result": "タスクが再実行されるだけ。"
+       },
+       {
+        "text": "全ホストのパスワードを変更する",
+        "correct": false,
+        "result": "調査ではない。"
+       }
+      ],
+      "answer": "タスク名がinstallであるタスクが登録されているL社内ホストがないか調査する。",
+      "explanation": "追加調査1・2では、ログオンしていないため通信していないホストを見逃す。i.ps1が登録するタスク「install」が残っていれば、今後活動する可能性がある。",
+      "hint": "まだ通信していない感染ホストにも残る痕跡は？"
+     },
+     {
+      "id": "2024a-PM1-7",
+      "label": "設問1(8)",
+      "prompt": "下線④。図4のマルウェアの活動を自動的に検出する新たな仕組みとして正しい組合せは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "マルウェア対策サービスのログから、対策ソフトが停止したホストを検出する／ドメインサーバのログから、RDP接続を繰り返しているホストを検出する",
+        "correct": true,
+        "result": "(c)の停止と(h)の横展開が、それぞれのログに残る。"
+       },
+       {
+        "text": "対策ソフトのパターンファイルを毎日更新する／PCを毎日再起動する",
+        "correct": false,
+        "result": "検出の仕組みではない。"
+       },
+       {
+        "text": "全従業員に注意喚起メールを送る／月1回監査する",
+        "correct": false,
+        "result": "自動検出ではない。"
+       },
+       {
+        "text": "ファイアウォールのログを週1回目視する／USBを禁止する",
+        "correct": false,
+        "result": "自動ではなく、活動とも結び付いていない。"
+       }
+      ],
+      "answer": "マルウェア対策サービスのログから，マルウェア対策ソフトが停止したL社内ホストを検出する。／ドメインサーバのログから，RDP接続をくり返しているL社内ホストを検出する。",
+      "explanation": "講評では、どのログを確認するかの記述がない解答が多かった。マルウェアの動作（対策ソフトの停止、RDPの試行）が、どのログに何として残るかを考える。",
+      "hint": "q.ps1の動作(c)(h)は、どこのログに残る？"
+     }
+    ]
+   },
+   {
+    "title": "同じ手口に備える",
+    "bg": "office",
+    "pages": [
+     "2024a-PM1-10.png"
+    ],
+    "story": "最後に、攻撃者が目的を果たすまでの活動を止める技術的対策を表6にまとめる。スクリプトの実行は署名で制限する。残るは、感染の広がりと、ファイルの持ち出しだ。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "ファイルサーバの権限を絞れば持ち出しも防げるかな？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "マルウェアは利用者の権限のまま持ち出しています。持ち出しそのものを止めないと。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表6を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM1-8",
+      "label": "設問2(e)",
+      "prompt": "表6の空欄e。PC-Aからマルウェア感染を広げた活動を阻止する技術的対策は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "仮想PCへのRDP接続に対して、IPアドレスによる接続元制限を行う",
+        "correct": true,
+        "result": "仮想PCにはシンクライアントからだけ接続すればよい。仮想PC同士のRDPを止める。"
+       },
+       {
+        "text": "仮想PCのローカル管理者のパスワードを長くする",
+        "correct": false,
+        "result": "横展開の通り道は残る。"
+       },
+       {
+        "text": "仮想PCのOSを最新にする",
+        "correct": false,
+        "result": "RDP接続自体は防げない。"
+       },
+       {
+        "text": "RDPのポート番号を変える",
+        "correct": false,
+        "result": "pingで探索されれば見つかる。"
+       }
+      ],
+      "answer": "仮想PCへのRDP接続に対して，IPアドレスによる接続元制限を行う。",
+      "explanation": "従業員はシンクライアントから仮想PCにRDPする。仮想PC同士のRDPは不要なので、接続元をシンクライアントに限れば横展開を防げる。",
+      "hint": "仮想PCにRDPで接続する必要があるのはどこから？"
+     },
+     {
+      "id": "2024a-PM1-9",
+      "label": "設問2(f)",
+      "prompt": "表6の空欄f。q.ps1がファイルを不正に持ち出した活動を阻止する技術的対策は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "L社内にDLPを導入し、ファイルの持出しを制限する",
+        "correct": true,
+        "result": "重要なファイルの外部送信そのものを検知・遮断する。"
+       },
+       {
+        "text": "ファイルサーバのアクセス権を最小限にする",
+        "correct": false,
+        "result": "講評で多かった誤答。マルウェアは利用者の通常の権限で持ち出している。"
+       },
+       {
+        "text": "ファイルサーバのファイルを暗号化する",
+        "correct": false,
+        "result": "利用者の権限で復号されて読まれる。"
+       },
+       {
+        "text": "バックアップを取る",
+        "correct": false,
+        "result": "持ち出しは防げない。"
+       }
+      ],
+      "answer": "L社内にDLPを導入し，ファイルの持出しを制限する。",
+      "explanation": "講評では「アクセス権を最小限に」が多かったが、マルウェアは特別な権限なしで持ち出している。DLPで社外秘情報の送信を止めるのが有効。",
+      "hint": "特別な権限がなくても止められる仕組みは？"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024a-PM2",
+  "exam": "2024年度秋期",
+  "number": 2,
+  "title": "社名変更とDMARC",
+  "theme": "メールのなりすまし対策（第三者中継の防止、SMTPS、SPF・DKIM・DMARC、DKIMセレクタとFQDN、旧ドメインの悪用、SPFの-all、メーリングリストと認証失敗）",
+  "aim": "メールの送信者メールアドレスを詐称したフィッシングが多くなっており、送信者メールアドレスの正当性を判定する対策としてDMARCの導入が進んでいる。本問では，メールのドメイン名の変更を機とした新たなメールサービスの導入を題材として，メールサービスの設定及びDMARCの導入を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度秋期 情報処理安全確保支援士試験 午後 問2",
+  "cast": {
+   "hero": "あなた（A社 情報システム部のEさんの役）",
+   "n": "営業部のHさん",
+   "y": "技術部のJさん",
+   "boss": "N主任",
+   "exec": "情報システム部長"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "Z社のメールはDMARCで守られ、旧ドメインも悪用されずに済んだ。\n顧客から「なりすましメールが来なくなった」と声が届いた。",
+   "mid": "移行は終わったが、一斉配信メールの一部が顧客に届かず、問合せが相次いだ。\nN主任に「SPFの登録漏れに気を付けよう」と言われた。",
+   "bad": "解約した旧ドメインを第三者に取られ、偽の修正プログラムが顧客に配られた。\nZ社は全顧客に注意を呼びかけることになった。"
+  },
+  "scenes": [
+   {
+    "title": "今のメールサーバ",
+    "bg": "office",
+    "pages": [
+     "2024a-PM2-12.png",
+     "2024a-PM2-13.png"
+    ],
+    "story": "工作機械メーカーのA社は、3か月後にZ社へ社名を変える。A社のドメイン名を詐称したメールが毎週届くと、顧客から報告されている。今のメールサーバは、第三者中継を防ぐルールを持っている。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "社名変更に合わせて、ドメイン名もメールもなりすまし対策も見直そう。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "まず今のメールサーバの転送ルールを確認します。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1・表1・表2を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM2-1",
+      "label": "設問1",
+      "prompt": "表2の空欄a・b。インターネットから宛先「a」は許可、PC-LANから宛先「b」は許可。",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "a：A社ドメイン名，b：全て",
+        "correct": true,
+        "result": "外から受け取るのは自社宛てだけ。社内からはどこへでも送れる。"
+       },
+       {
+        "text": "a：全て，b：A社ドメイン名",
+        "correct": false,
+        "result": "外から他社宛てを受け付けると第三者中継（踏み台）になる。"
+       },
+       {
+        "text": "a：全て，b：全て",
+        "correct": false,
+        "result": "第三者中継になる。"
+       },
+       {
+        "text": "a：A社ドメイン名，b：A社ドメイン名",
+        "correct": false,
+        "result": "社内から社外へメールを送れない。"
+       }
+      ],
+      "answer": "a：A社ドメイン名，b：全て",
+      "explanation": "第三者中継を防ぐには、インターネットから来たメールは自社ドメイン宛てだけ受け付ける。社内PCからのメールは社外宛ても転送してよい。",
+      "hint": "「踏み台」にされないための条件は？"
+     }
+    ]
+   },
+   {
+    "title": "Uサービスへの移行計画",
+    "bg": "office",
+    "pages": [
+     "2024a-PM2-13.png",
+     "2024a-PM2-14.png",
+     "2024a-PM2-15.png"
+    ],
+    "story": "A社はZ社ドメイン名 z-sha.co.jp を取り、商用のUサービスにメールを移す。送信側はSPF・DKIM・DMARCに対応し、受信側でもDMARCで判定する。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "Uサービスのメール転送はTLSで暗号化できるんだね。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "SMTPをTLSで包む方式です。S/MIMEとは違います。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表3〜表5・図2・図3を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM2-2",
+      "label": "設問2",
+      "prompt": "表5の空欄c。インターネットとの間で、SMTPをTLSで暗号化する「c」を使ってメールを転送する。（英字10字以内）",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "SMTPS",
+        "correct": true,
+        "result": "SMTP over TLS。サーバ間の通信路を暗号化する。"
+       },
+       {
+        "text": "S/MIME",
+        "correct": false,
+        "result": "講評で多かった誤答。メール本文と添付ファイルの暗号化で、SMTPの暗号化ではない。"
+       },
+       {
+        "text": "POP3S",
+        "correct": false,
+        "result": "受信用のプロトコル。"
+       },
+       {
+        "text": "HTTPS",
+        "correct": false,
+        "result": "Webの暗号化。"
+       }
+      ],
+      "answer": "SMTPS",
+      "explanation": "講評では“S/MIME”という誤答が散見された。S/MIMEはメールの中身を暗号化・署名する仕組みで、通信路のSMTPをTLSで暗号化するのはSMTPS（又はSTARTTLS）。",
+      "hint": "「SMTPを暗号化」した名前は？"
+     }
+    ]
+   },
+   {
+    "title": "DKIMとDMARCの設定",
+    "bg": "office",
+    "pages": [
+     "2024a-PM2-16.png"
+    ],
+    "story": "SPFレコードはUサービスの情報で作った。次はDKIMレコードとDMARCレコードだ。DKIM-Signatureヘッダーには、v=1、a=rsa-sha256、d=z-sha.co.jp、h=From:To:Subject:…、s=z2024 が入る。",
+    "dialogue": [
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "公開鍵を置くDNSの名前は、セレクタとドメインから決まります。"
+     },
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "試行期間は、受信側に何もアクションを求めない設定でいこう。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表6・図4を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM2-3",
+      "label": "設問3(1)",
+      "prompt": "下線①。DKIMレコードの名称として使うFQDNは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "z2024._domainkey.z-sha.co.jp",
+        "correct": true,
+        "result": "「sタグ（セレクタ）._domainkey.dタグ（ドメイン）」の形。"
+       },
+       {
+        "text": "rsa-sha256._domainkey.z-sha.co.jp",
+        "correct": false,
+        "result": "rsa-sha256はアルゴリズムで、セレクタではない。"
+       },
+       {
+        "text": "z2024._dkim.z-sha.co.jp",
+        "correct": false,
+        "result": "決められたラベルは_domainkey。"
+       },
+       {
+        "text": "z2024.z-sha.co.jp",
+        "correct": false,
+        "result": "_domainkeyが抜けている。"
+       }
+      ],
+      "answer": "エ（z2024._domainkey.z-sha.co.jp）",
+      "explanation": "講評では正答率が低かった。受信側はs=（セレクタ）とd=（ドメイン）から「セレクタ._domainkey.ドメイン」のTXTレコードを引いて公開鍵を得る。",
+      "hint": "sタグとdタグを組み合わせよう。"
+     },
+     {
+      "id": "2024a-PM2-4",
+      "label": "設問3(2)",
+      "prompt": "図4の空欄d。Mail-Step1（特定のアクションを要求しない）のDMARCポリシーは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "none",
+        "correct": true,
+        "result": "何もしないで受信し、レポートだけ送ってもらう。試行期間に使う。"
+       },
+       {
+        "text": "quarantine",
+        "correct": false,
+        "result": "隔離を求める。Mail-Step3で使う。"
+       },
+       {
+        "text": "reject",
+        "correct": false,
+        "result": "拒否を求める。最終段階で使う。"
+       },
+       {
+        "text": "accept",
+        "correct": false,
+        "result": "DMARCのポリシーにない値。"
+       }
+      ],
+      "answer": "イ（none）",
+      "explanation": "DMARCのpは none（監視のみ）、quarantine（隔離）、reject（拒否）の3つ。最初はnoneでレポートを見て問題がないか確かめる。",
+      "hint": "「特定のアクションを要求しない」のは？"
+     }
+    ]
+   },
+   {
+    "title": "旧ドメインは手放せるか",
+    "bg": "office",
+    "pages": [
+     "2024a-PM2-16.png",
+     "2024a-PM2-17.png"
+    ],
+    "story": "A社ドメイン名の契約をやめると、第三者が取れるようになる。A-WebサイトではIR情報や、顧客向けの工作機械管理アプリと修正プログラムを配っていた。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "契約を続けるか、解約するか。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "第三者に取られたら、見た目が同じサイトで何をされるか考えてみました。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表7・図5を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM2-5",
+      "label": "設問4(1)",
+      "prompt": "下線②。第三者が見た目を変えずに顧客に影響を及ぼす攻撃の方法は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "ソフトウェア修正プログラムに見せかけたマルウェアをダウンロードさせる",
+        "correct": true,
+        "result": "顧客は本物のサイトだと思って修正プログラムを入れてしまう。"
+       },
+       {
+        "text": "サイトのデザインを変えて自社の宣伝をする",
+        "correct": false,
+        "result": "「見た目を変えずに」に反する。"
+       },
+       {
+        "text": "サイトを停止する",
+        "correct": false,
+        "result": "顧客への影響は小さく、細工でもない。"
+       },
+       {
+        "text": "IR情報を削除する",
+        "correct": false,
+        "result": "影響は小さい。"
+       }
+      ],
+      "answer": "ソフトウェア修正プログラムに見せかけたマルウェアをダウンロードさせる。",
+      "explanation": "A-Webサイトは顧客にアプリと修正プログラムを提供していた。同じドメイン名と見た目なら、顧客は疑わずにダウンロードする。",
+      "hint": "A-Webサイトで顧客がダウンロードしていたものは？"
+     },
+     {
+      "id": "2024a-PM2-6",
+      "label": "設問4(2)",
+      "prompt": "下線③。第三者が社外サービスからA社ドメイン宛てのメールを受信して行う続きの攻撃は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "社外サービスのパスワード再設定画面のURLが書かれたメールを受け取り、任意のパスワードを設定してアカウントを乗っ取る",
+        "correct": true,
+        "result": "連絡先メールアドレスを持っていれば、パスワードリセットができる。"
+       },
+       {
+        "text": "社外サービスの宣伝メールを読む",
+        "correct": false,
+        "result": "攻撃にならない。"
+       },
+       {
+        "text": "社外サービスにDDoS攻撃をする",
+        "correct": false,
+        "result": "メールの受信と関係ない。"
+       },
+       {
+        "text": "社外サービスの退会手続をする",
+        "correct": false,
+        "result": "乗っ取りより影響が小さい。"
+       }
+      ],
+      "answer": "メール：社外サービスのパスワード再設定画面のURLが書かれたメール／攻撃：任意のパスワードを設定し，アカウントを乗っ取る。",
+      "explanation": "登録メールアドレスの持ち主になれば、「パスワードを忘れた」で再設定メールを受け取り、アカウントを乗っ取れる。",
+      "hint": "連絡先メールアドレスで何ができる？"
+     },
+     {
+      "id": "2024a-PM2-7",
+      "label": "設問4(3)",
+      "prompt": "図5の空欄e。A社ドメイン名からのメールをDMARCで拒否できるようにするSPFレコード「v=spf1 e」のeは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "-all",
+        "correct": true,
+        "result": "送信を許可するサーバが一つもなく、全て失敗（fail）とする。"
+       },
+       {
+        "text": "?all",
+        "correct": false,
+        "result": "neutral（どちらとも言えない）になり、拒否につながらない。"
+       },
+       {
+        "text": "deny",
+        "correct": false,
+        "result": "SPFの書式にない。"
+       },
+       {
+        "text": "refuse",
+        "correct": false,
+        "result": "SPFの書式にない。"
+       }
+      ],
+      "answer": "ア（-all）",
+      "explanation": "A社ドメイン名からはもうメールを送らない。v=spf1 -all で「どこからの送信も正規ではない」と宣言し、DMARCのrejectと合わせて拒否させる。DKIMレコードは置かない。",
+      "hint": "「全て失敗」を表すのは？"
+     }
+    ]
+   },
+   {
+    "title": "一斉配信とメーリングリスト",
+    "bg": "office",
+    "pages": [
+     "2024a-PM2-17.png",
+     "2024a-PM2-18.png",
+     "2024a-PM2-19.png"
+    ],
+    "story": "営業部はTサービスで公式情報を一斉配信したい。技術部は、Yサービスのメーリングリストを使いたい。どちらもZ社ドメインのメールを、Uサービス以外から送ることになる。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "Tサービスから送っても、From は z-sha.co.jp にできます。"
+     },
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "メーリングリストで件名に通番を付けると便利なんですが……。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図6・図7・図8を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM2-8",
+      "label": "設問5(1)",
+      "prompt": "下線④。一斉配信メールが届くよう、表3項番3の登録内容をどう見直す？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "SPFレコードに、Tサービスのメール送信元IPアドレスを追加する",
+        "correct": true,
+        "result": "Tサービスから送るメールもSPFで認証が通るようにする。"
+       },
+       {
+        "text": "DMARCポリシーをnoneのままにする",
+        "correct": false,
+        "result": "Mail-Step3以降は隔離・拒否にする方針。"
+       },
+       {
+        "text": "DKIMレコードを削除する",
+        "correct": false,
+        "result": "認証がさらに失敗する。"
+       },
+       {
+        "text": "MXレコードにTサービスを追加する",
+        "correct": false,
+        "result": "MXは受信用で、送信の認証には関係ない。"
+       }
+      ],
+      "answer": "SPFレコードに，Tサービスのメール送信元IPアドレスを追加する。",
+      "explanation": "Tサービスはz-sha.co.jpのFromで送るが、送信元はTサービスのサーバ。SPFに追加しないと、DMARCを隔離・拒否にした後で届かなくなる。",
+      "hint": "Tサービスから送ったメールのSPF判定は？"
+     },
+     {
+      "id": "2024a-PM2-9",
+      "label": "設問5(2)",
+      "prompt": "下線⑤。ヘッダーFrom設定1とSubject設定2の組合せで、SPFとDKIMの両方に失敗する理由は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "SPF：SPFレコードにYサービスがないのにYサービスから送られる／DKIM：hタグにSubjectが含まれるのに、Yサービスで件名が変わる",
+        "correct": true,
+        "result": "転送で送信元が変わり、件名の書換えで署名も壊れる。"
+       },
+       {
+        "text": "SPF：件名に通番が付くから／DKIM：Yサービスのドメインが違うから",
+        "correct": false,
+        "result": "講評で多かった誤答。SPFは件名を判定しない。"
+       },
+       {
+        "text": "SPF：DMARCがnoneだから／DKIM：鍵が短いから",
+        "correct": false,
+        "result": "関係ない。"
+       },
+       {
+        "text": "SPF：Reply-Toが変わるから／DKIM：To が変わるから",
+        "correct": false,
+        "result": "SPFはヘッダーを見ない。Toは変わらない。"
+       }
+      ],
+      "answer": "SPF：SPFレコードにYサービスの情報が登録されていないのに，メールがYサービスから送られる。／DKIM：DKIMレコードのhタグにSubjectが含まれているのに，YサービスでメールのSubjectが変わる。",
+      "explanation": "講評では、SPFについて「件名に通番」という誤答が多かった。SPFは送信元IPを見るので、Yサービス経由になると失敗。DKIMは署名対象にSubjectを含むので、通番を付けると署名検証が失敗する。",
+      "hint": "SPFとDKIMが、それぞれ何を確かめているか考えよう。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024a-PM3",
+  "exam": "2024年度秋期",
+  "number": 3,
+  "title": "二度出るカード入力欄",
+  "theme": "Webスキミング（アクセスログからの攻撃推定、XSSの3類型、SQLインジェクション、PUTメソッドによるJSファイルの置換え、DOM書換え、クエリパラメータとアクセスログ、被害者の特定）",
+  "aim": "Webサイトの改ざんが発生したときには，悪用された脆弱性，影響を受けた利用者及びデータの範囲などを特定し，再発防止策を講じる必要がある。本問では，ECサイトのWebスキミングによるクレジットカード情報の漏えいを題材として，HTML・ECMAScriptの仕様，Webサーバの動作，Webアプリの脆弱性に関する知識及び影響を受けた利用者を特定する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度秋期 情報処理安全確保支援士試験 午後 問3",
+  "cast": {
+   "hero": "あなた（J社 ECサイト担当のGさんの役）",
+   "n": "問合せてきた利用者",
+   "y": "V社の担当者",
+   "boss": "上司のRさん",
+   "exec": "J社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "被害者候補を漏れなく特定して案内を出し、PUTの穴もふさいだ。\nカード会社からも「対応が早かった」と言われた。",
+   "mid": "原因は突き止めたが、被害者の特定に時間がかかり、案内が遅れた。\nRさんに「ログの使い方を事前に決めておこう」と言われた。",
+   "bad": "盗まれたカード情報で不正利用が相次ぎ、J社ECサイトは長期間クレジットカード決済を止めることになった。"
+  },
+  "scenes": [
+   {
+    "title": "アクセスログの不審な行",
+    "bg": "office",
+    "pages": [
+     "2024a-PM3-22.png",
+     "2024a-PM3-23.png",
+     "2024a-PM3-24.png"
+    ],
+    "story": "インテリアのECサイトを運営するJ社に、「カード情報の入力画面が2回出る」「支払方法が勝手にクレジットカード決済になる」と問合せが続いた。カード決済はD社のトークン型で、J社はカード情報を持たないはずだ。あなたは6月11日のアクセスログを調べた。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "偽フォームを表示できる攻撃の痕跡はあったのか。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "5行目はscriptタグを入れています。2行目はUNIONを使った攻撃ですね。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表1・図1・表2を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM3-1",
+      "label": "設問1(a〜c)",
+      "prompt": "空欄a〜c。表2の「a」行目が「b」脆弱性を狙った攻撃。さらに「b」脆弱性が「c」型なら、1回の攻撃で多数の利用者に偽フォームを表示できる。",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "a：5，b：クロスサイトスクリプティング，c：格納",
+        "correct": true,
+        "result": "格納型XSSは、サーバに保存されたスクリプトを見に来た全員に実行させる。"
+       },
+       {
+        "text": "a：5，b：クロスサイトスクリプティング，c：反射",
+        "correct": false,
+        "result": "反射型は罠のリンクを踏んだ人だけが対象。講評で正答率がやや低かった部分。"
+       },
+       {
+        "text": "a：2，b：SQLインジェクション，c：格納",
+        "correct": false,
+        "result": "2行目はSQLインジェクションだが、それはd・eの方。"
+       },
+       {
+        "text": "a：5，b：クロスサイトスクリプティング，c：DOMベース",
+        "correct": false,
+        "result": "DOMベースもブラウザ側で動き、基本は罠を踏んだ人だけ。"
+       }
+      ],
+      "answer": "a：5，b：クロスサイトスクリプティング，c：格納",
+      "explanation": "講評では、XSSの反射型・格納型・DOMベースの違いの理解が不十分な例があった。格納型ならサーバに保存されたスクリプトが多くの利用者のブラウザで動く。",
+      "hint": "「1回の攻撃で多数」に当てはまる型は？"
+     },
+     {
+      "id": "2024a-PM3-2",
+      "label": "設問1(d・e)",
+      "prompt": "空欄d・e。それとは別に、表2の「d」行目は「e」脆弱性を狙った攻撃の痕跡。",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "d：2，e：SQLインジェクション",
+        "correct": true,
+        "result": "pw='UNION select … でSQL文を組み替えようとしている。"
+       },
+       {
+        "text": "d：6，e：SQLインジェクション",
+        "correct": false,
+        "result": "green's sofa は商品名にアポストロフィが入っているだけ。"
+       },
+       {
+        "text": "d：7，e：ディレクトリトラバーサル",
+        "correct": false,
+        "result": "PUT /shopping は405で拒否されている。"
+       },
+       {
+        "text": "d：10，e：OSコマンドインジェクション",
+        "correct": false,
+        "result": "10行目はPUTによるファイルの更新。"
+       }
+      ],
+      "answer": "d：2，e：SQLインジェクション",
+      "explanation": "DBの内容を基にページを作っていれば、SQLインジェクションでDBに偽フォームのスクリプトを入れられる可能性もある。",
+      "hint": "UNIONはSQLのキーワード。"
+     }
+    ]
+   },
+   {
+    "title": "置き換えられたcustomize.js",
+    "bg": "office",
+    "pages": [
+     "2024a-PM3-25.png",
+     "2024a-PM3-26.png",
+     "2024a-PM3-27.png"
+    ],
+    "story": "V社によると、作業者がSSHを使わずにすむよう、/ec-j/layout/js/ 配下だけ未認証のPUTを許可していた。6月11日、空のはずのcustomize.jsが攻撃者のファイルKに置き換えられた。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "6月16日にPUTを禁止して、元のファイルに戻しました。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "ファイルKは、支払方法のラジオボタンをカード入力欄に書き換えています。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図2・図3・図4を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM3-3",
+      "label": "設問2(1)",
+      "prompt": "下線①。ファイルKで書き換えられた後の、配送先・支払方法選択画面は？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "お支払方法の下にラジオボタンがなく、カード番号・有効期限・名義・セキュリティコードの入力欄が並ぶ",
+        "correct": true,
+        "result": "div.radio の中身（ラジオボタン2つ）がまるごと入力欄に置き換わる。"
+       },
+       {
+        "text": "ラジオボタンが残ったまま、下にカード入力欄が追加される",
+        "correct": false,
+        "result": "innerHTMLで置き換えるので、ラジオボタンは消える。講評でも選択肢が残った解答が見られた。"
+       },
+       {
+        "text": "画面全体がカード入力欄だけになる",
+        "correct": false,
+        "result": "配送先や戻る・次へボタンは残る。"
+       },
+       {
+        "text": "支払手続画面にカード入力欄が2つ表示される",
+        "correct": false,
+        "result": "書き換えるのは配送先・支払方法選択画面（/shopping）。"
+       }
+      ],
+      "answer": "配送先（プルダウン）／お支払方法の欄にカード番号・有効期限（月/年）・名義・セキュリティコードの入力欄／戻る・次へボタン",
+      "explanation": "講評では、ラジオボタンが残るなど過不足のある解答が多かった。図2の2〜3行目はdiv.radioのinnerHTMLを書き換えるので、ラジオボタンはなくなり、カード入力欄と隠しフィールドに替わる。",
+      "hint": "innerHTMLは「追加」？「置換」？"
+     },
+     {
+      "id": "2024a-PM3-4",
+      "label": "設問2(2)",
+      "prompt": "下線②。支払方法をクレジットカード決済に固定したパラメータ名と値は？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "order[Payment]＝1",
+        "correct": true,
+        "result": "隠しフィールド name=\"order[Payment]\" value=\"1\" が入る。1はクレジットカード決済。"
+       },
+       {
+        "text": "order[Payment]＝2",
+        "correct": false,
+        "result": "2は銀行振込。"
+       },
+       {
+        "text": "Payment_1＝checked",
+        "correct": false,
+        "result": "idであってパラメータ名ではない。"
+       },
+       {
+        "text": "get_number＝1",
+        "correct": false,
+        "result": "カード番号の入力欄のid。"
+       }
+      ],
+      "answer": "パラメータ名：order[Payment]／値：1",
+      "explanation": "図3でorder[Payment]の値1がクレジットカード決済。ファイルKはラジオボタンを消し、type=\"hidden\"でvalue=\"1\"を入れたので、必ずカード決済になる。",
+      "hint": "図3のラジオボタンのvalueを見よう。"
+     },
+     {
+      "id": "2024a-PM3-5",
+      "label": "設問2(3)",
+      "prompt": "図2の4〜15行目の処理内容は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "addEventListenerでform要素にイベントリスナーを登録し、submit時にカード情報をクエリパラメータとしてi-sha.comに送信する",
+        "correct": true,
+        "result": "“次へ”を押した瞬間に、入力されたカード情報を攻撃者へGETで送る。"
+       },
+       {
+        "text": "カード情報をD社の決済代行サービスに送る",
+        "correct": false,
+        "result": "送信先はi-sha.com。"
+       },
+       {
+        "text": "カード情報をJ社のDBに保存する",
+        "correct": false,
+        "result": "DBには保存しない。"
+       },
+       {
+        "text": "画面を書き換える",
+        "correct": false,
+        "result": "書換えは2〜3行目。"
+       }
+      ],
+      "answer": "addEventListenerメソッドで配送先・支払方法選択画面のform要素にイベントリスナーを登録し，submit時にクレジットカード情報をクエリパラメータとしてi-sha.comに送信する。",
+      "explanation": "5行目でsubmitイベントに処理を登録し、7〜11行目で入力値を取り出し、12〜14行目でURLのクエリパラメータに付けてGETで送る。",
+      "hint": "5行目の「submit」と12行目のURLに注目。"
+     }
+    ]
+   },
+   {
+    "title": "盗まれたかどうか",
+    "bg": "office",
+    "pages": [
+     "2024a-PM3-27.png",
+     "2024a-PM3-28.png"
+    ],
+    "story": "攻撃者のURLにダミーのカード情報で試すと、404が返った。Rさんは、Webアプリがなければ盗まれていないのではと考えた。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "404なら、盗まれていないと判断してよいか。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "いいえ。アプリがなくても、記録に残る場所があります。"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM3-6",
+      "label": "設問3(1)",
+      "prompt": "下線③。攻撃者のWebサーバでWebアプリを用意しなくても、カード情報を取得する方法は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "Webサーバのアクセスログのリクエスト URI から情報を取得する",
+        "correct": true,
+        "result": "カード情報はクエリパラメータとしてURLに入るので、404でもアクセスログに残る。"
+       },
+       {
+        "text": "通信を盗聴する",
+        "correct": false,
+        "result": "講評で見られた誤答。攻撃者のサーバ自身が受け取っている。"
+       },
+       {
+        "text": "利用者のPCにキーロガーを仕掛ける",
+        "correct": false,
+        "result": "講評で見られた誤答。"
+       },
+       {
+        "text": "J社のDBから取得する",
+        "correct": false,
+        "result": "J社はカード情報を保持していない。"
+       }
+      ],
+      "answer": "Webサーバのアクセスログのリクエスト URI から情報を取得する。",
+      "explanation": "講評では盗聴やキーロガーといった誤答が多かった。カード情報はクエリパラメータで送られ、WebサーバのアクセスログにはリクエストURIが記録されるので、アプリがなくても読み取れる。",
+      "hint": "GETのクエリパラメータは、どこに記録される？"
+     },
+     {
+      "id": "2024a-PM3-7",
+      "label": "設問3(2)",
+      "prompt": "空欄f。被害者候補を特定するため、影響期間のアプリケーションログから抽出するものは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "配送先・支払方法選択画面にアクセスしたアカウント名",
+        "correct": true,
+        "result": "偽フォームは/shoppingで表示され、そこで“次へ”を押すと送信される。"
+       },
+       {
+        "text": "注文完了画面にアクセスしたアカウント名",
+        "correct": false,
+        "result": "注文を完了しなかった人も、送信していれば被害者になりうる。"
+       },
+       {
+        "text": "ログインしたすべてのアカウント名",
+        "correct": false,
+        "result": "送信していない人まで含みすぎる。"
+       },
+       {
+        "text": "支払手続画面にアクセスしたアカウント名",
+        "correct": false,
+        "result": "偽フォームの次の画面。ここに来た人はほぼ送信済みだが、/shoppingで止めた人も漏れなく含めたい。"
+       }
+      ],
+      "answer": "配送先・支払方法選択画面にアクセスしたアカウント名",
+      "explanation": "攻撃者に送信する直前の操作は、偽フォームのある配送先・支払方法選択画面の表示。アプリケーションログには画面名とアカウント名が記録されている。",
+      "hint": "偽フォームが出るのはどの画面？"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024a-PM4",
+  "exam": "2024年度秋期",
+  "number": 4,
+  "title": "転職サイトの診断報告書",
+  "theme": "Webセキュリティ診断（セッションフィクセーション、メールヘッダーインジェクション、HSTSとX-Content-Type-Options、脆弱性の組合せによるアカウント乗っ取り、WebAPIとWebアプリの仕様改善）",
+  "aim": "脆弱性は一つ一つが軽微でも，複数組み合わせて悪用されると重大な被害につながることがある。本問では，個人情報を取り扱うWebサイトに対するセキュリティ診断を題材に，検出された脆弱性が悪用された場合の被害を想定する能力及び被害を低減するための対策を立案する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度秋期 情報処理安全確保支援士試験 午後 問4",
+  "cast": {
+   "hero": "あなた（B社の診断員の役）",
+   "n": "M社の開発担当者",
+   "y": "B社の先輩診断員",
+   "boss": "M社の責任者",
+   "exec": "M社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "報告書を基に、セッション管理もWebAPIの仕様も直してからリリースされた。\nM社から「本番用サイトの定期診断もお願いしたい」と言われた。",
+   "mid": "指摘した脆弱性は直ったが、WebAPIの仕様改善が後回しになった。\n先輩に「組み合わせた攻撃まで書けると説得力が増す」と言われた。",
+   "bad": "リリース後、乗っ取られた求人企業のAPIkeyで、大量の求職者情報が抜き取られた。\nM社は求職者への謝罪に追われた。"
+  },
+  "scenes": [
+   {
+    "title": "変わらないsessionID",
+    "bg": "office",
+    "pages": [
+     "2024a-PM4-30.png",
+     "2024a-PM4-31.png",
+     "2024a-PM4-32.png",
+     "2024a-PM4-33.png",
+     "2024a-PM4-34.png",
+     "2024a-PM4-35.png"
+    ],
+    "story": "セキュリティ診断会社B社のあなたは、転職支援のMサイトの検証用サイトを診断している。求職者の氏名・住所などを扱い、求人企業向けにはAPIkeyで使うWebAPIもある。ログインしてもsessionIDの値が変わらないことに気付いた。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "ログインの前後で同じsessionIDなら、攻撃者が仕込んだIDがそのまま使われてしまう。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "罠サイトから、攻撃者のsessionIDでログインさせる手順を書きます。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1〜3・表1・図4（表A・表B・図A）を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM4-1",
+      "label": "設問1(1)(2)",
+      "prompt": "表Aの空欄a（検出箇所の画面遷移）と、図Aの空欄b（sessionIDを入手するURL）は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "a：（イ），b：https://test.△△△.jp/",
+        "correct": true,
+        "result": "ログイン（イ）でsessionIDが変わらない。画面01のURLにアクセスすればsessionIDが手に入る。"
+       },
+       {
+        "text": "a：（ア），b：https://test.△△△.jp/mypage",
+        "correct": false,
+        "result": "（ア）はログイン失敗。mypageはログインが必要。"
+       },
+       {
+        "text": "a：（エ），b：https://test.△△△.jp/",
+        "correct": false,
+        "result": "（エ）はログイン後の遷移で、本質はログイン時。"
+       },
+       {
+        "text": "a：（イ），b：https://test.△△△.jp/pwreset",
+        "correct": false,
+        "result": "PW再設定画面は関係ない。"
+       }
+      ],
+      "answer": "a：（イ），b：https://test.△△△.jp/",
+      "explanation": "ログイン成功の遷移（イ）の前後でsessionIDが同一なのが問題。攻撃者は画面01（https://test.△△△.jp/）でsessionIDを取り、罠でそのIDのままログインさせる。講評では(2)の正答率が高かった。",
+      "hint": "ログインに「成功」したときの遷移は？"
+     },
+     {
+      "id": "2024a-PM4-2",
+      "label": "設問1(3)(4)",
+      "prompt": "図Aの空欄c（攻撃者が完了を待つもの）と、修正方法の空欄dは？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "c：メール受信者によるログイン，d：使用済みのsessionIDを無効にした上で、新しいsessionIDを発行",
+        "correct": true,
+        "result": "被害者が罠のsessionIDでログインするのを待ち、同じIDでなりすます。対策はログイン時にIDを作り直すこと。"
+       },
+       {
+        "text": "c：パスワードの変更，d：パスワードを複雑にする",
+        "correct": false,
+        "result": "セッションの問題。"
+       },
+       {
+        "text": "c：メールの送信，d：sessionIDを暗号化する",
+        "correct": false,
+        "result": "暗号化しても固定されたIDは使える。"
+       },
+       {
+        "text": "c：攻撃者のログイン，d：sessionIDをcookieに入れる",
+        "correct": false,
+        "result": "待つのは被害者のログイン。"
+       }
+      ],
+      "answer": "c：メール受信者によるログイン／d：使用済みのsessionIDを無効にした上で，新しいsessionIDを発行",
+      "explanation": "罠のフォームで画面01に攻撃者のsessionIDが送られ、被害者がそのままログインすると、そのIDがログイン済みになる。ログイン成功時にIDを新しくすれば防げる。",
+      "hint": "罠を踏んだ被害者は、次に何をする？"
+     }
+    ]
+   },
+   {
+    "title": "ヘッダーの不備",
+    "bg": "office",
+    "pages": [
+     "2024a-PM4-35.png",
+     "2024a-PM4-36.png"
+    ],
+    "story": "メール（あ）の会社名に改行コード（%0D%0A）とToを入れると、宛先を書き換えられた。また、推奨されるHTTPヘッダーがどの応答にも出ていなかった。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "CSPは分かりますが、ほかの2つは何の効果があるんですか？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "HTTPSを強制するものと、MIMEタイプの推測をやめさせるものです。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図B・図C・表C・表Dを読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM4-3",
+      "label": "設問1(5)",
+      "prompt": "表Dの空欄e・f。Strict-Transport-Security（e）とX-Content-Type-Options（f）を設定した場合の主な効果は？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "e：Mサイトへの接続をHTTPSに強制できる，f：Content-Typeで指定したMIMEタイプを強制的に適用できる",
+        "correct": true,
+        "result": "HSTSはHTTPS強制、nosniffはMIMEスニッフィングの防止。"
+       },
+       {
+        "text": "e：Mサイトを他サイトのフレームに表示させない，f：XSSフィルタを有効にする",
+        "correct": false,
+        "result": "それはX-Frame-OptionsとX-XSS-Protection。"
+       },
+       {
+        "text": "e：cookieをHTTPSでだけ送る，f：ファイルのダウンロードを禁止する",
+        "correct": false,
+        "result": "前者はSecure属性。"
+       },
+       {
+        "text": "e：TLS1.1を無効にする，f：文字コードを指定する",
+        "correct": false,
+        "result": "サーバ設定とcharsetの話。"
+       }
+      ],
+      "answer": "e：Mサイトへの接続をHTTPSに強制することができる。／f：Mサイトのコンテンツに対して，Content-Typeヘッダーで指定したMIMEタイプを強制的に適用することができる。",
+      "explanation": "講評では(5)fの正答率が低かった。X-Content-Type-Options: nosniffは、ブラウザが中身からMIMEタイプを推測するのをやめさせ、画像に見せかけたスクリプトの実行などを防ぐ。",
+      "hint": "“Type”と“Options”の組合せの意味は？"
+     }
+    ]
+   },
+   {
+    "title": "組み合わせた乗っ取り",
+    "bg": "office",
+    "pages": [
+     "2024a-PM4-34.png",
+     "2024a-PM4-36.png",
+     "2024a-PM4-37.png"
+    ],
+    "story": "セッションフィクセーションだけでも求職者情報は見られる。だが、メールヘッダーインジェクションを組み合わせると、求人企業に気付かれずにアカウントを乗っ取り、WebAPIで大量の情報を取れる。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "メールアドレスを変えると、変更前の宛先に確認メールが行く。それを攻撃者に向けられれば？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "本来の担当者には何も届かず、攻撃者が確認URLを踏めますね。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図3・図D・表Cを読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM4-4",
+      "label": "設問2(g)",
+      "prompt": "図Dの空欄g。(3)でメールアドレスを攻撃者のものに変える前に、何をする？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "画面09で、会社名に図Cのabc@example.comを攻撃者のメールアドレスに変えた文字列を入力して変更ボタンをクリックする",
+        "correct": true,
+        "result": "メール(あ)の宛先を攻撃者に向けておけば、確認URLが攻撃者に届き、本来の宛先には届かない。"
+       },
+       {
+        "text": "画面12でパスワードを変更する",
+        "correct": false,
+        "result": "旧PWを知らないので変更できない。"
+       },
+       {
+        "text": "画面04でAPIkeyを発行する",
+        "correct": false,
+        "result": "PW再確認が必要で、まだできない。"
+       },
+       {
+        "text": "画面14でPW再設定メールを送る",
+        "correct": false,
+        "result": "まだ登録アドレスは担当者のもの。"
+       }
+      ],
+      "answer": "画面09で，会社名に，図Cのabc@example.comを攻撃者のメールアドレスに変更した文字列を入力して変更ボタンをクリックする。",
+      "explanation": "講評では、攻撃の後の流れに合わない解答が多かった。会社名にヘッダーを注入しておくと、(3)のメールアドレス変更時のメール(あ)が攻撃者だけに届く。攻撃者は確認URLを踏んで変更を完了させる。",
+      "hint": "メール(あ)は誰に届く？"
+     },
+     {
+      "id": "2024a-PM4-5",
+      "label": "設問2(h)",
+      "prompt": "図Dの空欄h。(5)で再設定後のパスワードでログインした後、WebAPIを悪用する前にすることは？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "画面04からの一連の操作で、画面05又は07で再設定後のパスワードを入力し、WebAPIキーを確認又は発行する",
+        "correct": true,
+        "result": "APIkeyの確認・発行にはPWの再入力が必要。PWを知った今ならできる。"
+       },
+       {
+        "text": "画面09で会社名を元に戻す",
+        "correct": false,
+        "result": "APIの悪用には関係ない。"
+       },
+       {
+        "text": "求職者に問合せをする",
+        "correct": false,
+        "result": "求人企業側の操作。"
+       },
+       {
+        "text": "画面12でPWを変更する",
+        "correct": false,
+        "result": "すでに再設定済み。"
+       }
+      ],
+      "answer": "画面04からの一連の操作において，画面05又は画面07で再設定後のパスワードを入力して，WebAPIキーを確認又は発行する。",
+      "explanation": "セッションフィクセーションだけではPWを知らないので、APIkeyの画面（PW再確認）を通れない。PW再設定で自分のPWにしたので、APIkeyを確認・発行できる。",
+      "hint": "APIkeyを見るのに必要なものは？"
+     }
+    ]
+   },
+   {
+    "title": "仕様の改善提案",
+    "bg": "office",
+    "pages": [
+     "2024a-PM4-31.png",
+     "2024a-PM4-38.png"
+    ],
+    "story": "報告書の最後に、仕様の改善案を書く。求職者IDは「登録日8桁＋その日の連番6桁」で、WebAPIは任意の求職者IDを指定して属性情報を取れる。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "脆弱性を直しても、まだ被害が出るおそれがあるのか？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "APIkeyが盗まれた場合の被害を小さくする仕様にしておくべきです。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図2・表F・表Gを読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024a-PM4-6",
+      "label": "設問3(WebAPI)",
+      "prompt": "表Fの空欄i・j。WebAPIの仕様の改善方針案と理由として適切なものは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "i：求職者IDを推測困難なものに変更する，j：APIkeyが窃取されても、その企業に問合せ又は応募した求職者の情報漏えいだけに被害を軽減できる",
+        "correct": true,
+        "result": "今は求職者IDが連番なので、任意のIDを推測して全員の情報が取れてしまう。"
+       },
+       {
+        "text": "i：APIkeyの有効期間を30日に延ばす，j：利便性が上がる",
+        "correct": false,
+        "result": "被害は軽減されない。"
+       },
+       {
+        "text": "i：WebAPIのプロトコルをHTTPにする，j：処理が速くなる",
+        "correct": false,
+        "result": "逆効果。"
+       },
+       {
+        "text": "i：求職者にもAPIkeyを発行する，j：公平になる",
+        "correct": false,
+        "result": "被害が広がる。"
+       }
+      ],
+      "answer": "i：求職者IDが推測困難なものになるように，求職者IDの生成方法を変更する。／j：APIkeyが窃取された場合，当該求人企業への問合せ又は応募をした求職者の情報漏えいだけに被害を軽減することができるから（アクセス元IPの限定、取得項目を個人を特定できないものに限定、なども可）",
+      "explanation": "講評では、被害を軽減できない誤答が多かった。図2(3)は任意の求職者IDを指定できるので、連番のIDを順に試せば全員分が取れる。推測困難なIDにすれば、正規に知りうるIDの範囲に被害が限られる。",
+      "hint": "求職者IDの付け方（図2注1）を見よう。"
+     },
+     {
+      "id": "2024a-PM4-7",
+      "label": "設問3(Webアプリ)",
+      "prompt": "表Gの空欄k・l。求人企業向け機能の改善方針案と理由として適切なものは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "k：ログインの認証を多要素認証に変更する，l：アカウントの乗っ取りを防ぐことができる",
+        "correct": true,
+        "result": "PWを知られても、もう一つの要素がなければログインできない。"
+       },
+       {
+        "text": "k：PW再設定画面を廃止する，l：手続が簡単になる",
+        "correct": false,
+        "result": "利用者がPWを忘れたとき困り、理由も被害軽減ではない。"
+       },
+       {
+        "text": "k：会社名の文字数を増やす，l：入力しやすくなる",
+        "correct": false,
+        "result": "セキュリティに関係ない。"
+       },
+       {
+        "text": "k：パスワードの有効期限をなくす，l：利便性が上がる",
+        "correct": false,
+        "result": "被害は軽減されない。"
+       }
+      ],
+      "answer": "k：ログインの認証を，多要素認証に変更する。／l：アカウントの乗っ取りを防ぐことができるから（利用者ごとの接続元IP制限、メールアドレス以外の変更でも通知メールを送る、なども可）",
+      "explanation": "求人企業アカウントは多くの求職者情報にアクセスできる。多要素認証、接続元の限定、変更通知などで乗っ取りを防ぐか、気付けるようにする。",
+      "hint": "乗っ取りを防ぐ・気付く仕組みは？"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024s-PM1",
+  "exam": "2024年度春期",
+  "number": 1,
+  "title": "改ざんされたJWT",
+  "theme": "APIセキュリティ（RESTfulのステートレス、総当たりと2要素認証、JWTのalg=none改ざん、アクセス制御の不備、マスアサインメント、アカウントロック、Log4Shell型の脆弱性とWAFルール）",
+  "aim": "多くのシステムにおいて，スマートフォンのアプリを利用したAPI連携が行われる中，APIの脆弱性を作り込むケースが増えている。本問では，APIセキュリティを題材として，指摘された脆弱性に対して対策を立案する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度春期 情報処理安全確保支援士試験 午後 問1",
+  "cast": {
+   "hero": "あなた（G社 セキュリティ担当のRさんの役）",
+   "n": "F社の開発担当者",
+   "y": "U社のZ氏（登録セキスペ）",
+   "boss": "G社の責任者",
+   "exec": "G社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "JWTの検証もアクセス制御も直り、新しい脆弱性にもWAFで素早く手を打てた。\nサービスYは利用者の健康データを一件も漏らさずに本格開始した。",
+   "mid": "診断の指摘は直したが、新しい脆弱性への対応が後手に回り、数日ひやひやした。\nZ氏に「攻撃の流れを押さえれば打ち手は早くなる」と言われた。",
+   "bad": "改ざんしたJWTで他人になりすまされ、利用者の健康データが流出した。\nあなたは謝罪文の作成に追われた。"
+  },
+  "scenes": [
+   {
+    "title": "サービスYのAPI設計",
+    "bg": "office",
+    "pages": [
+     "2024s-PM1-03.png",
+     "2024s-PM1-04.png",
+     "2024s-PM1-05.png",
+     "2024s-PM1-06.png"
+    ],
+    "story": "ヘルスケアの新興企業G社は、利用者の食事や体重を管理するサービスYを、E社クラウドの上にF社に作ってもらっている。スマホアプリはRESTfulなS-APIを呼び出し、認証後はJWTで利用者を識別する。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "RESTful APIなので、サーバ側でセッション管理はしません。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "その代わりに、毎回送られてくるJWTで利用者を見分けるんですね。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1〜4・表1・表2を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM1-1",
+      "label": "設問1",
+      "prompt": "空欄a。RESTful APIの設計原則の一つ「セッション管理を行わない」性質を何という？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "ステートレス",
+        "correct": true,
+        "result": "サーバがクライアントの状態を保持せず、各リクエストだけで処理が完結する。"
+       },
+       {
+        "text": "ステートフル",
+        "correct": false,
+        "result": "状態を保持する性質で、逆の意味。"
+       },
+       {
+        "text": "冪（べき）等性",
+        "correct": false,
+        "result": "同じ操作を何度しても結果が同じ、という別の性質。"
+       },
+       {
+        "text": "スケーラビリティ",
+        "correct": false,
+        "result": "規模を拡張できる性質で、セッションの有無の話ではない。"
+       }
+      ],
+      "answer": "ステートレス",
+      "explanation": "RESTの原則の一つがステートレス。必要な情報は毎回のリクエスト（JWTなど）に含める。",
+      "hint": "「状態（state）」を持たない。"
+     }
+    ]
+   },
+   {
+    "title": "脆弱性診断の結果",
+    "bg": "office",
+    "pages": [
+     "2024s-PM1-07.png",
+     "2024s-PM1-08.png"
+    ],
+    "story": "U社の診断で四つの脆弱性が見つかった。JWTの改ざんによるなりすまし、midを変えると他人の情報が見える不備、statusを足すと有償利用者になれる不備、そして4桁の数字による2要素認証の総当たりだ。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "JWTのalgを“NONE”にして利用者IDを書き換えたら、検証が通ってしまいました。"
+     },
+     {
+      "who": "boss",
+      "face": "worry",
+      "text": "そんなに簡単に他人になれるのか……。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表3・表4を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM1-2",
+      "label": "設問2(1)",
+      "prompt": "空欄b。数字4桁の文字列Xを1秒間に10回試行する総当たりで、平均的な認証成功までの時間は何秒？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "500",
+        "correct": true,
+        "result": "組合せ10,000通り、平均は半分の5,000回。5,000÷10＝500秒。"
+       },
+       {
+        "text": "1,000",
+        "correct": false,
+        "result": "全通り（10,000回）試す最悪の場合の時間。平均はその半分。"
+       },
+       {
+        "text": "100",
+        "correct": false,
+        "result": "4桁を1,000通りと数え違えている。"
+       },
+       {
+        "text": "50",
+        "correct": false,
+        "result": "10で割るのを二重にしている。"
+       }
+      ],
+      "answer": "500",
+      "explanation": "0000〜9999の10,000通りのうち、平均すると半分の5,000回で当たる。毎秒10回なので500秒（約8分）。文字列Xは10分有効なので突破される可能性が高い。",
+      "hint": "平均すると何回目で当たる？"
+     },
+     {
+      "id": "2024s-PM1-3",
+      "label": "設問2(2)",
+      "prompt": "下線①。修正後のライブラリQで行うJWTの検証は、どのデータに対してどんな検証をする？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "JWTヘッダ内のalgに指定された値が、NONEでないことを検証する",
+        "correct": true,
+        "result": "署名なし（alg=none）のJWTを受け入れないようにする。"
+       },
+       {
+        "text": "ペイロードの有効期限が切れていないことを検証する",
+        "correct": false,
+        "result": "既に実装されている対策。講評で多かった解答。"
+       },
+       {
+        "text": "署名がヘッダとペイロードから正しく作られていることを検証する",
+        "correct": false,
+        "result": "alg=NONEだと署名の検証自体が行われないのが問題。"
+       },
+       {
+        "text": "ペイロードの利用者IDが登録済みかを検証する",
+        "correct": false,
+        "result": "他の登録済み利用者に書き換えれば通ってしまう。"
+       }
+      ],
+      "answer": "検証対象：JWTヘッダ内のalgに指定された値／検証内容：NONEでないことを検証する",
+      "explanation": "講評では正答率がやや低く、既にある対策を答える例が多かった。ライブラリQはヘッダのalgに従って検証するので、NONEを指定されると署名検証が素通りになる。algがNONEなら拒否する。",
+      "hint": "攻撃者は表4のどこを書き換えた？"
+     },
+     {
+      "id": "2024s-PM1-4",
+      "label": "設問2(3)",
+      "prompt": "下線②。項番2（midに他人のIDを指定できる）への対策として、P呼出し処理に追加する処理は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "JWTに含まれる利用者IDが、パラメータmidの値と一致するかどうかを検証する処理",
+        "correct": true,
+        "result": "認証済みの本人以外の利用者IDへのアクセスを拒否する。"
+       },
+       {
+        "text": "パラメータmidの値を暗号化する処理",
+        "correct": false,
+        "result": "暗号化しても、他人のIDを指定すること自体は防げない。"
+       },
+       {
+        "text": "midの形式が正しいかを入力チェックする処理",
+        "correct": false,
+        "result": "正しい形式の他人のIDは通ってしまう。"
+       },
+       {
+        "text": "GETメソッドを禁止する処理",
+        "correct": false,
+        "result": "正規の利用者も情報を取得できなくなる。"
+       }
+      ],
+      "answer": "JWTに含まれる利用者IDがmidの値と一致するかどうかを検証する処理",
+      "explanation": "認可の不備（IDOR）。誰が呼んだかはJWTで分かるので、その利用者IDとmidを照合し、一致しなければ拒否する。",
+      "hint": "「呼び出した人」はどこで分かる？"
+     },
+     {
+      "id": "2024s-PM1-5",
+      "label": "設問2(4)",
+      "prompt": "空欄c。項番3の分析。実装は指定されたパラメータを検証せず全て「c」に送信しており、statusを追加すると「c」は利用者ステータスを変更できた。cは？（表2中の用語）",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "共通モジュールP",
+        "correct": true,
+        "result": "共通モジュールPは利用者ステータスの管理にも使われている。"
+       },
+       {
+        "text": "サービスK",
+        "correct": false,
+        "result": "APIゲートウェイで、ステータスの管理はしていない。"
+       },
+       {
+        "text": "サービスM",
+        "correct": false,
+        "result": "データベース。共通モジュールPがここを呼ぶ。"
+       },
+       {
+        "text": "ライブラリQ",
+        "correct": false,
+        "result": "JWTの管理ライブラリ。"
+       }
+      ],
+      "answer": "共通モジュールP",
+      "explanation": "表2より、共通モジュールPは利用者ステータスの管理にも使われる。P呼出し処理が受け取ったパラメータをそのまま渡したため、statusも反映された（マスアサインメント）。",
+      "hint": "表2で「利用者ステータスの管理にも利用される」のは？"
+     },
+     {
+      "id": "2024s-PM1-6",
+      "label": "設問2(5)",
+      "prompt": "空欄d。項番4（総当たり）の対策。「d」を実装し、そのしきい値は10とする。dは？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "連続失敗回数がしきい値を超えたらアカウントをロックする処理",
+        "correct": true,
+        "result": "10回失敗したら止めれば、総当たりはできない。"
+       },
+       {
+        "text": "文字列Xの有効期限を1分に短くする処理",
+        "correct": false,
+        "result": "有効期限の短縮では、しきい値10の意味に合わない。"
+       },
+       {
+        "text": "パスワードを複雑にする処理",
+        "correct": false,
+        "result": "突破されているのは文字列Xの検証。"
+       },
+       {
+        "text": "認証APIの通信をTLSで暗号化する処理",
+        "correct": false,
+        "result": "盗聴対策で、総当たりは防げない。"
+       }
+      ],
+      "answer": "連続失敗回数がしきい値を超えたらアカウントをロックする処理",
+      "explanation": "総当たりには試行回数の制限が効く。さらに文字列Xを6桁にして、10回で当たる確率を十分に低くする。",
+      "hint": "「しきい値は10」と何を組み合わせる？"
+     }
+    ]
+   },
+   {
+    "title": "新たな脆弱性V",
+    "bg": "office",
+    "pages": [
+     "2024s-PM1-09.png",
+     "2024s-PM1-10.png"
+    ],
+    "story": "サービスNのWAFを入れて提供を始めた数週間後、オープンソースのライブラリHに、JNDI Lookupを悪用する脆弱性Vが公表された。CVSSは9.8だが修正版はまだない。F社の調査も時間がかかる。Z氏は、無害な検証コードで実際に悪用できるかを確かめようと提案した。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "wgetでテストサーバのindex.htmlを取りに来るコマンドを仕込みましょう。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "来たかどうかを確かめる仕組みが、テストサーバ側に要りますね。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図5・図6・図7・図8を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM1-7",
+      "label": "設問3(1)",
+      "prompt": "下線③。図8で指定したコマンドが実行されたことを確認するため、テストサーバに実装する仕組みは？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "テストサーバのindex.htmlへのアクセスを記録し、確認する仕組み",
+        "correct": true,
+        "result": "コマンドCはwgetでindex.htmlを取りに来る。そのアクセスがあれば実行された証拠。"
+       },
+       {
+        "text": "Sシステムのログを取り込んで確認する仕組み",
+        "correct": false,
+        "result": "Sシステム側のログでは、コマンドが実行されたかは分からない。"
+       },
+       {
+        "text": "テストサーバでLDAPリクエストを遮断する仕組み",
+        "correct": false,
+        "result": "遮断すると攻撃の流れが途中で止まり、検証にならない。"
+       },
+       {
+        "text": "テストサーバにウイルス対策ソフトを入れる仕組み",
+        "correct": false,
+        "result": "実行の確認とは関係ない。"
+       }
+      ],
+      "answer": "テストサーバのindex.htmlへのアクセスを記録し，確認する仕組み",
+      "explanation": "講評では、図6の攻撃の流れに合わない解答が多かった。コマンドC＝wget http://a2.b2.c2.d2/index.html なので、テストサーバのアクセスログにindex.htmlへのアクセスが残れば、Sシステムでコマンドが実行されたと分かる。",
+      "hint": "図8の注記2を読もう。"
+     }
+    ]
+   },
+   {
+    "title": "暫定のWAFルール",
+    "bg": "office",
+    "pages": [
+     "2024s-PM1-09.png",
+     "2024s-PM1-11.png",
+     "2024s-PM1-12.png"
+    ],
+    "story": "Rさんは、E社の正式なWAFルールが出るまで、暫定ルールで攻撃を遮断することにした。攻撃コードはHTTPリクエストのヘッダ（x-api-version）に入ってくる。",
+    "dialogue": [
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "“jnDI”みたいに大文字・小文字を混ぜられると、すり抜けますね。"
+     },
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "それと、いきなり遮断にするのは怖い。まず検知で様子を見ましょう。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図5・表6を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM1-8",
+      "label": "設問3(2)",
+      "prompt": "表6の空欄e・f。ルール1（\\Wjndi\\W）・ルール2（\\Wldap\\W）の検証対象は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "e：Header，f：Header",
+        "correct": true,
+        "result": "攻撃コードはx-api-versionヘッダに入る（図6(3)）。"
+       },
+       {
+        "text": "e：ANY，f：ANY",
+        "correct": false,
+        "result": "ANYはパラメータの値だけで、ヘッダは検査されない。"
+       },
+       {
+        "text": "e：GET，f：POST",
+        "correct": false,
+        "result": "パラメータではなくヘッダに入ってくる。"
+       },
+       {
+        "text": "e：COOKIE，f：Header",
+        "correct": false,
+        "result": "cookieには入ってこない。"
+       }
+      ],
+      "answer": "e：Header，f：Header",
+      "explanation": "図6(3)で攻撃コードはHTTPリクエストのx-api-versionヘッダの値として送られる。図5でヘッダを検証するのはHeader。",
+      "hint": "攻撃コードはリクエストのどこに入る？"
+     },
+     {
+      "id": "2024s-PM1-9",
+      "label": "設問3(3)",
+      "prompt": "下線④。大文字・小文字を入れ替える手口にも対応するため、ルール1のパターンをどう書く？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "\\W[jJ][nN][dD][iI]\\W",
+        "correct": true,
+        "result": "各文字を大文字・小文字のどちらでもマッチさせる。(j|J)(n|N)…でもよい。"
+       },
+       {
+        "text": "\\WJNDI\\W",
+        "correct": false,
+        "result": "大文字だけになり、小文字のjndiが漏れる。"
+       },
+       {
+        "text": "\\Wj.*i\\W",
+        "correct": false,
+        "result": "関係のない文字列まで遮断し、誤検知が増える。"
+       },
+       {
+        "text": "^jndi",
+        "correct": false,
+        "result": "先頭一致だけで、大文字小文字の入れ替えに対応していない。"
+       }
+      ],
+      "answer": "\\W[jJ][nN][dD][iI]\\W（又は \\W(j|J)(n|N)(d|D)(i|I)\\W）",
+      "explanation": "図5の記法で[xyz]は「いずれか1文字」。各文字を[jJ]のように大文字・小文字の組にする。",
+      "hint": "図5の [xyz] と (x|y)z の使い方を見よう。"
+     },
+     {
+      "id": "2024s-PM1-10",
+      "label": "設問3(4)",
+      "prompt": "下線⑤。WAFルールの動作を“遮断”でなく“検知”にする利点と、被害を最小化するために実施すべき内容は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "利点：誤検知による遮断を防げる／内容：アラートを受信したら攻撃かどうかを精査する",
+        "correct": true,
+        "result": "正常な通信を止めずに済む。その代わり、アラートを見て攻撃なら素早く対処する。"
+       },
+       {
+        "text": "利点：WAFの処理が速くなる／内容：ログを削除する",
+        "correct": false,
+        "result": "速度の話ではない。ログは調査に必要。"
+       },
+       {
+        "text": "利点：攻撃を確実に止められる／内容：何もしない",
+        "correct": false,
+        "result": "検知は通過させるので攻撃は止まらない。"
+       },
+       {
+        "text": "利点：ルールを書かなくてよい／内容：WAFを停止する",
+        "correct": false,
+        "result": "ルールは必要。"
+       }
+      ],
+      "answer": "利点：誤検知による遮断を防ぐことができる／内容：アラートを受信したら攻撃かどうかを精査する",
+      "explanation": "講評では利点の正答率が高かった。検知なら正常な利用を止めずにルールの妥当性を確かめられるが、攻撃も通過するので、アラートを受けたらすぐ精査して対応する。",
+      "hint": "“検知”は通信を通過させる。"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024s-PM2",
+  "exam": "2024年度春期",
+  "number": 2,
+  "title": "VPNとDDoSの二正面",
+  "theme": "サイバー攻撃への対策（DDoSの種類とIPS/WAFのしきい値、DNSサーバの分離、多要素認証を突破するフィッシング、ポートノッキングとSPA、DDoS対策サービス）",
+  "aim": "リモートワークが普及した状況下で，VPNを狙った攻撃が増加している。また，企業を狙ったDDoS攻撃も後を絶たない。本問では，与えられた環境下で，リモートワークのセキュリティ対策，及びDDoS攻撃に対するセキュリティ対策を設計，構築する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度春期 情報処理安全確保支援士試験 午後 問2",
+  "cast": {
+   "hero": "あなた（H社 情報システム部のT主任の役）",
+   "n": "取引先の担当者",
+   "y": "S社のエンジニア",
+   "boss": "L部長",
+   "exec": "H社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "S-APPLとSPAで VPN-GWは外から見えなくなり、DDoS対策サービスも動き出した。\n同業他社が被害を受けた攻撃の波を、H社は無傷で乗り切った。",
+   "mid": "VPNは守れたが、DDoS対策の検討が遅れ、取引先向けWebサーバが半日止まった。\nL部長に「次は回線側の手当ても急ごう」と言われた。",
+   "bad": "フィッシングで盗まれた認証情報でVPNに侵入され、設計情報が流出した。\n500社の取引先へのお詫びが始まった。"
+  },
+  "scenes": [
+   {
+    "title": "同業他社の二つの事件",
+    "bg": "office",
+    "pages": [
+     "2024s-PM2-12.png",
+     "2024s-PM2-13.png",
+     "2024s-PM2-15.png"
+    ],
+    "story": "H社は従業員3,000名の製造業で、約500社の取引先が取引先向けWebサーバを使う。最近、同業他社でVPN-GWへの侵入とDDoS攻撃が続けて起きた。L部長とあなたは、H社の未対策のDDoS関連攻撃を表4にまとめた。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "うちで未対策のDDoSは、どんなものがある？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "UDP Flood、SYN Flood、DNSリフレクションの踏み台、それにHTTP GET Floodです。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1・表1・表2・表4を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM2-1",
+      "label": "設問1(1)",
+      "prompt": "表4の空欄a。HTTP GET Flood攻撃の例を、H社での攻撃対象を示して答えると？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "公開Webサーバ、取引先向けWebサーバを攻撃対象に、HTTP GETリクエストを繰り返し送る",
+        "correct": true,
+        "result": "Webサーバに大量のGETリクエストを送り、処理能力を使い果たさせる。"
+       },
+       {
+        "text": "DNSサーバを攻撃対象に、偽の送信元のUDPを送る",
+        "correct": false,
+        "result": "これは項番1のUDP Flood。"
+       },
+       {
+        "text": "メールサーバを攻撃対象に、大量のメールを送る",
+        "correct": false,
+        "result": "HTTPではない。"
+       },
+       {
+        "text": "VPN-Hを攻撃対象に、パスワードを総当たりする",
+        "correct": false,
+        "result": "DDoSではなく認証情報の推測。"
+       }
+      ],
+      "answer": "公開Webサーバ，取引先向けWebサーバを攻撃対象に，HTTP GETリクエストを繰返し送る。",
+      "explanation": "HTTP GET Floodはアプリケーション層のDDoS。H社でHTTPを受け付けるのは公開Webサーバと取引先向けWebサーバ。",
+      "hint": "H社でHTTPを受け付けるサーバは？"
+     },
+     {
+      "id": "2024s-PM2-2",
+      "label": "設問1(2)",
+      "prompt": "下線①。アノマリ型IPSでしきい値が低すぎる場合に発生する弊害は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "正常な通信を異常として検知してしまう",
+        "correct": true,
+        "result": "少し通信が増えただけで攻撃扱いになり、正規の利用者まで止めてしまう。"
+       },
+       {
+        "text": "攻撃の通信を見逃してしまう",
+        "correct": false,
+        "result": "それはしきい値が高すぎる場合。講評で反対に理解した解答があった。"
+       },
+       {
+        "text": "IPSの処理が遅くなる",
+        "correct": false,
+        "result": "しきい値の高低は処理速度の問題ではない。"
+       },
+       {
+        "text": "シグネチャの更新ができなくなる",
+        "correct": false,
+        "result": "アノマリ型はシグネチャを使わない。"
+       }
+      ],
+      "answer": "正常な通信を異常として検知してしまう。",
+      "explanation": "講評では正答率が高かったが、仕様を反対に理解した解答もあった。しきい値が低いと誤検知（フォールスポジティブ）、高いと見逃し（フォールスネガティブ）が起きる。",
+      "hint": "しきい値を「低く」するとどうなる？"
+     },
+     {
+      "id": "2024s-PM2-3",
+      "label": "設問1(3)",
+      "prompt": "空欄b・c。DNSサーバをDNS-K（権威）とDNS-F（フルサービスリゾルバ）に分ける。インターネットから社内へのDNS通信は「b」への通信だけ、社内からインターネットへは「c」からの通信だけを許可する。",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "b：DNS-K，c：DNS-F",
+        "correct": true,
+        "result": "外からの問合せは権威サーバだけが受け、外への問合せはリゾルバだけが行う。"
+       },
+       {
+        "text": "b：DNS-F，c：DNS-K",
+        "correct": false,
+        "result": "逆。外からリゾルバに問い合わせられると、リフレクションの踏み台になる。"
+       },
+       {
+        "text": "b：DNS-F，c：DNS-F",
+        "correct": false,
+        "result": "外部からリゾルバを使えるとオープンリゾルバになる。"
+       },
+       {
+        "text": "b：DNS-K，c：DNS-K",
+        "correct": false,
+        "result": "権威サーバは外部へ名前解決の問合せをしない。"
+       }
+      ],
+      "answer": "b：DNS-K，c：DNS-F",
+      "explanation": "外部から受けるのはH社ドメインを答える権威サーバDNS-Kだけ。社内の名前解決を外へ問い合わせるのはDNS-Fだけ。こうするとDNS-Fが外部から使えず、DNSリフレクションの踏み台にならない。",
+      "hint": "どちらが「外から問い合わせを受ける」役割？"
+     }
+    ]
+   },
+   {
+    "title": "多要素認証を破るフィッシング",
+    "bg": "office",
+    "pages": [
+     "2024s-PM2-14.png",
+     "2024s-PM2-16.png"
+    ],
+    "story": "VPN-GWへの攻撃には、認証情報の推測（方法1）と脆弱性の悪用（方法2）がある。方法1にはSMSの多要素認証（対策V-1）を考えたが、多要素認証を突破するフィッシングもある。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "URLリンクをクリックしないよう注意すればいいのでは？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "業務でもURL付きメールを送っているので、クリック禁止は無理です。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表3・表5を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM2-4",
+      "label": "設問2(1)",
+      "prompt": "表5攻撃例1の空欄d・e。罠のサイトで利用者IDとパスワードを入力させた後、不正接続までの手順は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "d：攻撃者が正規のVPNダイアログにIDとパスワードを入力し、正規利用者のスマホにコードが送信される／e：利用者が罠のサイトに入力したコードを攻撃者が読み取り、正規の入力画面に入力して認証される",
+        "correct": true,
+        "result": "中間者がリアルタイムに中継する。"
+       },
+       {
+        "text": "d：攻撃者がSMSを傍受する／e：攻撃者が傍受したコードを入力する",
+        "correct": false,
+        "result": "攻撃例1はフィッシング。SMSの傍受ではない。"
+       },
+       {
+        "text": "d：攻撃者がスマホを盗む／e：攻撃者がスマホでコードを受け取る",
+        "correct": false,
+        "result": "手順が不足し、別の攻撃になっている。"
+       },
+       {
+        "text": "d：攻撃者がプッシュ通知を大量に送る／e：利用者が根負けして承認する",
+        "correct": false,
+        "result": "攻撃例2（多要素認証疲労攻撃）の手順。"
+       }
+      ],
+      "answer": "d：攻撃者が，正規のVPNダイアログに利用者IDとパスワードを入力すると，正規利用者のスマートフォンにセキュリティコードが送信される。／e：正規利用者が受信したセキュリティコードを罠のWebサイトに入力すると，攻撃者がそれを読み取り，正規のセキュリティコード入力画面に入力することで認証される。",
+      "explanation": "講評では手順の不足や別の攻撃の解答が見られた。攻撃者が盗んだIDとパスワードをすぐ正規の画面に入れ、利用者には罠のサイトでSMSのコードを入力させて中継する（リアルタイムフィッシング）。",
+      "hint": "攻撃者は手に入れたID・パスワードをすぐどこに使う？"
+     },
+     {
+      "id": "2024s-PM2-5",
+      "label": "設問2(2)",
+      "prompt": "下線②。罠のURLをクリックしても不正なリモート接続をされないよう、従業員全員に注意喚起する内容は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "認証情報の入力は、受信したメール内のURLリンクから起動した画面には行わず、VPNダイアログにだけ行う",
+        "correct": true,
+        "result": "VPN接続はVPNクライアントのダイアログからしか行わない。"
+       },
+       {
+        "text": "不審なURLかどうかをよく確認してからクリックする",
+        "correct": false,
+        "result": "不審かどうかの見極めは難しい、と本文にある。"
+       },
+       {
+        "text": "URLリンクを一切クリックしない",
+        "correct": false,
+        "result": "業務上、禁止できない。"
+       },
+       {
+        "text": "スマホのSMSを読まない",
+        "correct": false,
+        "result": "正規の認証もできなくなる。"
+       }
+      ],
+      "answer": "認証情報の入力は，受信したメール内のURLリンクをクリックして起動した画面には行わず，VPNダイアログにだけ行う。",
+      "explanation": "見極めに頼らず、「VPNの認証情報はVPNクライアントのダイアログにしか入れない」と覚えれば、誰でも守れる。",
+      "hint": "正規の入力場所はどこ？"
+     }
+    ]
+   },
+   {
+    "title": "ポートを見えなくする",
+    "bg": "office",
+    "pages": [
+     "2024s-PM2-17.png",
+     "2024s-PM2-18.png",
+     "2024s-PM2-19.png"
+    ],
+    "story": "方法2への対策V-3では、VPN-Hのポートをふだんは応答しないようにする（ステルス化）。VPN-Hには決められた順番でポートに要求したときだけ開く設定P（ポートノッキング）がある。別の方法としてSPAがある。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "設定Pの注意点はあるのかな。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "順番を知らなくても、通信を盗聴されたら突破されます。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表6・表7を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM2-6",
+      "label": "設問3(1)",
+      "prompt": "下線③。パケットを盗聴できた場合、攻撃者が設定Pを突破する方法は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "盗聴したパケットと同じ順番に通信要求を送信する",
+        "correct": true,
+        "result": "ノックの順番がそのまま見えるので、真似すれば開く（リプレイ）。"
+       },
+       {
+        "text": "全ポートに同時に通信要求を送る",
+        "correct": false,
+        "result": "順番が合わないので開かない。"
+       },
+       {
+        "text": "盗聴したパケットから秘密鍵を取り出す",
+        "correct": false,
+        "result": "設定Pは鍵を使わない。"
+       },
+       {
+        "text": "VPN-Hに大量のパケットを送って停止させる",
+        "correct": false,
+        "result": "DoSで、突破ではない。"
+       }
+      ],
+      "answer": "盗聴したパケットと同じ順番に通信要求を送信する。",
+      "explanation": "ポートノッキングは順番自体が秘密情報。盗聴されれば同じ順番を再送するだけで突破される。",
+      "hint": "盗聴で何が分かってしまう？"
+     },
+     {
+      "id": "2024s-PM2-7",
+      "label": "設問3(2)",
+      "prompt": "下線④。SPAなら、パケットを盗聴できても突破されないのはなぜ？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "SPAパケットはユニークであり、同じパケットを再利用すると破棄されるから",
+        "correct": true,
+        "result": "表6項番2。ランダムデータを含み、同じものは二度受け付けない。"
+       },
+       {
+        "text": "SPAパケットは暗号化されていて読めないから",
+        "correct": false,
+        "result": "読めなくても再送はできる。理由は再利用の拒否。"
+       },
+       {
+        "text": "SPAは検証結果を返さないから",
+        "correct": false,
+        "result": "項番4は、スキャンで存在を知られにくくする性質。"
+       },
+       {
+        "text": "SPAパケットにハッシュ値が入っているから",
+        "correct": false,
+        "result": "項番3は改ざん検知。再送そのものは防げない。"
+       }
+      ],
+      "answer": "SPAパケットはユニークであり，同じパケットを再利用すると破棄されるから",
+      "explanation": "講評は「本文に示した仕様を理解して答えてほしい」。HMACのワンタイムパスワードとランダムデータを含み、一度受信したものは破棄されるので、盗聴して再送しても通らない。",
+      "hint": "表6の項番2を読もう。"
+     }
+    ]
+   },
+   {
+    "title": "DDoSへの具体的対策",
+    "bg": "office",
+    "pages": [
+     "2024s-PM2-19.png",
+     "2024s-PM2-20.png"
+    ],
+    "story": "S-APPLの導入が決まった。残るはDDoSだ。回線は大量のトラフィックで使えなくなる。取引先向けWebサーバについては、取引先に取引専用PCを貸与し、S-APPL経由でだけ接続させる案がある。",
+    "dialogue": [
+     {
+      "who": "boss",
+      "face": "normal",
+      "text": "回線の帯域を増やす以外に手はないのか。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "外部のサービスでトラフィックを受け止める方法があります。"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM2-8",
+      "label": "設問4(1)",
+      "prompt": "下線⑤。利用する外部のサービスは？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "ISPが提供するDDoS防御サービス",
+        "correct": true,
+        "result": "回線に届く前に、ISP側で攻撃トラフィックを除去する。CDNやクラウド型FWでもよい。"
+       },
+       {
+        "text": "クラウドストレージサービス",
+        "correct": false,
+        "result": "トラフィックの軽減にならない。"
+       },
+       {
+        "text": "外部のSOCによるログ監視サービス",
+        "correct": false,
+        "result": "監視だけでは回線のあふれは防げない。"
+       },
+       {
+        "text": "サイバー保険",
+        "correct": false,
+        "result": "損害の移転で、回線は使えないまま。"
+       }
+      ],
+      "answer": "DDoS対策機能を有するCDNサービス／クラウド型ファイアウォールサービス／ISPが提供するDDoS防御サービス のいずれか",
+      "explanation": "H社の回線より手前で攻撃トラフィックを吸収・除去するサービスを使う。",
+      "hint": "回線に「届く前」に止めるには？"
+     },
+     {
+      "id": "2024s-PM2-9",
+      "label": "設問4(2)",
+      "prompt": "下線⑥。取引先向けWebサーバへのDDoS攻撃の影響を更に軽減できる理由は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "取引専用PC以外からの通信は、取引先向けWebサーバに到達しないから",
+        "correct": true,
+        "result": "インターネットからの直接の通信はUTMで拒否され、S-APPLは取引専用PCしか通さない。"
+       },
+       {
+        "text": "取引先向けWebサーバの処理能力が上がるから",
+        "correct": false,
+        "result": "サーバの性能は変わっていない。"
+       },
+       {
+        "text": "通信が暗号化されるから",
+        "correct": false,
+        "result": "暗号化では攻撃の量は減らない。"
+       },
+       {
+        "text": "取引先の数が減るから",
+        "correct": false,
+        "result": "取引先の数は変わらない。"
+       }
+      ],
+      "answer": "取引専用PC以外からの通信は取引先向けWebサーバに到達しないから",
+      "explanation": "UTMでインターネットからの直接通信を拒否し、SPAで認証された取引専用PCだけがVPN経由で接続する。ボットネットからの通信はサーバまで届かない。",
+      "hint": "攻撃者のボットは、サーバまでたどり着ける？"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024s-PM3",
+  "exam": "2024年度春期",
+  "number": 3,
+  "title": "ECサイトのリリース前診断",
+  "theme": "Webセキュリティ（蓄積型XSSと管理者のcookie、CSRFトークンの使い回し、SameSite属性、注文番号の総当たりと認可制御、SSRFとIMDSのクレデンシャル）",
+  "aim": "Webサイトの脆弱性については多くのサイトで対策が進んできたが，開発者の理解が不十分で対策に不備が生じている場合がある。本問では，脆弱性診断及び対策の知識と，その脆弱性に起因してどのような攻撃が行われるかを分析する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度春期 情報処理安全確保支援士試験 午後 問3",
+  "cast": {
+   "hero": "あなた（Z社の診断担当者の役）",
+   "n": "D社の開発担当者",
+   "y": "Z社の先輩診断員",
+   "boss": "D社のWebサイト責任者",
+   "exec": "D社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "XSS、CSRF、認可制御、SSRFの全てが直り、サイトXとYは無事に稼働した。\nD社から「次のサイトも診断をお願いしたい」と言われた。",
+   "mid": "大半の脆弱性は直ったが、SSRFの対策が不十分なままリリースが迫り、追加の診断が必要になった。\n先輩に「攻撃の流れを最後まで追おう」と言われた。",
+   "bad": "リリース後、問合せ欄のスクリプトで管理者のcookieを盗まれ、全会員の情報が流出した。\nD社は会員への謝罪に追われた。"
+  },
+  "scenes": [
+   {
+    "title": "問合せ欄に仕込まれたスクリプト",
+    "bg": "office",
+    "pages": [
+     "2024s-PM3-21.png",
+     "2024s-PM3-22.png",
+     "2024s-PM3-23.png",
+     "2024s-PM3-24.png",
+     "2024s-PM3-25.png"
+    ],
+    "story": "小売業のD社は、クラウドW上にECサイトXと商品企画サイトYを作った。あなたはリリース前のWebアプリ診断を担当する。サイトXの問合せ機能に、スクリプトを含む値を送ったが、応答の画面には出てこなかった。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "応答に出ないからといって安全とは限らない。入力した値はどこに表示される？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "設計書を見ると、問合せ情報は管理者が閲覧する画面に出ますね。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1〜3・表1を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM3-1",
+      "label": "設問1(1)",
+      "prompt": "下線①。図3のリクエスト内のスクリプトが出力されるのは、表1のどの機能？（項番）",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "9（問合せ管理機能）",
+        "correct": true,
+        "result": "問合せ情報は管理者が問合せ管理機能で閲覧する。そこでスクリプトが動く（蓄積型XSS）。"
+       },
+       {
+        "text": "5（問合せ機能）",
+        "correct": false,
+        "result": "応答画面には入力値は出ていない、と本文にある。"
+       },
+       {
+        "text": "8（会員管理機能）",
+        "correct": false,
+        "result": "問合せ情報は表示しない。"
+       },
+       {
+        "text": "4（会員機能（編集））",
+        "correct": false,
+        "result": "問合せとは関係ない。"
+       }
+      ],
+      "answer": "9",
+      "explanation": "問合せ機能で入力した値は、項番9の問合せ管理機能で閲覧される。管理者がその画面を開くとスクリプトが実行される。",
+      "hint": "入力された問合せ情報を「見る」機能は？"
+     },
+     {
+      "id": "2024s-PM3-2",
+      "label": "設問1(2)",
+      "prompt": "下線②。攻撃者はこのXSSを悪用して、どんな手順で全会員の利用者情報を取得する？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "罠のスクリプトを問合せに仕込み、管理者が閲覧したときに管理者のcookieを攻撃者のサイトへ送らせ、そのcookieで管理者としてサイトXにアクセスし、会員管理機能から利用者情報を取得する",
+        "correct": true,
+        "result": "スクリプトが動くのは管理者の画面。SESSIONIDにHttpOnlyがないので盗める。"
+       },
+       {
+        "text": "会員本人のブラウザでスクリプトを動かし、その会員の情報だけを盗む",
+        "correct": false,
+        "result": "スクリプトが動くのは管理者の画面。全会員分にはならない。"
+       },
+       {
+        "text": "SQLインジェクションでDBサーバから直接取得する",
+        "correct": false,
+        "result": "XSSの悪用ではない。"
+       },
+       {
+        "text": "管理者のパスワードを総当たりする",
+        "correct": false,
+        "result": "XSSを使っていない。"
+       }
+      ],
+      "answer": "攻撃者が罠を仕込み，管理者にそれを踏ませて管理者権限のcookieを攻撃者のWebサイトに送信させ，その値を使って管理者としてサイトXにアクセスし，利用者情報を取得する。",
+      "explanation": "講評では正答率が低かった。スクリプトが動くのは管理者（問合せ管理機能）で、利用者情報は会員管理機能で取れる。この二つを、HttpOnlyのないSESSIONIDの窃取で結び付ける。",
+      "hint": "SESSIONIDにHttpOnly属性はある？"
+     }
+    ]
+   },
+   {
+    "title": "使い回せるCSRFトークン",
+    "bg": "office",
+    "pages": [
+     "2024s-PM3-25.png",
+     "2024s-PM3-26.png"
+    ],
+    "story": "会員機能（編集）にはcsrf_tokenがある。空にしたり消したりするとエラーになるが、別の利用者アカウントで取ったトークンを付けると正常に処理された。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "トークンのチェックはしているんですが……。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "誰のセッションのトークンかを確かめていないんです。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図4・表2・表3を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM3-3",
+      "label": "設問2(1)",
+      "prompt": "下線③。利用者に被害を与える攻撃の手順は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "攻撃者が自分のアカウントで取得したcsrf_tokenを含めて利用者情報を送る罠フォームを作り、詐欺メールなどで利用者を誘導して利用者情報を変更させる",
+        "correct": true,
+        "result": "他人のトークンでも通るので、攻撃者は自分のトークンを罠に埋め込める。"
+       },
+       {
+        "text": "利用者のcsrf_tokenを盗聴して使う",
+        "correct": false,
+        "result": "盗まなくても、攻撃者自身のトークンで通る。"
+       },
+       {
+        "text": "csrf_tokenを空にしてリクエストを送らせる",
+        "correct": false,
+        "result": "手順1のとおりエラーになる。"
+       },
+       {
+        "text": "利用者のパスワードを推測してログインする",
+        "correct": false,
+        "result": "CSRFではない。"
+       }
+      ],
+      "answer": "攻撃者が自らのアカウントで取得したcsrf_tokenと一緒に利用者情報をサイトXに送るように構成した罠フォームに，詐欺メールなどで利用者を誘導し，利用者情報を変更させる。",
+      "explanation": "講評では、攻撃者が取得したトークンを悪用する部分を答えられない例が多かった。トークンがセッションに結び付いていないので、攻撃者のトークンを罠に入れれば利用者のブラウザから正常に処理される。",
+      "hint": "手順3で使ったのは、誰のトークン？"
+     },
+     {
+      "id": "2024s-PM3-4",
+      "label": "設問2(2)",
+      "prompt": "表3の空欄a〜d。外部Webサイトから遷移したとき、Strict（GET＝a、POST＝b）、Lax（GET＝c、POST＝d）でcookieは送られる？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "a：×，b：×，c：○，d：×",
+        "correct": true,
+        "result": "Strictは外部からは送らない。Laxはトップレベルの GET 遷移だけ送る。"
+       },
+       {
+        "text": "a：○，b：×，c：○，d：×",
+        "correct": false,
+        "result": "Strictは外部からのGETでも送らない。"
+       },
+       {
+        "text": "a：×，b：×，c：○，d：○",
+        "correct": false,
+        "result": "LaxでもPOSTでは送らない。これがCSRF対策になる。"
+       },
+       {
+        "text": "a：×，b：×，c：×，d：×",
+        "correct": false,
+        "result": "Laxは外部からのリンクのGETでは送る。"
+       }
+      ],
+      "answer": "a：×，b：×，c：○，d：×",
+      "explanation": "Strictは他サイトからの遷移では一切送らない。Laxはリンクをたどるような安全なGETの遷移だけ送り、POSTでは送らない。だからLaxでも罠フォーム（POST）のCSRFは防げる。",
+      "hint": "Laxは「緩い」けれど、POSTは？"
+     }
+    ]
+   },
+   {
+    "title": "他人の注文履歴",
+    "bg": "office",
+    "pages": [
+     "2024s-PM3-23.png",
+     "2024s-PM3-27.png"
+    ],
+    "story": "利用者αで注文履歴を見るリクエストのorder-codeを、利用者βの値に書き換えると、βの注文履歴が見えてしまった。order-codeは「注文年月6桁-ランダムな英大文字6桁」だ。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "order-codeを知らなくても、攻撃は成功するよ。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "年月は分かるので、残りを総当たりすればいいんですね。"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM3-5",
+      "label": "設問3(1)",
+      "prompt": "下線④。他人のorder-codeを知らなくても攻撃を成功させる攻撃手法は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "order-codeの下6桁を総当たりで試行する",
+        "correct": true,
+        "result": "年月は推測できるので、残りの英大文字6桁を総当たりすれば、いつか誰かの注文に当たる。"
+       },
+       {
+        "text": "SESSIONIDを盗む",
+        "correct": false,
+        "result": "order-codeの推測とは別の話。"
+       },
+       {
+        "text": "order-codeをSQLインジェクションで書き換える",
+        "correct": false,
+        "result": "本文の認可制御の不備とは関係ない。"
+       },
+       {
+        "text": "クロスサイトスクリプティングを使う",
+        "correct": false,
+        "result": "この不備ではXSSは不要。"
+       }
+      ],
+      "answer": "order-codeの下6桁を総当たりで試行する。",
+      "explanation": "前半6桁は注文年月なので分かる。残りの英大文字6桁（26の6乗）を総当たりで試せば、他の利用者の注文に当たる。",
+      "hint": "order-codeのうち、推測できる部分は？"
+     },
+     {
+      "id": "2024s-PM3-6",
+      "label": "設問3(2)",
+      "prompt": "下線⑤。サイトXのWebアプリに追加すべき処理は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "cookieの値で利用者アカウントを特定し、order-codeから特定したものと違っていればエラーにする",
+        "correct": true,
+        "result": "ログイン中の本人の注文かどうかを照合する。"
+       },
+       {
+        "text": "order-codeの桁数を増やす",
+        "correct": false,
+        "result": "推測は難しくなるが、他人のorder-codeを知っていれば見えてしまう。"
+       },
+       {
+        "text": "order-codeを暗号化して送る",
+        "correct": false,
+        "result": "暗号化した値を書き換えれば同じ。"
+       },
+       {
+        "text": "注文履歴の閲覧をGETに変える",
+        "correct": false,
+        "result": "認可の問題は残る。"
+       }
+      ],
+      "answer": "cookieの値で利用者アカウントを特定し，order-codeの値から特定したものと違っていれば，エラーにする。",
+      "explanation": "注文管理番号から利用者を特定できる（図5の注記）ので、セッション（SESSIONID）の利用者と一致するかを確かめる認可制御を追加する。",
+      "hint": "「誰が見ているか」と「誰の注文か」を比べる。"
+     }
+    ]
+   },
+   {
+    "title": "SSRFとIMDS",
+    "bg": "office",
+    "pages": [
+     "2024s-PM3-22.png",
+     "2024s-PM3-28.png"
+    ],
+    "story": "サイトYはサイトPの新着情報を、page=URL のパラメータで取ってくる。Webサーバ Y がそのURLにアクセスするので、値を変えればVPC内にもアクセスさせられる。IMDSはVPC内からのアクセスにクレデンシャル情報を返す。",
+    "dialogue": [
+     {
+      "who": "y",
+      "face": "normal",
+      "text": "管理ログイン画面は出せたけど、ログインはできなかったね。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "IMDSなら、GETだけでクレデンシャル情報が取れてしまいます。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図1・図2・図7を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM3-7",
+      "label": "設問4(1)",
+      "prompt": "下線⑥。管理ログイン画面にアクセスできるのにログインできないのはなぜ？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "変更後のURLにPOSTデータを送ることができないから",
+        "correct": true,
+        "result": "SSRFで送られるのはGETのリクエスト。ログインはPOSTでしか許されない。"
+       },
+       {
+        "text": "管理ログイン画面はVPN接続からしか見られないから",
+        "correct": false,
+        "result": "VPC内（Webサーバ Y）からのアクセスなので画面は見えている。"
+       },
+       {
+        "text": "初期パスワードが変更されているから",
+        "correct": false,
+        "result": "D社は初期パスワードのまま運用している。"
+       },
+       {
+        "text": "cookieが付かないから",
+        "correct": false,
+        "result": "理由はPOSTを送れないこと。"
+       }
+      ],
+      "answer": "変更後のURLにPOSTデータは送ることができないから",
+      "explanation": "このSSRFはWebサーバ YがGETでURLを取りに行くだけ。CMSのログインはPOSTでしか許可されないので、パスワードを送れない。",
+      "hint": "図2の［CMSについて］を読もう。"
+     },
+     {
+      "id": "2024s-PM3-8",
+      "label": "設問4(2)",
+      "prompt": "下線⑦。方法F（パラメータの値を別のURLに変える）でクレデンシャル情報を取得する方法は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "パラメータpageの値を、IMDSのクレデンシャル情報を返すURLに変更する",
+        "correct": true,
+        "result": "方式1なので、GETでそのURLにアクセスするだけで情報が返る。"
+       },
+       {
+        "text": "パラメータpageの値をストレージWのURLに変更する",
+        "correct": false,
+        "result": "クレデンシャル情報がないとストレージWは使えない。"
+       },
+       {
+        "text": "Webサーバ YにSSHで接続する",
+        "correct": false,
+        "result": "方法Fではない。"
+       },
+       {
+        "text": "DBサーバ Yに直接問い合わせる",
+        "correct": false,
+        "result": "IMDSの話。"
+       }
+      ],
+      "answer": "パラメータpageの値をIMDSのクレデンシャル情報を返すURLに変更する。",
+      "explanation": "IMDSはVPC内のサーバからのアクセスに応答する。Webサーバ Y に https://（IMDS）/meta-data/credential を取りに行かせれば、その応答が攻撃者に返る。",
+      "hint": "IMDSはどこからのアクセスに答える？"
+     },
+     {
+      "id": "2024s-PM3-9",
+      "label": "設問4(3)",
+      "prompt": "下線⑧。方式2（トークンが必要）に変えても、方法Gでクレデンシャル情報を取得する方法は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "トークンを発行するURLにPUTメソッドでアクセスしてトークンを入手し、そのトークンをリクエストヘッダに含めて、クレデンシャル情報を返すURLにアクセスする",
+        "correct": true,
+        "result": "方法Gは任意のメソッドとヘッダを指定できるので、方式2の手順をそのままなぞれる。"
+       },
+       {
+        "text": "方式1と同じくGETでアクセスする",
+        "correct": false,
+        "result": "方式2ではトークンが要る。"
+       },
+       {
+        "text": "トークンを総当たりする",
+        "correct": false,
+        "result": "メソッドを指定できるので総当たりは不要。"
+       },
+       {
+        "text": "IMDSのIPアドレスを変える",
+        "correct": false,
+        "result": "IPアドレスは関係ない。"
+       }
+      ],
+      "answer": "トークンを発行するURLにPUTメソッドでアクセスしてトークンを入手し，そのトークンをリクエストヘッダに含めて，IMDSのクレデンシャル情報を返すURLにアクセスする。",
+      "explanation": "講評では正答率がやや低かった。方式2は「PUTでトークン取得→ヘッダに付けてアクセス」。方法Gはメソッドとヘッダを自由に指定できるので、この手順を再現できる。",
+      "hint": "方式2の手順を思い出そう。"
+     },
+     {
+      "id": "2024s-PM3-10",
+      "label": "設問4(4)",
+      "prompt": "下線⑨。サイトYのWebアプリに追加すべき処理は？",
+      "asker": {
+       "who": "boss",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "パラメータpageの値がサイトP以外のURLならエラーにする",
+        "correct": true,
+        "result": "取りに行ってよい宛先をサイトPに限定する（許可リスト）。"
+       },
+       {
+        "text": "パラメータpageの値をURLエンコードする",
+        "correct": false,
+        "result": "宛先の制限にならない。"
+       },
+       {
+        "text": "パラメータpageをPOSTで受け取る",
+        "correct": false,
+        "result": "メソッドを変えても任意のURLを指定できる。"
+       },
+       {
+        "text": "IMDSを停止する",
+        "correct": false,
+        "result": "Webアプリに追加する処理ではない。"
+       }
+      ],
+      "answer": "パラメータpageの値がサイトP以外のURLならエラーにする。",
+      "explanation": "SSRF対策の基本は、サーバが取りに行く宛先を許可リストで限定すること。本来の用途はサイトPの情報取得だけ。",
+      "hint": "本来、どこのURLを取りに行く機能？"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "2024s-PM4",
+  "exam": "2024年度春期",
+  "number": 4,
+  "title": "ログに残った平文パスワード",
+  "theme": "セキュアプログラミング（Linuxの所属グループとパーミッション、CSVの暗号化、ハッシュ関数の選択、Javaの例外処理とfinally、ログへの重要情報の出力、ソルト付きハッシュ）",
+  "aim": "JavaとRDBMSで実装されたWebアプリの開発において，有識者によるセキュリティレビューでセキュリティの不備が発見される場合がある。本問では，JavaとRDBMSで実装されたWebアプリを題材として，セキュアプログラミングに関する能力を問う。（IPA 出題趣旨を要約）",
+  "mock": true,
+  "source": "IPA 令和6年度春期 情報処理安全確保支援士試験 午後 問4",
+  "cast": {
+   "hero": "あなた（C社の登録セキスペ E氏の役）",
+   "n": "B社のシステム開発者",
+   "y": "B社のシステム運用担当者",
+   "boss": "A社 情報システム部の管理職",
+   "exec": "A社の経営陣"
+  },
+  "endingFaces": {
+   "good": [
+    "boss",
+    "happy"
+   ],
+   "mid": [
+    "boss",
+    "worried"
+   ],
+   "bad": [
+    "exec",
+    "angry"
+   ]
+  },
+  "endings": {
+   "good": "権限も例外処理もパスワードの保存方法も直り、Web受注システムは無事にリリースされた。\nA社から「次の開発もレビューを頼みたい」と言われた。",
+   "mid": "大半の指摘は直ったが、例外処理の修正が漏れたままテストに入り、やり直しになった。\n開発者と「例外の扱いを社内ルールにしよう」と話し合った。",
+   "bad": "ログサーバに平文のパスワードが残り、退職した開発者が顧客アカウントに不正ログインした。\nA社は10万人の顧客に謝罪することになった。"
+  },
+  "scenes": [
+   {
+    "title": "データ連携のCSVファイル",
+    "bg": "office",
+    "pages": [
+     "2024s-PM4-30.png",
+     "2024s-PM4-31.png",
+     "2024s-PM4-32.png",
+     "2024s-PM4-33.png",
+     "2024s-PM4-34.png"
+    ],
+    "story": "加工食品メーカーのA社は、ギフト販売のWeb受注システムをB社と作っている。あなたは結合テスト前のセキュリティレビューを任された。業務システムとは、重要情報を含むCSVファイルで1時間ごとにデータ連携する。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "CSVはbatchappuserが作って、パーミッション660にしています。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "batchappuserの所属グループはoperationですね。そのグループには誰がいますか？"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 表1〜4・図1を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM4-1",
+      "label": "設問1(1)",
+      "prompt": "空欄a。表2〜4と図1の内容では表1の要件を満たさず、「a」がCSVファイルを閲覧できてしまう。aは？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "システム運用担当者",
+        "correct": true,
+        "result": "operatorはoperationグループ。CSVはグループに読み書き権限があるので見えてしまう。重要情報にアクセスしてはならない役割。"
+       },
+       {
+        "text": "システム運用担当者とシステム開発者",
+        "correct": false,
+        "result": "developグループは本番バッチサーバへのアクセス権がない。"
+       },
+       {
+        "text": "システム開発者",
+        "correct": false,
+        "result": "本番バッチサーバにアクセスできない。"
+       },
+       {
+        "text": "重要情報取扱運用者",
+        "correct": false,
+        "result": "重要情報を扱ってよい役割なので、要件違反ではない。"
+       }
+      ],
+      "answer": "ア（システム運用担当者）",
+      "explanation": "CSVファイルのオーナーはbatchappuser、グループはoperation、パーミッションは660（グループも読み書き可）。operationグループのoperator（システム運用担当者）は重要情報を見てはならないのに閲覧できる。",
+      "hint": "batchappuserと同じグループにいるのは誰？"
+     },
+     {
+      "id": "2024s-PM4-2",
+      "label": "設問1(2)",
+      "prompt": "空欄b。問題への対策として、batchappuserの所属グループを何に変更する？（表3から）",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "personal",
+        "correct": true,
+        "result": "重要情報取扱運用者のグループ。本番環境にアクセスでき、重要情報を扱ってよい。"
+       },
+       {
+        "text": "root",
+        "correct": false,
+        "result": "特権ユーザーで、権限が大きすぎる。"
+       },
+       {
+        "text": "develop",
+        "correct": false,
+        "result": "本番バッチサーバへのアクセス権がない。"
+       },
+       {
+        "text": "operation",
+        "correct": false,
+        "result": "今の設定で、問題が残る。"
+       }
+      ],
+      "answer": "personal",
+      "explanation": "personalグループは重要情報取扱運用者のもの。batchappuserをpersonalにすれば、CSVを読めるのは重要情報を扱ってよい人だけになる。",
+      "hint": "重要情報を扱ってよいのはどのグループ？"
+     },
+     {
+      "id": "2024s-PM4-3",
+      "label": "設問1(3)",
+      "prompt": "空欄c。保険的対策として表4 No.3に暗号化を追加し、No.「c」に復号を追加する。cは？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "4",
+        "correct": true,
+        "result": "注文データCSVを読み込んで業務システムのDBを更新する「注文データCSV取込み」。"
+       },
+       {
+        "text": "7",
+        "correct": false,
+        "result": "送信するだけで、中身を使わない。HTTPSで暗号化済み。"
+       },
+       {
+        "text": "9",
+        "correct": false,
+        "result": "受信して保存するだけ。"
+       },
+       {
+        "text": "6",
+        "correct": false,
+        "result": "在庫データのCSVで、No.3が作るファイルではない。"
+       }
+      ],
+      "answer": "4",
+      "explanation": "No.3が作る注文データのCSVを最後に読み込んで使うのは、業務システムのNo.4（注文データCSV取込みバッチ処理）。そこで復号する。送受信や保存の途中では暗号化したままにする。",
+      "hint": "No.3が出力したCSVを最終的に使うのは？"
+     }
+    ]
+   },
+   {
+    "title": "SHA-1とcatchの中身",
+    "bg": "office",
+    "pages": [
+     "2024s-PM4-34.png",
+     "2024s-PM4-35.png",
+     "2024s-PM4-36.png"
+    ],
+    "story": "ユーザー登録はUserDataクラスで実装されている。パスワードはハッシュ化してDBに入れる仕様だが、ハッシュ関数と例外処理、ログ出力に問題があった。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "ハッシュ化はSHA-1でしています。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "CRYPTRECの電子政府推奨暗号リストを満たしていませんね。それに、例外のあとが気になります。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図2・図3を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM4-4",
+      "label": "設問2(1)(2)",
+      "prompt": "空欄d・e。実行環境を変えたとき、「d」行目で「e」が発生すると、25・26行目でパスワードが平文で保存されてしまう。",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "d：5，e：例外",
+        "correct": true,
+        "result": "getInstance(\"SHA-1\")で例外（NoSuchAlgorithmException）が出ると、catchでログを出すだけで処理が続く。"
+       },
+       {
+        "text": "d：6，e：例外",
+        "correct": false,
+        "result": "6行目は5行目の結果を使うだけ。アルゴリズムがない例外は5行目で出る。"
+       },
+       {
+        "text": "d：20，e：SQLインジェクション",
+        "correct": false,
+        "result": "PreparedStatementを使っているので該当しない。"
+       },
+       {
+        "text": "d：3，e：例外",
+        "correct": false,
+        "result": "3行目はパラメータの取得。"
+       }
+      ],
+      "answer": "d：5，e：例外",
+      "explanation": "実行環境でSHA-1が使えなくなると5行目で例外が発生する。catchでログを出すだけなので7行目が実行されず、passwordは平文のままDBに保存される。",
+      "hint": "環境によって「使えなくなるかもしれない」ものは？"
+     },
+     {
+      "id": "2024s-PM4-5",
+      "label": "設問2(3)",
+      "prompt": "下線①。システム開発者がアクセスできてしまう、禁止された情報と出力場所は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "パスワード、氏名、住所、電話番号、メールアドレス／本番ログサーバのAPログを保存したテキストファイル",
+        "correct": true,
+        "result": "24行目でthis.toString()をAPログに出力している。開発者は本番ログサーバにアクセスできる。"
+       },
+       {
+        "text": "パスワードだけ／開発ログサーバのAPログ",
+        "correct": false,
+        "result": "開発環境には重要情報は保管されない。"
+       },
+       {
+        "text": "ユーザーIDだけ／本番APサーバの/var/data",
+        "correct": false,
+        "result": "ユーザーIDは重要情報ではない。"
+       },
+       {
+        "text": "全ての列／本番APサーバの/sbin",
+        "correct": false,
+        "result": "バイナリファイルには出力されない。"
+       }
+      ],
+      "answer": "システム開発者：パスワード，氏名，住所，電話番号，メールアドレス／オ（本番ログサーバのAPログを保存したテキストファイル）",
+      "explanation": "※システム運用担当者の部分は問題の不備で不成立（IPA追記）。24行目のlog.debugで利用者情報がまるごと本番ログサーバに送られる。開発者は障害調査で本番ログサーバを見るので、重要情報が見えてしまう。修正後はmaskUserDataで*に置き換える。",
+      "hint": "24行目は何をログに出している？"
+     },
+     {
+      "id": "2024s-PM4-6",
+      "label": "設問2(4)",
+      "prompt": "図4の空欄f。表1の要件を満たすハッシュ関数は？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "SHA-256",
+        "correct": true,
+        "result": "CRYPTREC電子政府推奨暗号リストに載っている。SHA-384、SHA-512でもよい。"
+       },
+       {
+        "text": "SHA-1",
+        "correct": false,
+        "result": "衝突が見つかっており、推奨リストの要件を満たさない。"
+       },
+       {
+        "text": "MD5",
+        "correct": false,
+        "result": "安全でない。"
+       },
+       {
+        "text": "AES",
+        "correct": false,
+        "result": "共通鍵暗号で、ハッシュ関数ではない。"
+       }
+      ],
+      "answer": "SHA-256（又はSHA-384，SHA-512）",
+      "explanation": "電子政府推奨暗号リストのハッシュ関数はSHA-256、SHA-384、SHA-512など。",
+      "hint": "SHA-2系を選ぼう。"
+     }
+    ]
+   },
+   {
+    "title": "例外とリソースの後始末",
+    "bg": "office",
+    "pages": [
+     "2024s-PM4-36.png",
+     "2024s-PM4-37.png"
+    ],
+    "story": "開発者は指摘を受けてUserDataを直した。回復不能な例外のときは処理を止め、PreparedStatementは必ず閉じるようにする。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "catchのあとに処理を止めるには、何を書けばいいですか？"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "例外を投げ直します。それと、closeは必ず通る場所に。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 図4を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM4-7",
+      "label": "設問2(5)",
+      "prompt": "図4の空欄g。回復不能な例外が発生したときに入れる処理は？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "throw new RuntimeException(e)",
+        "correct": true,
+        "result": "例外を投げ直して処理を中断し、平文で保存されないようにする。"
+       },
+       {
+        "text": "return",
+        "correct": false,
+        "result": "コンストラクタを抜けても、呼出し元はそのままaddUserに進んでしまう。"
+       },
+       {
+        "text": "e.printStackTrace()",
+        "correct": false,
+        "result": "出力するだけで処理は続く。"
+       },
+       {
+        "text": "this.password = \"\"",
+        "correct": false,
+        "result": "空のパスワードで登録されてしまう。"
+       }
+      ],
+      "answer": "throw new RuntimeException(e)（ランタイムエラーを例外としてthrowする）",
+      "explanation": "講評では正答率が低かった。catchでログを出すだけでは処理が続く。例外を投げ直して処理を止めることで、ハッシュ化されないままの登録を防ぐ。",
+      "hint": "処理を「止める」には？"
+     },
+     {
+      "id": "2024s-PM4-8",
+      "label": "設問2(6)",
+      "prompt": "図4の空欄h。例外が発生してもpsObjを必ずcloseするためのキーワードは？",
+      "asker": {
+       "who": "n",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "finally",
+        "correct": true,
+        "result": "try／catchの後に必ず実行されるブロック。メモリリークを防ぐ。"
+       },
+       {
+        "text": "catch",
+        "correct": false,
+        "result": "例外が出たときだけ実行される。"
+       },
+       {
+        "text": "else",
+        "correct": false,
+        "result": "Javaのtry文にelseはない。"
+       },
+       {
+        "text": "throws",
+        "correct": false,
+        "result": "メソッドが投げる例外の宣言。"
+       }
+      ],
+      "answer": "finally",
+      "explanation": "講評では正答率がやや低かった。finallyブロックは正常時も例外時も実行されるので、リソースの解放に使う。",
+      "hint": "「必ず実行される」ブロックは？"
+     }
+    ]
+   },
+   {
+    "title": "レインボーテーブル",
+    "bg": "office",
+    "pages": [
+     "2024s-PM4-37.png",
+     "2024s-PM4-39.png"
+    ],
+    "story": "再レビューで、あなたはソルトのないハッシュはレインボーテーブル攻撃に弱いと指摘した。呼出しごとに異なる32バイトのsaltを使い、テーブル定義は変えない。",
+    "dialogue": [
+     {
+      "who": "n",
+      "face": "normal",
+      "text": "ソルトはどこに保存すればいいですか？テーブルの列は増やせません。"
+     },
+     {
+      "who": "hero",
+      "face": "normal",
+      "text": "ハッシュ値の前に付けて、同じ列に入れましょう。"
+     },
+     {
+      "who": "narr",
+      "text": "▼ 解答群を読もう（タップで拡大）"
+     }
+    ],
+    "questions": [
+     {
+      "id": "2024s-PM4-9",
+      "label": "設問2(7)",
+      "prompt": "下線②。図4の6・7行目の正しい修正は？",
+      "asker": {
+       "who": "y",
+       "face": "normal"
+      },
+      "choices": [
+       {
+        "text": "hashByte = digest((salt + password).getBytes()); password = salt + format(\"%x\", hashByte)",
+        "correct": true,
+        "result": "ソルトを付けてハッシュ化し、検証用にソルトも一緒に保存する。"
+       },
+       {
+        "text": "hashByte = digest((salt + password).getBytes()); password = format(\"%x\", hashByte)",
+        "correct": false,
+        "result": "ソルトを保存しないので、ログイン時に検証できない。"
+       },
+       {
+        "text": "passwordとsaltを別々にハッシュ化してつなげる",
+        "correct": false,
+        "result": "パスワードのハッシュ部分は従来どおりなので、レインボーテーブルが効く。"
+       },
+       {
+        "text": "hashByte = digest(password.getBytes()); password = salt + format(\"%x\", hashByte)",
+        "correct": false,
+        "result": "ソルトをハッシュに混ぜていない。"
+       }
+      ],
+      "answer": "ア",
+      "explanation": "ソルトはパスワードと連結してハッシュ化する。ログイン時の照合にソルトが必要で、テーブルの列は増やせないので、固定長32バイトのソルトをハッシュ値の前に付けて保存する。",
+      "hint": "照合のとき、ソルトはどこから取り出す？"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "2025a-PM1",
   "exam": "2025年度秋期",
   "number": 1,

@@ -1,0 +1,480 @@
+{
+ "id": "2024a-PM2",
+ "exam": "2024年度秋期",
+ "number": 2,
+ "title": "社名変更とDMARC",
+ "theme": "メールのなりすまし対策（第三者中継の防止、SMTPS、SPF・DKIM・DMARC、DKIMセレクタとFQDN、旧ドメインの悪用、SPFの-all、メーリングリストと認証失敗）",
+ "aim": "メールの送信者メールアドレスを詐称したフィッシングが多くなっており、送信者メールアドレスの正当性を判定する対策としてDMARCの導入が進んでいる。本問では，メールのドメイン名の変更を機とした新たなメールサービスの導入を題材として，メールサービスの設定及びDMARCの導入を問う。（IPA 出題趣旨を要約）",
+ "mock": true,
+ "source": "IPA 令和6年度秋期 情報処理安全確保支援士試験 午後 問2",
+ "cast": {
+  "hero": "あなた（A社 情報システム部のEさんの役）",
+  "n": "営業部のHさん",
+  "y": "技術部のJさん",
+  "boss": "N主任",
+  "exec": "情報システム部長"
+ },
+ "endingFaces": {
+  "good": [
+   "boss",
+   "happy"
+  ],
+  "mid": [
+   "boss",
+   "worried"
+  ],
+  "bad": [
+   "exec",
+   "angry"
+  ]
+ },
+ "endings": {
+  "good": "Z社のメールはDMARCで守られ、旧ドメインも悪用されずに済んだ。\n顧客から「なりすましメールが来なくなった」と声が届いた。",
+  "mid": "移行は終わったが、一斉配信メールの一部が顧客に届かず、問合せが相次いだ。\nN主任に「SPFの登録漏れに気を付けよう」と言われた。",
+  "bad": "解約した旧ドメインを第三者に取られ、偽の修正プログラムが顧客に配られた。\nZ社は全顧客に注意を呼びかけることになった。"
+ },
+ "scenes": [
+  {
+   "title": "今のメールサーバ",
+   "bg": "office",
+   "pages": [
+    "2024a-PM2-12.png",
+    "2024a-PM2-13.png"
+   ],
+   "story": "工作機械メーカーのA社は、3か月後にZ社へ社名を変える。A社のドメイン名を詐称したメールが毎週届くと、顧客から報告されている。今のメールサーバは、第三者中継を防ぐルールを持っている。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "社名変更に合わせて、ドメイン名もメールもなりすまし対策も見直そう。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "まず今のメールサーバの転送ルールを確認します。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図1・表1・表2を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM2-1",
+     "label": "設問1",
+     "prompt": "表2の空欄a・b。インターネットから宛先「a」は許可、PC-LANから宛先「b」は許可。",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "a：A社ドメイン名，b：全て",
+       "correct": true,
+       "result": "外から受け取るのは自社宛てだけ。社内からはどこへでも送れる。"
+      },
+      {
+       "text": "a：全て，b：A社ドメイン名",
+       "correct": false,
+       "result": "外から他社宛てを受け付けると第三者中継（踏み台）になる。"
+      },
+      {
+       "text": "a：全て，b：全て",
+       "correct": false,
+       "result": "第三者中継になる。"
+      },
+      {
+       "text": "a：A社ドメイン名，b：A社ドメイン名",
+       "correct": false,
+       "result": "社内から社外へメールを送れない。"
+      }
+     ],
+     "answer": "a：A社ドメイン名，b：全て",
+     "explanation": "第三者中継を防ぐには、インターネットから来たメールは自社ドメイン宛てだけ受け付ける。社内PCからのメールは社外宛ても転送してよい。",
+     "hint": "「踏み台」にされないための条件は？"
+    }
+   ]
+  },
+  {
+   "title": "Uサービスへの移行計画",
+   "bg": "office",
+   "pages": [
+    "2024a-PM2-13.png",
+    "2024a-PM2-14.png",
+    "2024a-PM2-15.png"
+   ],
+   "story": "A社はZ社ドメイン名 z-sha.co.jp を取り、商用のUサービスにメールを移す。送信側はSPF・DKIM・DMARCに対応し、受信側でもDMARCで判定する。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "Uサービスのメール転送はTLSで暗号化できるんだね。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "SMTPをTLSで包む方式です。S/MIMEとは違います。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表3〜表5・図2・図3を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM2-2",
+     "label": "設問2",
+     "prompt": "表5の空欄c。インターネットとの間で、SMTPをTLSで暗号化する「c」を使ってメールを転送する。（英字10字以内）",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "SMTPS",
+       "correct": true,
+       "result": "SMTP over TLS。サーバ間の通信路を暗号化する。"
+      },
+      {
+       "text": "S/MIME",
+       "correct": false,
+       "result": "講評で多かった誤答。メール本文と添付ファイルの暗号化で、SMTPの暗号化ではない。"
+      },
+      {
+       "text": "POP3S",
+       "correct": false,
+       "result": "受信用のプロトコル。"
+      },
+      {
+       "text": "HTTPS",
+       "correct": false,
+       "result": "Webの暗号化。"
+      }
+     ],
+     "answer": "SMTPS",
+     "explanation": "講評では“S/MIME”という誤答が散見された。S/MIMEはメールの中身を暗号化・署名する仕組みで、通信路のSMTPをTLSで暗号化するのはSMTPS（又はSTARTTLS）。",
+     "hint": "「SMTPを暗号化」した名前は？"
+    }
+   ]
+  },
+  {
+   "title": "DKIMとDMARCの設定",
+   "bg": "office",
+   "pages": [
+    "2024a-PM2-16.png"
+   ],
+   "story": "SPFレコードはUサービスの情報で作った。次はDKIMレコードとDMARCレコードだ。DKIM-Signatureヘッダーには、v=1、a=rsa-sha256、d=z-sha.co.jp、h=From:To:Subject:…、s=z2024 が入る。",
+   "dialogue": [
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "公開鍵を置くDNSの名前は、セレクタとドメインから決まります。"
+    },
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "試行期間は、受信側に何もアクションを求めない設定でいこう。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表6・図4を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM2-3",
+     "label": "設問3(1)",
+     "prompt": "下線①。DKIMレコードの名称として使うFQDNは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "z2024._domainkey.z-sha.co.jp",
+       "correct": true,
+       "result": "「sタグ（セレクタ）._domainkey.dタグ（ドメイン）」の形。"
+      },
+      {
+       "text": "rsa-sha256._domainkey.z-sha.co.jp",
+       "correct": false,
+       "result": "rsa-sha256はアルゴリズムで、セレクタではない。"
+      },
+      {
+       "text": "z2024._dkim.z-sha.co.jp",
+       "correct": false,
+       "result": "決められたラベルは_domainkey。"
+      },
+      {
+       "text": "z2024.z-sha.co.jp",
+       "correct": false,
+       "result": "_domainkeyが抜けている。"
+      }
+     ],
+     "answer": "エ（z2024._domainkey.z-sha.co.jp）",
+     "explanation": "講評では正答率が低かった。受信側はs=（セレクタ）とd=（ドメイン）から「セレクタ._domainkey.ドメイン」のTXTレコードを引いて公開鍵を得る。",
+     "hint": "sタグとdタグを組み合わせよう。"
+    },
+    {
+     "id": "2024a-PM2-4",
+     "label": "設問3(2)",
+     "prompt": "図4の空欄d。Mail-Step1（特定のアクションを要求しない）のDMARCポリシーは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "none",
+       "correct": true,
+       "result": "何もしないで受信し、レポートだけ送ってもらう。試行期間に使う。"
+      },
+      {
+       "text": "quarantine",
+       "correct": false,
+       "result": "隔離を求める。Mail-Step3で使う。"
+      },
+      {
+       "text": "reject",
+       "correct": false,
+       "result": "拒否を求める。最終段階で使う。"
+      },
+      {
+       "text": "accept",
+       "correct": false,
+       "result": "DMARCのポリシーにない値。"
+      }
+     ],
+     "answer": "イ（none）",
+     "explanation": "DMARCのpは none（監視のみ）、quarantine（隔離）、reject（拒否）の3つ。最初はnoneでレポートを見て問題がないか確かめる。",
+     "hint": "「特定のアクションを要求しない」のは？"
+    }
+   ]
+  },
+  {
+   "title": "旧ドメインは手放せるか",
+   "bg": "office",
+   "pages": [
+    "2024a-PM2-16.png",
+    "2024a-PM2-17.png"
+   ],
+   "story": "A社ドメイン名の契約をやめると、第三者が取れるようになる。A-WebサイトではIR情報や、顧客向けの工作機械管理アプリと修正プログラムを配っていた。",
+   "dialogue": [
+    {
+     "who": "boss",
+     "face": "normal",
+     "text": "契約を続けるか、解約するか。"
+    },
+    {
+     "who": "hero",
+     "face": "normal",
+     "text": "第三者に取られたら、見た目が同じサイトで何をされるか考えてみました。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 表7・図5を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM2-5",
+     "label": "設問4(1)",
+     "prompt": "下線②。第三者が見た目を変えずに顧客に影響を及ぼす攻撃の方法は？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "ソフトウェア修正プログラムに見せかけたマルウェアをダウンロードさせる",
+       "correct": true,
+       "result": "顧客は本物のサイトだと思って修正プログラムを入れてしまう。"
+      },
+      {
+       "text": "サイトのデザインを変えて自社の宣伝をする",
+       "correct": false,
+       "result": "「見た目を変えずに」に反する。"
+      },
+      {
+       "text": "サイトを停止する",
+       "correct": false,
+       "result": "顧客への影響は小さく、細工でもない。"
+      },
+      {
+       "text": "IR情報を削除する",
+       "correct": false,
+       "result": "影響は小さい。"
+      }
+     ],
+     "answer": "ソフトウェア修正プログラムに見せかけたマルウェアをダウンロードさせる。",
+     "explanation": "A-Webサイトは顧客にアプリと修正プログラムを提供していた。同じドメイン名と見た目なら、顧客は疑わずにダウンロードする。",
+     "hint": "A-Webサイトで顧客がダウンロードしていたものは？"
+    },
+    {
+     "id": "2024a-PM2-6",
+     "label": "設問4(2)",
+     "prompt": "下線③。第三者が社外サービスからA社ドメイン宛てのメールを受信して行う続きの攻撃は？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "社外サービスのパスワード再設定画面のURLが書かれたメールを受け取り、任意のパスワードを設定してアカウントを乗っ取る",
+       "correct": true,
+       "result": "連絡先メールアドレスを持っていれば、パスワードリセットができる。"
+      },
+      {
+       "text": "社外サービスの宣伝メールを読む",
+       "correct": false,
+       "result": "攻撃にならない。"
+      },
+      {
+       "text": "社外サービスにDDoS攻撃をする",
+       "correct": false,
+       "result": "メールの受信と関係ない。"
+      },
+      {
+       "text": "社外サービスの退会手続をする",
+       "correct": false,
+       "result": "乗っ取りより影響が小さい。"
+      }
+     ],
+     "answer": "メール：社外サービスのパスワード再設定画面のURLが書かれたメール／攻撃：任意のパスワードを設定し，アカウントを乗っ取る。",
+     "explanation": "登録メールアドレスの持ち主になれば、「パスワードを忘れた」で再設定メールを受け取り、アカウントを乗っ取れる。",
+     "hint": "連絡先メールアドレスで何ができる？"
+    },
+    {
+     "id": "2024a-PM2-7",
+     "label": "設問4(3)",
+     "prompt": "図5の空欄e。A社ドメイン名からのメールをDMARCで拒否できるようにするSPFレコード「v=spf1 e」のeは？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "-all",
+       "correct": true,
+       "result": "送信を許可するサーバが一つもなく、全て失敗（fail）とする。"
+      },
+      {
+       "text": "?all",
+       "correct": false,
+       "result": "neutral（どちらとも言えない）になり、拒否につながらない。"
+      },
+      {
+       "text": "deny",
+       "correct": false,
+       "result": "SPFの書式にない。"
+      },
+      {
+       "text": "refuse",
+       "correct": false,
+       "result": "SPFの書式にない。"
+      }
+     ],
+     "answer": "ア（-all）",
+     "explanation": "A社ドメイン名からはもうメールを送らない。v=spf1 -all で「どこからの送信も正規ではない」と宣言し、DMARCのrejectと合わせて拒否させる。DKIMレコードは置かない。",
+     "hint": "「全て失敗」を表すのは？"
+    }
+   ]
+  },
+  {
+   "title": "一斉配信とメーリングリスト",
+   "bg": "office",
+   "pages": [
+    "2024a-PM2-17.png",
+    "2024a-PM2-18.png",
+    "2024a-PM2-19.png"
+   ],
+   "story": "営業部はTサービスで公式情報を一斉配信したい。技術部は、Yサービスのメーリングリストを使いたい。どちらもZ社ドメインのメールを、Uサービス以外から送ることになる。",
+   "dialogue": [
+    {
+     "who": "n",
+     "face": "normal",
+     "text": "Tサービスから送っても、From は z-sha.co.jp にできます。"
+    },
+    {
+     "who": "y",
+     "face": "normal",
+     "text": "メーリングリストで件名に通番を付けると便利なんですが……。"
+    },
+    {
+     "who": "narr",
+     "text": "▼ 図6・図7・図8を読もう（タップで拡大）"
+    }
+   ],
+   "questions": [
+    {
+     "id": "2024a-PM2-8",
+     "label": "設問5(1)",
+     "prompt": "下線④。一斉配信メールが届くよう、表3項番3の登録内容をどう見直す？",
+     "asker": {
+      "who": "boss",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "SPFレコードに、Tサービスのメール送信元IPアドレスを追加する",
+       "correct": true,
+       "result": "Tサービスから送るメールもSPFで認証が通るようにする。"
+      },
+      {
+       "text": "DMARCポリシーをnoneのままにする",
+       "correct": false,
+       "result": "Mail-Step3以降は隔離・拒否にする方針。"
+      },
+      {
+       "text": "DKIMレコードを削除する",
+       "correct": false,
+       "result": "認証がさらに失敗する。"
+      },
+      {
+       "text": "MXレコードにTサービスを追加する",
+       "correct": false,
+       "result": "MXは受信用で、送信の認証には関係ない。"
+      }
+     ],
+     "answer": "SPFレコードに，Tサービスのメール送信元IPアドレスを追加する。",
+     "explanation": "Tサービスはz-sha.co.jpのFromで送るが、送信元はTサービスのサーバ。SPFに追加しないと、DMARCを隔離・拒否にした後で届かなくなる。",
+     "hint": "Tサービスから送ったメールのSPF判定は？"
+    },
+    {
+     "id": "2024a-PM2-9",
+     "label": "設問5(2)",
+     "prompt": "下線⑤。ヘッダーFrom設定1とSubject設定2の組合せで、SPFとDKIMの両方に失敗する理由は？",
+     "asker": {
+      "who": "y",
+      "face": "normal"
+     },
+     "choices": [
+      {
+       "text": "SPF：SPFレコードにYサービスがないのにYサービスから送られる／DKIM：hタグにSubjectが含まれるのに、Yサービスで件名が変わる",
+       "correct": true,
+       "result": "転送で送信元が変わり、件名の書換えで署名も壊れる。"
+      },
+      {
+       "text": "SPF：件名に通番が付くから／DKIM：Yサービスのドメインが違うから",
+       "correct": false,
+       "result": "講評で多かった誤答。SPFは件名を判定しない。"
+      },
+      {
+       "text": "SPF：DMARCがnoneだから／DKIM：鍵が短いから",
+       "correct": false,
+       "result": "関係ない。"
+      },
+      {
+       "text": "SPF：Reply-Toが変わるから／DKIM：To が変わるから",
+       "correct": false,
+       "result": "SPFはヘッダーを見ない。Toは変わらない。"
+      }
+     ],
+     "answer": "SPF：SPFレコードにYサービスの情報が登録されていないのに，メールがYサービスから送られる。／DKIM：DKIMレコードのhタグにSubjectが含まれているのに，YサービスでメールのSubjectが変わる。",
+     "explanation": "講評では、SPFについて「件名に通番」という誤答が多かった。SPFは送信元IPを見るので、Yサービス経由になると失敗。DKIMは署名対象にSubjectを含むので、通番を付けると署名検証が失敗する。",
+     "hint": "SPFとDKIMが、それぞれ何を確かめているか考えよう。"
+    }
+   ]
+  }
+ ]
+}
