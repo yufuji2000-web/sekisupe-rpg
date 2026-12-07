@@ -2237,7 +2237,7 @@ function renderBackup() {
 /* ---------------- ショップ ---------------- */
 
 function playableCases() {
-  return S.cases.filter(c => !c.seminar || S.player.seminars.includes(c.id));
+  return S.cases.filter(c => !c.mock && (!c.seminar || S.player.seminars.includes(c.id)));
 }
 
 function lockedSeminars() {
@@ -2708,7 +2708,7 @@ const MOCKS = {
   // 支援士の午前Ⅱ（科目A-2）：25問・40分。2018〜2023年度の過去問から（ふだんの任務でも出る問題）
   a2: {
     type: 'a2', name: '支援士 科目A-2', count: 25, minutes: 40, passRate: 0.6, times: [40, 30, 20, 0],
-    src: 'A-2', from: '支援士 2018〜2023年度の午前Ⅱ',
+    src: 'A-2', from: '支援士 2025年度の午前Ⅱ（初見の模試用）か、2018〜2023年度の過去問', allLabel: '2025年度（初見の模試用）',
     fields: ['暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理', '法規', 'ネットワーク', 'データベース', '開発・運用', 'システム監査'],
     groups: [
       { name: 'セキュリティ', n: 15, fields: ['暗号', '認証・PKI', '攻撃手法', 'Webの脆弱性', 'セキュリティ管理', '法規'] },
@@ -2731,11 +2731,12 @@ const MOCKS = {
 };
 // 出題元：A-2は通常の午前Ⅱ。A-1・応用情報は模試用(2024・25)＋過去の午前Ⅰ(2018〜2023・応用情報2022・23)
 function mockSource(D) {
-  return D.src ? (S.questions || []).filter(q => q.section === D.src)
-    : [...(S.mockQuestions || []), ...(S.questions || []).filter(q => q.section === 'A-1')];
+  return D.src ? [...(S.mockQuestions || []), ...(S.questions || [])].filter(q => q.section === D.src)
+    : [...(S.mockQuestions || []), ...(S.questions || [])].filter(q => q.section === 'A-1');
 }
 function mockInPool(q, pool, D) {
-  if (pool === 'all') return D.src ? true : !!q.mock;
+  // 支援士2025の午前Ⅰは応用情報2025と同じ問題（dupOf）なので、まとめて出すときは重ならないよう除く
+  if (pool === 'all') return !!q.mock && !q.dupOf;
   if (pool === 'past') return !q.mock;
   return q.exam === pool;
 }
@@ -3132,14 +3133,14 @@ function renderMockMenu() {
       </div>
       ${D.b ? mockBMenuCard(D) : `<div class="card mode-card">
         <h2>📝 ${esc(D.name)}</h2>
-        <p class="muted">本番と同じ${D.count}問・${D.minutes}分（時間は変えられます）。${esc(D.from || '応用情報 2024・2025年度の午前（初見の模試用）か、これまでの過去問')}から、本番の配分（${g}）で出題します。${D.src ? 'ふだんの任務でも出る問題なので、見たことのある問題が混ざります。' : ''}${D.type === 'ap' ? '1回分を選ぶと、その回の80問を本番そのままで解けます。' : ''}<br>
+        <p class="muted">本番と同じ${D.count}問・${D.minutes}分（時間は変えられます）。${esc(D.from || '応用情報 2024・2025年度の午前（初見の模試用）か、これまでの過去問')}から、本番の配分（${g}）で出題します。${D.type === 'ap' ? '1回分を選ぶと、その回の80問を本番そのままで解けます。' : ''}<br>
         解いている間は正解を表示しません。前の問題に戻って答えを変えられます。最後に提出すると、まとめて採点します。<br>
         合格ラインは${Math.round(D.passRate * 100)}%（${Math.ceil(D.count * D.passRate)}問）。結果では分野ごとの点数と、次に対策すべき分野を出します。評価pt・日付・お金は動きません。</p>
         ${pools.length ? `
           <label class="small muted" for="mockPool">出題範囲</label>
           <select id="mockPool">
-            <option value="all">${D.src ? '2018〜2023年度' : '2024・2025年度（初見の模試用）'}の全部から${D.count}問</option>
-            ${D.src ? '' : `<option value="past">2018〜2023年度の過去問（ふだん解いている問題）から${D.count}問</option>`}
+            <option value="all">${D.allLabel || '2024・2025年度（初見の模試用）'}の全部から${D.count}問</option>
+            <option value="past">2018〜2023年度の過去問（ふだん解いている問題）から${D.count}問</option>
             ${pools.map(p => `<option value="${esc(p.exam)}">${esc(p.exam)}${p.n <= D.count ? '（その回をまるごと）' : `から${D.count}問`}</option>`).join('')}
           </select>
           <label class="small muted" for="mockOrder">問題の並び</label>
