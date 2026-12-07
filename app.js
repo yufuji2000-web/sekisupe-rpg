@@ -1545,7 +1545,9 @@ function termAudioEl() {
     a.addEventListener('ended', () => {
       const list = S.audioIndex || [];
       const i = list.findIndex(x => x.file === S.audioNow);
-      if (i >= 0 && i + 1 < list.length) termAudioPlay(list[i + 1].file); // 続けて次の分野へ
+      const mode = listenPrefs().loop || 'all';
+      if (i < 0 || mode === 'off' && i + 1 >= list.length) return;
+      termAudioPlay(list[(i + 1) % list.length].file); // 続けて次の分野へ（全部ループなら最後のあと最初に戻る）
     });
     bar.querySelector('#audioClose').addEventListener('click', () => { a.pause(); bar.style.display = 'none'; S.audioNow = null; render(); });
   }
@@ -1560,6 +1562,7 @@ function termAudioPlay(file) {
   stopSpeechForAudio();
   S.audioNow = file;
   bar.querySelector('#audioTitle').textContent = `🎧 セキスペ用語 ${item.g}編（${item.n}語）`;
+  a.loop = (listenPrefs().loop || 'all') === 'one';
   a.src = file;
   a.play().catch(() => toast('▶を押して再生してください'));
   if ('mediaSession' in navigator) {
@@ -1573,7 +1576,8 @@ function termAudioHtml() {
   const list = S.audioIndex || [];
   if (!list.length) return '';
   return `<div class="card"><h3>🎧 画面を消して聞く（用語の音声）</h3>
-    <p class="small muted">過去問によく出る用語の名前→少し間→解説、の順に流れます。間のうちに意味を思い出してみてください。ふつうの音楽と同じなので、画面をロックしても止まらず、イヤホンやロック画面で一時停止・早送りできます。1つ終わると次の分野へ続きます。</p>
+    <p class="small muted">過去問によく出る用語の名前→少し間→解説、の順に流れます。間のうちに意味を思い出してみてください。ふつうの音楽と同じなので、画面をロックしても止まらず、イヤホンやロック画面で一時停止・早送りできます。「くり返し」で、同じ分野をずっと流すか、全部を順にくり返すかを選べます。</p>
+    <h3>くり返し</h3><div class="mock-nav">${[['one', 'この分野だけ'], ['all', '全部を順に'], ['off', 'しない']].map(([k, n]) => `<button class="btn ${(listenPrefs().loop || 'all') === k ? '' : 'secondary'}" data-lpref="loop" data-lval="${k}">${n}</button>`).join('')}</div>
     ${list.map(x => `<button class="btn ${S.audioNow === x.file ? '' : 'secondary'} theme-btn" data-taudio="${esc(x.file)}">${S.audioNow === x.file ? '🔊' : '▶'} ${esc(x.g)}<br><span class="small muted">${x.n}語・約${audioMin(x.sec)}分</span></button>`).join('')}
   </div>
   <div class="card"><h3>📱 画面をつけたまま聞く（読み上げ）</h3><p class="small muted">こちらは過去問そのものや、前回まちがえた問題を読み上げます。画面をロックすると止まります。</p></div>`;
@@ -3619,7 +3623,10 @@ document.addEventListener('click', (e) => {
   if (d.cards) return cardsStart(d.cards);
   if (d.taudio) return termAudioPlay(d.taudio);
   if (d.listen) { const a = document.getElementById('termAudio'); if (a) a.pause(); return listenStart(d.listen); }
-  if (d.lpref) return listenSetPref(d.lpref, d.lpref === 'expl' ? d.lval === '1' : Number(d.lval));
+  if (d.lpref) {
+    if (d.lpref === 'loop') { const a = document.getElementById('termAudio'); if (a) a.loop = d.lval === 'one'; return listenSetPref('loop', d.lval); }
+    return listenSetPref(d.lpref, d.lpref === 'expl' ? d.lval === '1' : Number(d.lval));
+  }
   if ('lplay' in d) return listenPlay();
   if ('lpause' in d) return listenPause();
   if (d.lskip) return listenSkip(Number(d.lskip));
