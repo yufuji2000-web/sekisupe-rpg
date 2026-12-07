@@ -1077,6 +1077,7 @@ function toast(msg, ms = 2600) {
 
 function go(screen) {
   stopTimer();
+  if (screen !== 'listen') listenStop();
   S.screen = screen;
   render();
   window.scrollTo(0, 0);
@@ -1361,6 +1362,220 @@ function renderCards() {
     <button class="btn ghost" data-card-quit>やめる</button>`;
 }
 
+/* ---------------- 耳で聞く（ランニング用の音声モード） ----------------
+   iPhoneに入っている読み上げ機能(speechSynthesis)で、問題→考える間→正解と解説 を自動で流す。
+   画面に触らなくても進む。評価pt・日付・お金は動かない。図のある問題は耳だけでは解けないので出さない。 */
+const LISTEN = {
+  waits: [3, 5, 8, 12],      // 考える時間（秒）
+  rates: [0.9, 1.0, 1.2, 1.4], // 話す速さ
+  gapAfter: 2,               // 解説のあと次の問題までの間（秒）
+};
+const LISTEN_KEY = 'sekisupe-rpg-listen';
+function listenPrefs() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem(LISTEN_KEY) || '{}'); } catch (e) { /* 壊れていたら初期値 */ }
+  return { wait: 5, rate: 1.0, expl: true, ...p };
+}
+function listenSetPref(k, v) {
+  const p = { ...listenPrefs(), [k]: v };
+  localStorage.setItem(LISTEN_KEY, JSON.stringify(p));
+  render();
+}
+function listenable(q) { return !q.figure && !q.mock && q.choices && q.choices.length === 4; }
+function listenDeck(deck) {
+  const byId = new Map(S.questions.map(q => [q.id, q]));
+  const last = lastResultMap();
+  let qs;
+  if (deck === 'wrong') qs = [...last].filter(([id, ok]) => !ok && byId.has(id)).map(([id]) => byId.get(id));
+  else if (deck === 'terms') return shuffle((S.terms || []).map(t => ({ term: t })));
+  else qs = S.questions.filter(q => q.section === deck);
+  qs = qs.filter(listenable);
+  // 前回まちがえた→まだ解いていない→前回正解 の順、その中はランダム
+  const rank = q => (last.get(q.id) === false ? 0 : last.has(q.id) ? 2 : 1);
+  return shuffle(qs).sort((a, b) => rank(a) - rank(b));
+}
+// 読み上げ用に記号を整える
+function speakable(s) {
+  return String(s || '')
+    .normalize('NFKC')
+    .replace(/[〔［\[]/g, '「').replace(/[〕］\]]/g, '」')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+// 1問を「話す/待つ」の並びにする
+function listenSteps(item, pr) {
+  if (item.term) {
+    const t = item.term;
+    return [{ say: `用語。${speakable(t.t)}。` }, { wait: pr.wait }, { say: speakable(t.d), main: true }, { wait: LISTEN.gapAfter, gap: true }];
+  }
+  const q = item;
+  const ai = KANA.indexOf(q.answer);
+  const steps = [
+    { say: `${q.exam}、${q.section === 'A-2' ? '午前2' : '午前1'}、問${q.number}。${q.field ? q.field + '。' : ''}` },
+    { say: speakable(q.question) },
+    ...q.choices.map((c, i) => ({ say: `${KANA[i]}、${speakable(c).replace(/。$/, '')}。` })),
+    { say: '考えてください。' },
+    { wait: pr.wait },
+    { say: `正解は、${q.answer}。${speakable(q.choices[ai]).replace(/。$/, '')}。`, main: true },
+  ];
+  if (pr.expl && q.explanation) steps.push({ say: speakable(q.explanation) });
+  steps.push({ wait: LISTEN.gapAfter, gap: true });
+  return steps;
+}
+// 長い文はiPhoneで途中で止まることがあるので「。」で区切って話す
+function chunks(text) {
+  return text.split(/(?<=[。！？])/).map(s => s.trim()).filter(s => s && s !== '。');
+}
+function jaVoice() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  return vs.find(v => /ja[-_]JP/i.test(v.lang) && /Kyoko|O-ren|Otoya|Hattori/i.test(v.name)) || vs.find(v => /^ja/i.test(v.lang)) || null;
+}
+async function wakeOn() {
+  try { if ('wakeLock' in navigator && !S.listen.lock) S.listen.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* 使えない端末では何もしない */ }
+}
+function wakeOff() {
+  try { if (S.listen && S.listen.lock) { S.listen.lock.release(); S.listen.lock = null; } } catch (e) { /* 無視 */ }
+}
+function listenStart(deck) {
+  if (!('speechSynthesis' in window)) return toast('この端末では読み上げが使えません');
+  const list = listenDeck(deck);
+  if (!list.length) return toast('流せる問題がありません');
+  listenStop();
+  S.listen = { deck, list, i: 0, step: 0, playing: false, token: 0, phase: '', done: 0, lock: null };
+  S.screen = 'listen';
+  listenPlay();
+}
+function listenPlay() {
+  const L = S.listen;
+  if (!L) return;
+  L.playing = true;
+  L.step = 0; // 一時停止から再開するときは、その問題の最初から
+  L.phase = '';
+  wakeOn();
+  listenRun(++L.token);
+  render();
+}
+function listenPause() {
+  const L = S.listen;
+  if (!L) return;
+  L.playing = false;
+  L.token++;
+  clearTimeout(L.timer);
+  speechSynthesis.cancel();
+  wakeOff();
+  render();
+}
+function listenStop() {
+  const L = S.listen;
+  if (!L) return;
+  L.token++;
+  L.playing = false;
+  clearTimeout(L.timer);
+  try { speechSynthesis.cancel(); } catch (e) { /* 無視 */ }
+  wakeOff();
+}
+function listenSkip(delta) {
+  const L = S.listen;
+  if (!L) return;
+  L.i = Math.max(0, Math.min(L.list.length, L.i + delta));
+  if (L.i >= L.list.length) { listenStop(); return render(); }
+  if (L.playing) { L.token++; clearTimeout(L.timer); speechSynthesis.cancel(); listenPlay(); } else render();
+}
+function listenRun(token) {
+  const L = S.listen;
+  if (!L || token !== L.token || !L.playing) return;
+  if (L.i >= L.list.length) { listenStop(); speakOnce('おつかれさまでした。'); return render(); }
+  const steps = listenSteps(L.list[L.i], listenPrefs());
+  if (L.step >= steps.length) { L.i++; L.done++; L.step = 0; L.phase = ''; render(); return listenRun(token); }
+  const st = steps[L.step];
+  const next = () => { if (token !== L.token) return; L.step++; listenRun(token); };
+  if (st.wait) {
+    if (!st.gap) { L.phase = 'think'; updateListenPhase(); }
+    L.timer = setTimeout(next, st.wait * 1000);
+    return;
+  }
+  if (st.main && L.phase !== 'answer') { L.phase = 'answer'; render(); }
+  else if (!st.main && L.phase !== 'answer') { L.phase = 'question'; updateListenPhase(); }
+  const parts = chunks(st.say);
+  const say = (k) => {
+    if (token !== L.token) return;
+    if (k >= parts.length) return next();
+    const u = new SpeechSynthesisUtterance(parts[k]);
+    u.lang = 'ja-JP';
+    const v = jaVoice();
+    if (v) u.voice = v;
+    u.rate = listenPrefs().rate;
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; say(k + 1); };
+    u.onend = end;
+    u.onerror = end;
+    speechSynthesis.speak(u);
+  };
+  say(0);
+}
+function speakOnce(text) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP';
+  const v = jaVoice();
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function updateListenPhase() {
+  const el = document.getElementById('listenPhase');
+  if (el) el.textContent = listenPhaseLabel();
+}
+function listenPhaseLabel() {
+  const L = S.listen;
+  if (!L.playing) return '⏸ 一時停止中';
+  return { question: '🔊 問題を読んでいます', think: '🤔 考える時間', answer: '✅ 正解と解説' }[L.phase] || '🔊';
+}
+function renderListen() {
+  const L = S.listen;
+  const pr = listenPrefs();
+  const top = `<div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">耳で聞く</div><span style="width:48px"></span></div>`;
+  if (!L || L.i >= L.list.length) {
+    const decks = [['wrong', '❌ 前回まちがえた問題'], ['A-2', '午前Ⅱ（科目A-2）'], ['A-1', '午前Ⅰ（科目A-1）'], ['terms', '🃏 用語カード']];
+    const opt = (k, vals, fmt) => vals.map(v => `<button class="btn ${pr[k] === v ? '' : 'secondary'}" data-lpref="${k}" data-lval="${v}">${fmt(v)}</button>`).join('');
+    return `${top}
+      ${L && L.done ? `<div class="card"><b>おつかれさま！</b><p class="small">${L.done}問 聞きました</p></div>` : ''}
+      <div class="card"><p class="small muted">ランニング中など、画面を見られないときの勉強用です。問題と選択肢を読み上げ、考える時間のあとに正解と解説を読み上げて、自動で次へ進みます。図のある問題は出ません。評価pt・日付・お金は動きません。</p>
+      <p class="small muted">再生中は画面が消えないようにします。画面をロックすると読み上げが止まることがあるので、画面はつけたままポケットやアームバンドに入れてください。マナーモードでも音は出ます。</p></div>
+      <div class="card"><h3>考える時間</h3><div class="mock-nav">${opt('wait', LISTEN.waits, v => v + '秒')}</div>
+      <h3>話す速さ</h3><div class="mock-nav">${opt('rate', LISTEN.rates, v => v + '倍')}</div>
+      <h3>解説</h3><div class="mock-nav"><button class="btn ${pr.expl ? '' : 'secondary'}" data-lpref="expl" data-lval="1">読む</button><button class="btn ${pr.expl ? 'secondary' : ''}" data-lpref="expl" data-lval="0">正解だけ</button></div></div>
+      ${decks.map(([k, name]) => { const n = listenDeck(k).length; return `<button class="btn secondary theme-btn" data-listen="${k}" ${n ? '' : 'disabled'}>▶ ${esc(name)}<br><span class="small muted">${n}${k === 'terms' ? '語' : '問'}${k === 'wrong' || k === 'terms' ? '' : '・前回×とまだ解いていない問題から先に'}</span></button>`; }).join('')}`;
+  }
+  const item = L.list[L.i];
+  const show = L.phase === 'answer' || !L.playing;
+  let body;
+  if (item.term) {
+    body = `<div class="flash-front">${esc(item.term.t)}</div>${show ? `<hr><div class="flash-back">${esc(item.term.d)}</div>` : ''}`;
+  } else {
+    const q = item;
+    body = `<div class="small muted">${esc(q.exam)} ${esc(q.section)} 問${q.number}・${esc(q.field || '')}</div>
+      <div style="white-space:pre-wrap;margin:6px 0">${esc(q.question)}</div>
+      ${q.choices.map((x, i) => `<div class="small">${KANA[i]} ${esc(x)}</div>`).join('')}
+      ${show ? `<hr><div class="flash-back">正解：${esc(q.answer)}　${esc(q.choices[KANA.indexOf(q.answer)] || '')}</div>${q.explanation ? `<p class="small muted" style="white-space:pre-wrap">${esc(q.explanation)}</p>` : ''}` : ''}`;
+  }
+  return `${top}
+    <div class="small muted">${L.i + 1} / ${L.list.length}</div>
+    <div class="card listen-phase" id="listenPhase">${listenPhaseLabel()}</div>
+    <div class="card">${body}</div>
+    <div class="mock-nav">
+      <button class="btn secondary" data-lskip="-1">⏮ 前へ</button>
+      ${L.playing ? '<button class="btn" data-lpause>⏸ 一時停止</button>' : '<button class="btn" data-lplay>▶ 再生</button>'}
+      <button class="btn secondary" data-lskip="1">次へ ⏭</button>
+    </div>
+    <button class="btn ghost" data-lquit>やめる</button>`;
+}
+// 画面がまた表示されたとき（ロック解除など）、止まっていたら再開できるようにする
+document.addEventListener('visibilitychange', () => {
+  const L = S.listen;
+  if (!L) return;
+  if (document.visibilityState === 'visible' && L.playing) { wakeOn(); if (!speechSynthesis.speaking) listenPlay(); }
+  if (document.visibilityState === 'hidden' && L.lock) L.lock = null; // ロックは自動で外れる
+});
+
 function renderHome() {
   const p = S.player;
   const r = roleOf(p.role);
@@ -1430,6 +1645,7 @@ function renderHome() {
     <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・A-2・B／応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="cards">🃏 用語カード（すきま時間に）</button>
+    <button class="btn secondary" data-go="listen">🎧 耳で聞く（ランニング中に）</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット</button>
 
@@ -3326,6 +3542,7 @@ function render() {
     budget: renderBudget,
     goals: renderGoals,
     cards: renderCards,
+    listen: renderListen,
     mockmenu: renderMockMenu,
     mock: renderMock,
     mockresult: renderMockResult,
@@ -3350,6 +3567,12 @@ document.addEventListener('click', (e) => {
   if ('gym' in d) return toggleGym();
   if (Object.keys(d).some(k => k.startsWith('mock'))) return mockClick(d);
   if (d.cards) return cardsStart(d.cards);
+  if (d.listen) return listenStart(d.listen);
+  if (d.lpref) return listenSetPref(d.lpref, d.lpref === 'expl' ? d.lval === '1' : Number(d.lval));
+  if ('lplay' in d) return listenPlay();
+  if ('lpause' in d) return listenPause();
+  if (d.lskip) return listenSkip(Number(d.lskip));
+  if ('lquit' in d) { listenStop(); S.listen = null; return render(); }
   if ('cardFlip' in d) { S.cards.show = true; return render(); }
   if ('cardOk' in d) return cardMark(true);
   if ('cardNg' in d) return cardMark(false);

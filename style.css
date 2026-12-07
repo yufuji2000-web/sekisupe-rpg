@@ -262,3 +262,4 @@ details.memo summary { cursor: pointer; color: var(--accent); margin-bottom: 6px
 .budget-nav .btn { width: auto; padding: 4px 14px; margin: 0; }
 .ok { color: var(--good); }
 .ng { color: var(--bad); }
+.listen-phase{text-align:center;font-size:20px;font-weight:700}
