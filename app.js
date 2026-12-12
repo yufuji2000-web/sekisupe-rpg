@@ -5,8 +5,17 @@
  * 数値はすべて設計書「パラメータ表」の初期値。遊びながらここを調整する。
  * ========================================================= */
 
-const STORAGE_KEY = 'sekisupe-rpg-player-v1';
-const APP_ID = 'sekisupe-rpg';
+// 試験の切り替え（12/12 悠斗さん「応用バージョンも作りたい、ゲームの仕組みは全く同じで」）
+// 同じアプリ・同じURLのまま、ホームのボタンで支援士版⇔応用情報版を切り替える。記録（キャリア・お金・成績）は別々に保存
+const EXAM_KEY = 'sekisupe-rpg-exam';
+const IS_AP = (() => { try { return localStorage.getItem(EXAM_KEY) === 'ap'; } catch (e) { return false; } })();
+const STORAGE_KEY = IS_AP ? 'sekisupe-rpg-ap-player-v1' : 'sekisupe-rpg-player-v1';
+const APP_ID = IS_AP ? 'sekisupe-rpg-ap' : 'sekisupe-rpg';
+const APP_TITLE = IS_AP ? '応用情報RPG' : 'インシデントRPG';
+function switchExam() {
+  localStorage.setItem(EXAM_KEY, IS_AP ? 'sc' : 'ap');
+  location.reload();
+}
 const SAVE_VERSION = 1;
 
 // 役職・年収・住まい（年収と住まいはゲーム内の演出）
@@ -75,6 +84,8 @@ const ROLES = [
   { step: 6, name: 'セキュリティ部長',         min: 18000, annual: 816,  monthly: 68,  home: '分譲マンション' },
   { step: 7, name: 'CISO',                     min: 30000, annual: 1032, monthly: 86, home: 'タワーマンション' },
 ];
+// 応用情報版は、ptや年収はそのままで役職名だけITエンジニアのキャリアに
+if (IS_AP) ['新人エンジニア', 'プログラマ', 'システムエンジニア', 'テックリード', 'プロジェクトマネージャ', '開発部長', 'CTO'].forEach((n, i) => { ROLES[i].name = n; });
 
 // 給料・賞与から引かれるもの（実際の会社員に近い、ざっくりの率）
 const TAX = {
@@ -177,6 +188,8 @@ const MODES = {
   },
 };
 
+if (IS_AP) MODES.long.sub = '長時間モード・応用情報 午前の1回分から25問';
+
 // ショップ（値段は万円。貯金から払う）
 const SHOP = [
   { key: 'book', icon: '📘', name: '専門書', price: 15, uses: 3,
@@ -190,6 +203,8 @@ const SHOP = [
   { key: 'conf', icon: '✈️', name: '海外カンファレンス', price: 300, permanent: true, soon: true,
     desc: '海外企業のインシデント対応編を解放する。' },
 ];
+// 応用情報版には事件ファイル・セミナーがまだないので、それ用の品は並べない
+if (IS_AP) for (const k of ['book', 'ticket']) SHOP.splice(SHOP.findIndex(x => x.key === k), 1);
 const AID_RATE = 0.5;
 const DRINK_GOOD = ['大いに盛り上がった', '先輩にいい話を聞けた', '同僚と打ち解けた', '料理がおいしかった'];
 const DRINK_BAD = ['上司の説教が長かった', '終電を逃した', '飲みすぎて二日酔い', '話が合わず気まずかった'];
@@ -1083,10 +1098,11 @@ function go(screen) {
   window.scrollTo(0, 0);
 }
 
+const LONG_SEC = IS_AP ? 'A-1' : 'A-2';  // 大規模インシデントの出題元（支援士＝午前Ⅱ1回分、応用情報＝午前1回分から25問）
 function examsA2() {
   const map = new Map();
   for (const q of S.questions) {
-    if (q.section !== 'A-2') continue;
+    if (q.section !== LONG_SEC) continue;
     if (!map.has(q.exam)) map.set(q.exam, 0);
     map.set(q.exam, map.get(q.exam) + 1);
   }
@@ -1125,7 +1141,7 @@ function qStatsHtml(st) {
 }
 
 function renderList() {
-  const sec = S.listSec || 'A-1';
+  const sec = IS_AP ? 'AP' : (S.listSec || 'A-1');
   const state = S.listState || 'all';
   const items = [];
   if (sec === 'B') {
@@ -1137,7 +1153,7 @@ function renderList() {
     const rows = [];
     for (const q of S.questions) {
       if (q.exam.startsWith('応用情報')) rows.push({ q, exam: q.exam, n: q.number, dup: '' });
-      for (const a of q.ap || []) rows.push({ q, exam: a.exam, n: a.number, dup: `支援士 ${q.exam} 午前Ⅰ 問${q.number}と同じ` });
+      for (const a of IS_AP ? [] : q.ap || []) rows.push({ q, exam: a.exam, n: a.number, dup: `支援士 ${q.exam} 午前Ⅰ 問${q.number}と同じ` });
     }
     rows.sort((a, b) => b.exam.localeCompare(a.exam) || a.n - b.n);
     for (const r of rows) items.push({ id: r.q.id, title: `${r.exam} 問${r.n}`, sub: `${r.q.field || ''}　${r.dup ? `［${r.dup}］` : ''}${r.q.question.slice(0, 40)}…`, st: qStats(r.q.id) });
@@ -1154,7 +1170,7 @@ function renderList() {
       <div class="title">問題一覧</div>
       <span style="width:48px"></span>
     </div>
-    <div class="meal-tabs">${tab('A-1', '午前Ⅰ', sec, 'data-list-sec')}${tab('A-2', '午前Ⅱ', sec, 'data-list-sec')}${tab('B', '午後', sec, 'data-list-sec')}${tab('AP', '応用情報', sec, 'data-list-sec')}</div>
+    ${IS_AP ? '' : `<div class="meal-tabs">${tab('A-1', '午前Ⅰ', sec, 'data-list-sec')}${tab('A-2', '午前Ⅱ', sec, 'data-list-sec')}${tab('B', '午後', sec, 'data-list-sec')}${tab('AP', '応用情報', sec, 'data-list-sec')}</div>`}
     <div class="meal-tabs" style="margin-bottom:10px">${tab('all', `すべて`, state, 'data-list-state')}${tab('new', '未挑戦', state, 'data-list-state')}${tab('wrong', '前回×', state, 'data-list-state')}</div>
     <p class="small muted">${shown.length}問 ／ ${sec === 'B' ? '事件ファイルの設問。タップで内容を見る' : 'タップで問題と解説を見る・1問だけ解ける'}</p>
     <div class="card">
@@ -1280,6 +1296,18 @@ const PLAN = {
     { until: '2027-03-28', name: '科目B本番期間', weekday: '新しいことはせず、間違えた問題の見直しだけ', saturday: '体調を整える' },
   ],
 };
+// 応用情報 令和8年度後期（CBT・応用情報としては最後の回）：科目A 2027/2/6〜2/19、科目B 3/3〜3/15（申込 1/27〜2/16）
+if (IS_AP) Object.assign(PLAN, {
+  examA: '2027-02-06', examB: '2027-03-03',
+  phases: [
+    { until: '2027-01-17', name: '午前を1周（苦手分野から）',
+      weekday: '「朝のアラート」と分野別の任務で。計算の多い「🖥サーバ室トラブル」と、量の多い「🏢経営企画からの相談」を厚めに', saturday: '「大規模インシデント」で1回分から25問' },
+    { until: '2027-02-05', name: '間違い直し＋模試',
+      weekday: '間違えた問題は「検証ラボ」で。分野別の任務で苦手を埋める', saturday: '模試（応用情報 午前 2024・2025年度の1回分80問）' },
+    { until: '2027-02-19', name: '科目A 受験期間', weekday: '新しいことはせず、間違えた問題の見直しだけ', saturday: '体調を整える' },
+    { until: '2027-03-15', name: '科目B（午後）', weekday: '午後の記述問題（取り込み後）。合間に午前の復習', saturday: '午後の問題を1問' },
+  ],
+});
 function daysUntil(dateStr) {
   return Math.ceil((new Date(dateStr + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 86400000);
 }
@@ -1570,7 +1598,7 @@ function termAudioPlay(file) {
   a.src = file;
   a.play().catch(() => toast('▶を押して再生してください'));
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: `${AUDIO_KINDS[item.kind || 'terms'].label} ${item.g}`, artist: 'セキスペ・インシデントRPG', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `${AUDIO_KINDS[item.kind || 'terms'].label} ${item.g}`, artist: IS_AP ? '応用情報RPG' : 'セキスペ・インシデントRPG', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
   }
   render();
 }
@@ -1601,7 +1629,7 @@ function renderListen() {
   const pr = listenPrefs();
   const top = `<div class="topbar"><button class="btn ghost" data-go="home">← 戻る</button><div class="title">耳で聞く</div><span style="width:48px"></span></div>`;
   if (!L || L.i >= L.list.length) {
-    const decks = [['wrong', '❌ まだ覚えていない問題'], ['A-2', '午前Ⅱ（科目A-2）'], ['A-1', '午前Ⅰ（科目A-1）'], ['terms', '🃏 用語カード']];
+    const decks = [['wrong', '❌ まだ覚えていない問題'], ['A-2', '午前Ⅱ（科目A-2）'], ['A-1', IS_AP ? '応用情報 午前' : '午前Ⅰ（科目A-1）'], ['terms', '🃏 用語カード']];
     const opt = (k, vals, fmt) => vals.map(v => `<button class="btn ${pr[k] === v ? '' : 'secondary'}" data-lpref="${k}" data-lval="${v}">${fmt(v)}</button>`).join('');
     return `${top}
       ${L && L.done ? `<div class="card"><b>おつかれさま！</b><p class="small">${L.done}問 聞きました</p></div>` : ''}
@@ -1659,7 +1687,7 @@ function renderHome() {
 
   return `
     <div class="topbar">
-      <div class="title">インシデントRPG</div>
+      <div class="title">${APP_TITLE}</div>
       <button class="btn ghost" data-go="backup">バックアップ</button>
     </div>
     ${!standalone ? `<div class="card warn-card"><b>📲 ホーム画面に追加して使ってください</b><p class="small">Safariで開いたままだと、しばらく開かない日が続いたときにiPhoneが記録を消すことがあります。共有ボタン →「ホーム画面に追加」から開くと安全です。</p></div>` : ''}
@@ -1711,12 +1739,13 @@ function renderHome() {
     ${p.spouse
       ? `<button class="btn secondary" data-go="life">💑 家族（${esc(p.spouse.name)}さん）</button>`
       : `<button class="btn secondary" data-go="life">💍 結婚${marriageCheck(p).every(c => c.ok) ? '（プロポーズできます！）' : 'の条件を見る'}</button>`}
-    <button class="btn secondary" data-go="mockmenu">📝 模試（支援士A-1・A-2・B／応用情報 午前）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
+    <button class="btn secondary" data-go="mockmenu">📝 模試（${IS_AP ? '応用情報 午前・80問' : '支援士A-1・A-2・B／応用情報 午前'}）${localStorage.getItem(MOCK_RUN_KEY) ? '　<b>中断中</b>' : ''}</button>
     <button class="btn secondary" data-go="list">📚 問題一覧</button>
     <button class="btn secondary" data-go="cards">🃏 用語カード（すきま時間に）</button>
     <button class="btn secondary" data-go="listen">🎧 耳で聞く（ランニング中に・画面を消してもOK）</button>
     <button class="btn secondary" data-go="stats">📊 成績（問題ごとの正答率）</button>
     <button class="btn secondary" data-go="slot">🎰 インシデント・スロット</button>
+    <button class="btn ghost" data-switch-exam>🔁 ${IS_AP ? 'セキスペ（支援士）版' : '応用情報版'}に切り替える<br><span class="small muted">記録は別々に保存されます。いつでも戻れます</span></button>
 
 
 
@@ -1748,7 +1777,7 @@ function renderSelect() {
     </div>
 
     ${conditionHtml(S.player)}
-    <div class="card small">今の役職（${esc(roleOf(S.player.role).name)}）の成功ライン：<b>正答率${Math.round(passRateOf(S.player.role) * 100)}%以上</b><br><span class="muted">役職が上がるたびに厳しくなります（新人40%〜CISO70%）</span></div>
+    <div class="card small">今の役職（${esc(roleOf(S.player.role).name)}）の成功ライン：<b>正答率${Math.round(passRateOf(S.player.role) * 100)}%以上</b><br><span class="muted">役職が上がるたびに厳しくなります（${esc(ROLES[0].name)}40%〜${esc(ROLES[6].name)}70%）</span></div>
     <div class="card mode-card">
       <h2>🌅 ${MODES.short.name}</h2>
       <p class="muted">${MODES.short.sub}。1問${MODES.short.seconds}秒。<br>成功 +${MODES.short.successPt}pt ／ 失敗 ${MODES.short.failPt}pt</p>
@@ -1769,10 +1798,10 @@ function renderSelect() {
       ${exams.length ? `
         <label class="small muted" for="exam">出題する回</label>
         <select id="exam">
-          ${exams.map(e => { const st = recentStats(S.questions.filter(q => q.section === 'A-2' && q.exam === e.exam).map(q => q.id), lm); return `<option value="${esc(e.exam)}">${esc(e.exam)}　直近の正解 ${st.ok}/${st.n}問（${st.pct}%）</option>`; }).join('')}
+          ${exams.map(e => { const st = recentStats(S.questions.filter(q => q.section === LONG_SEC && q.exam === e.exam).map(q => q.id), lm); return `<option value="${esc(e.exam)}">${esc(e.exam)}　直近の正解 ${st.ok}/${st.n}問（${st.pct}%）</option>`; }).join('')}
         </select>
         <button class="btn danger" data-start="long">覚悟して出動する</button>
-      ` : `<p class="small">科目A-2の問題がまだ取り込まれていません。</p>`}
+      ` : `<p class="small">${IS_AP ? '応用情報の午前' : '科目A-2'}の問題がまだ取り込まれていません。</p>`}
     </div>
 
     <div class="card mode-card">
@@ -1784,7 +1813,7 @@ function renderSelect() {
           ${playableCases().map(c => { const st = recentStats(caseQuestions(c).map(q => q.id), lm); return `<option value="${esc(c.id)}">${c.seminar ? '🎟 セミナー' : `${esc(c.exam)} ${c.part || '午後'}問${c.number}`}「${esc(c.title)}」${st.tried ? `　${st.ok}/${st.n}` : '　未挑戦'}</option>`; }).join('')}
         </select>
         <button class="btn" data-case-start>捜査を始める</button>
-      ` : `<p class="small">事件ファイルがまだありません。</p>`}
+      ` : `<p class="small">${IS_AP ? '応用情報の午後（記述式）はまだ取り込んでいません。午後の問題冊子・解答例・採点講評のPDFがそろったら、支援士版と同じ事件ファイルにします。' : '事件ファイルがまだありません。'}</p>`}
     </div>
 
     ${S.player.owned.lab ? `
@@ -1896,8 +1925,9 @@ function startBattle(modeKey, onlyId) {
     qs = shuffle(pickPriority(S.questions.filter(q => mode.theme.fields.includes(q.field)), mode.count));
   } else {
     const exam = document.getElementById('exam')?.value;
-    qs = S.questions
-      .filter(q => q.section === 'A-2' && q.exam === exam)
+    const inExam = S.questions.filter(q => q.section === LONG_SEC && q.exam === exam);
+    // 応用情報は1回80問あるので、まだ解いていない・覚えていない問題を優先して25問選び、問番号順に出す
+    qs = (IS_AP ? pickPriority(inExam, mode.count).slice(0, mode.count) : inExam)
       .sort((a, b) => a.number - b.number)
       .slice(0, mode.count);
   }
@@ -2464,7 +2494,7 @@ function exportData() {
 
 async function doExport() {
   const json = exportData();
-  const name = `sekisupe-backup-${todayStr().replace(/-/g, '')}.json`;
+  const name = `${IS_AP ? 'ouyou' : 'sekisupe'}-backup-${todayStr().replace(/-/g, '')}.json`;
   const file = new File([json], name, { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -2911,7 +2941,8 @@ function promoteRateOf(role) { return passRateOf(role); }
 // 昇進の条件（12/7 悠斗さん）：その役職に上がるのに必要な、面談までの半年の正答率。科目A（午前の任務）と科目B（事件ファイル）は別々
 // index＝上がる先の役職（2=SOC … 7=CISO）。科目Bはチームリーダー60%・部長75%・CISO90%
 const PROMOTE_A = { 2: 0.5, 3: 0.6, 4: 0.7, 5: 0.8, 6: 0.9, 7: 0.95 };
-const PROMOTE_B = { 5: 0.6, 6: 0.75, 7: 0.9 };
+// 応用情報版は午後（事件ファイル）がまだないので、科目Bの条件はなし
+const PROMOTE_B = IS_AP ? {} : { 5: 0.6, 6: 0.75, 7: 0.9 };
 function halfRates(hist) {
   const a = hist.filter(h => h.mode !== 'case'), b = hist.filter(h => h.mode === 'case');
   const r = x => x.length ? x.filter(h => h.correct).length / x.length : null;
@@ -3060,6 +3091,8 @@ const MOCKS = {
     ],
   },
 };
+// 応用情報版の模試は応用情報の午前だけ（2022・23年度は重複分も含めて1回80問そろう）
+if (IS_AP) { for (const k of ['sc', 'a2', 'b']) delete MOCKS[k]; MOCKS.ap.pastLabel = '2022〜2023年度の過去問'; }
 // 出題元：A-2は通常の午前Ⅱ。A-1・応用情報は模試用(2024・25)＋過去の午前Ⅰ(2018〜2023・応用情報2022・23)
 function mockSource(D) {
   return D.src ? [...(S.mockQuestions || []), ...(S.questions || [])].filter(q => q.section === D.src)
@@ -3073,8 +3106,8 @@ function mockInPool(q, pool, D) {
 }
 function mockById() { return new Map([...(S.questions || []), ...(S.mockQuestions || [])].map(q => [q.id, q])); }
 function mockFieldList(D) { return D.fields || MOCK_FIELDS; }
-function mockDef(x) { return MOCKS[(x && x.type) || x || 'sc'] || MOCKS.sc; }
-const MOCK_RUN_KEY = 'sekisupe-rpg-mock-run';
+function mockDef(x) { return MOCKS[(x && x.type) || x || 'sc'] || Object.values(MOCKS)[0]; }
+const MOCK_RUN_KEY = IS_AP ? 'sekisupe-rpg-ap-mock-run' : 'sekisupe-rpg-mock-run';
 const MOCK_FIELDS = ['基礎理論', 'コンピュータシステム', '開発技術', 'ネットワーク', 'データベース', 'セキュリティ', 'マネジメント', 'ストラテジ', '法規'];
 const MOCK_TIPS = {
   '暗号': '共通鍵（AES）と公開鍵（RSA・楕円曲線）の違い、鍵交換、ハッシュの性質、利用モード。',
@@ -3471,7 +3504,7 @@ function renderMockMenu() {
           <label class="small muted" for="mockPool">出題範囲</label>
           <select id="mockPool">
             <option value="all">${D.allLabel || '2024・2025年度（初見の模試用）'}の全部から${D.count}問</option>
-            <option value="past">2018〜2023年度の過去問（ふだん解いている問題）から${D.count}問</option>
+            <option value="past">${esc(D.pastLabel || '2018〜2023年度の過去問')}（ふだん解いている問題）から${D.count}問</option>
             ${pools.map(p => `<option value="${esc(p.exam)}">${esc(p.exam)}${p.n <= D.count ? '（その回をまるごと）' : `から${D.count}問`}</option>`).join('')}
           </select>
           <label class="small muted" for="mockOrder">問題の並び</label>
@@ -3701,6 +3734,7 @@ document.addEventListener('click', (e) => {
   if (d.practice) return startBattle('practice', d.practice);
   if (d.qview) { S.qview = d.qview; S.qviewShow = false; return go('qview'); }
   if ('qshow' in d) { S.qviewShow = true; return render(); }
+  if ('switchExam' in d) return switchExam();
   if (d.listSec || d.listState) {
     if (d.listSec) S.listSec = d.listSec;
     if (d.listState) S.listState = d.listState;
@@ -3779,6 +3813,7 @@ async function loadQuestions() {
 async function init() {
   // ブラウザに「この記録は消さないで」と頼む（対応していれば）
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 何もしない */ }
+  if (IS_AP) document.title = '応用情報RPG';
   S.player = loadPlayer() || newPlayer();
   savePlayer();
 
@@ -3797,11 +3832,12 @@ async function init() {
 
   try {
     const res = await fetch('data/cases.json', { cache: 'no-cache' });
-    if (res.ok) S.cases = await res.json();
+    if (res.ok) S.cases = IS_AP ? [] : await res.json();
   } catch (e) { console.error(e); }
 
   try {
-    const all = await loadQuestions();
+    // 応用情報版は応用情報の午前だけ（支援士の問題は出さない）。支援士版は応用情報版用のコピー（apCopy）を除く
+    const all = (await loadQuestions()).filter(q => IS_AP ? q.id.startsWith('ap') : !q.apCopy);
     // 模試用（応用情報2024・25）は通常の出題に出さない
     S.mockQuestions = all.filter(q => q.mock);
     S.questions = all.filter(q => !q.mock);
