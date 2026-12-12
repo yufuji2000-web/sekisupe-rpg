@@ -67,6 +67,7 @@ def main():
 
     # 応用情報の午前で、支援士の午前Ⅰと同じ問題（重複）に「応用情報では何問目か」を付ける（問題一覧の応用情報タブ用）
     by_id = {q["id"]: q for q in out}
+    ap_copies = []
     for f in files:
         doc = json.loads(f.read_text(encoding="utf-8"))
         dups = doc.get("duplicatesOfSC")
@@ -82,6 +83,16 @@ def main():
             if ap_ans and ap_ans.get(str(ap_n)) != sq["answer"]:
                 fail(f"{f.name}: 応用情報 問{ap_n} と支援士 問{sc_n} の正解が違います")
             sq.setdefault("ap", []).append({"exam": doc["exam"], "number": int(ap_n)})
+            # 応用情報版（アプリの試験切り替え）用に、応用情報の問番号でのコピーも作る。支援士版では apCopy を読み込まない
+            ap_copies.append({**{k: v for k, v in sq.items() if k not in ("ap", "mock", "dupOf")},
+                              "id": f"{key}-A1-{int(ap_n):02d}", "exam": doc["exam"], "number": int(ap_n),
+                              "apCopy": True, "dupOf": sq["id"]})
+
+    for c in ap_copies:
+        if c["id"] in by_id:
+            fail(f"{c['id']}: 応用情報のコピーと同じidの問題がすでにあります")
+    out += ap_copies
+    print(f"応用情報版用のコピー（支援士午前Ⅰと同じ問題）{len(ap_copies)}問")
 
     if not out:
         out = json.loads((ROOT / "data" / "sample.json").read_text(encoding="utf-8"))
